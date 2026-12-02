@@ -1,13 +1,24 @@
 import express from 'express';
 import crypto from 'crypto';
+import fs from 'fs';
 import { createServer } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
 import { createDeck, resolveJokerRoles, calculateMaal, calculateDeadwood, calculateGroupedDeadwood, getDeadwoodCards, validateShow, countDoubles, countTunellas, isWildCard, autoArrangeHandToGroups, CONFIG, DEFAULT_RULES, RULE_PRESETS, sanitizeRules, MAX_PLAYERS, MIN_NON_HAND_CARDS, shuffleCards, getMaxPlayersForRules } from './rules.js';
+import { createStatsStore } from './db.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Load .env.local (created by `neon deploy` / `neon env pull`) and .env without overriding host env vars
+for (const envFile of ['.env.local', '.env']) {
+  const envPath = path.join(__dirname, envFile);
+  if (fs.existsSync(envPath)) {
+    dotenv.config({ path: envPath, quiet: true });
+  }
+}
 
 const app = express();
 const server = createServer(app);
@@ -23,6 +34,7 @@ app.get('/health', (req, res) => {
 
 const rooms = new Map();
 const SERVER_STARTED_AT = Date.now();
+const statsStore = createStatsStore();
 const ROOM_INACTIVITY_TIMEOUT_MS = Math.max(
   1000,
   parseInt(process.env.ROOM_INACTIVITY_TIMEOUT_MS || String(60 * 60 * 1000), 10) || (60 * 60 * 1000)
@@ -137,8 +149,9 @@ function buildTableConfigSummary(rules) {
   return `${modeStr} • ${r.cardsPerPlayer} cards • ${r.decks} decks (${r.poochiesPerDeck} Poochie/deck) • ${r.minPureSequences} Pure min • Max DW ${r.maxDeadwood} • Drops ${r.firstDrop}/${r.middleDrop}/${r.forfeitPenalty}${extrasText}`;
 }
 
-function buildDevRoomsSnapshot() {
+async function buildDevRoomsSnapshot() {
   const now = Date.now();
+  const persistedStats = await statsStore.getSnapshot();
   const list = [];
   for (const room of rooms.values()) {
     const r = sanitizeRules(room.rules || DEFAULT_RULES);
@@ -240,7 +253,11 @@ function buildDevRoomsSnapshot() {
       playingRooms: list.filter(r => r.status === 'PLAYING' || r.status === 'GROUPING').length,
       lobbyRooms: list.filter(r => r.status === 'LOBBY').length,
       playersSeated: list.reduce((sum, r) => sum + r.playerCount, 0),
-      playersConnected: list.reduce((sum, r) => sum + r.connectedCount, 0)
+      playersConnected: list.reduce((sum, r) => sum + r.connectedCount, 0),
+      totalTablesOpened: persistedStats.totalTablesOpened,
+      totalTablesStarted: persistedStats.totalTablesStarted,
+      totalHandsDealt: persistedStats.totalHandsDealt,
+      peakConcurrentTables: persistedStats.peakConcurrentTables
     },
     rooms: list
   };
@@ -304,12 +321,17 @@ app.post('/api/dev/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/api/dev/rooms', (req, res) => {
+app.get('/api/dev/rooms', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!isDevRequestAuthenticated(req)) {
     return res.status(401).json({ error: 'Unauthorized. Sign in with your developer passcode.' });
   }
-  return res.json(buildDevRoomsSnapshot());
+  try {
+    return res.json(await buildDevRoomsSnapshot());
+  } catch (err) {
+    console.error('Failed to build dev rooms snapshot:', err?.message || 'Unknown error');
+    return res.status(500).json({ error: 'Failed to load rooms snapshot.' });
+  }
 });
 
 function clearRoomTimers(room) {
@@ -749,6 +771,7 @@ function dealNextHand(room) {
   }
 
   const deck = createDeck(room.rules || DEFAULT_RULES);
+  statsStore.record({ handsDealt: 1 });
   room.winnerId = null;
   room.winnerName = null;
   room.lastRoundResult = null;
@@ -885,6 +908,7 @@ wss.on('connection', (ws) => {
             starterIndex: 0,
             sessionScores: {}
           });
+          statsStore.record({ tablesOpened: 1, concurrentTables: rooms.size });
         }
 
         userRoom = rooms.get(roomId);
@@ -1164,6 +1188,12 @@ wss.on('connection', (ws) => {
         userRoom.deck = deck;
         userRoom.lastMove = null;
         userRoom.hasStarted = true;
+        if (!userRoom._countedStarted) {
+          userRoom._countedStarted = true;
+          statsStore.record({ tablesStarted: 1, handsDealt: 1 });
+        } else {
+          statsStore.record({ handsDealt: 1 });
+        }
         userRoom.status = 'PLAYING';
         const gameStartNow = Date.now();
         if (!userRoom.startedAt) userRoom.startedAt = gameStartNow;
@@ -1744,13 +1774,17 @@ server.on('error', (err) => {
   console.error('HTTP/WebSocket Server error:', err);
 });
 
-process.on('SIGTERM', () => {
-  server.close(() => process.exit(0));
-});
+function shutdownServer() {
+  server.close(async () => {
+    try {
+      await statsStore.close();
+    } catch (_) {}
+    process.exit(0);
+  });
+}
 
-process.on('SIGINT', () => {
-  server.close(() => process.exit(0));
-});
+process.on('SIGTERM', shutdownServer);
+process.on('SIGINT', shutdownServer);
 
 process.on('uncaughtException', (err) => {
   console.error('Uncaught Exception:', err);
@@ -1764,4 +1798,8 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`21 Card Rummy live on port ${PORT}`);
   console.log(`  ➜  Local:   http://localhost:${PORT}/`);
   console.log(`  ➜  Network: http://0.0.0.0:${PORT}/`);
+  console.log(`  ➜  Stats:   ${statsStore.isPersisted() ? 'PostgreSQL persisted' : 'in-memory (DATABASE_URL not set)'}`);
+  if (statsStore.isPersisted()) {
+    void statsStore.warmup();
+  }
 });
