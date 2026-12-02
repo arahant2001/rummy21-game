@@ -386,7 +386,7 @@
 
     <section class="auth-card hidden" id="setupSection">
       <h2>Claim Developer Passcode</h2>
-      <p>No <code>DEV_ADMIN_PASSCODE</code> environment variable is configured yet. Choose an admin passcode (min 8 characters) to lock and access the live rooms console for this server run.</p>
+      <p>No <code>DEV_ADMIN_PASSCODE</code> environment variable is configured yet, so a passcode claimed here is kept in memory only for this server run (and resets whenever the server restarts or sleeps). To keep one permanent passcode, set <code>DEV_ADMIN_PASSCODE</code> in your host&rsquo;s Environment Variables / Secrets.</p>
       <form id="setupForm">
         <div class="field">
           <label for="setupPasscode">New Developer Passcode</label>
@@ -420,6 +420,11 @@
           <div class="kpi-label">Active Rooms</div>
           <div class="kpi-value" id="kpiRooms">0</div>
           <div class="kpi-sub" id="kpiLobbySub">0 in lobby</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Tables Opened</div>
+          <div class="kpi-value" id="kpiTablesOpened">0</div>
+          <div class="kpi-sub" id="kpiTablesOpenedSub">0 started • 0 hands • peak 0</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Playing Now</div>
@@ -516,6 +521,8 @@
 
         document.getElementById('kpiRooms').textContent = String(totals.rooms || 0);
         document.getElementById('kpiLobbySub').textContent = `${totals.lobbyRooms || 0} in lobby`;
+        document.getElementById('kpiTablesOpened').textContent = String(totals.totalTablesOpened || 0);
+        document.getElementById('kpiTablesOpenedSub').textContent = `${totals.totalTablesStarted || 0} started • ${totals.totalHandsDealt || 0} hands • peak ${totals.peakConcurrentTables || 0}`;
         document.getElementById('kpiPlaying').textContent = String(totals.playingRooms || 0);
         document.getElementById('kpiPlayers').textContent = String(totals.playersSeated || 0);
         document.getElementById('kpiOnlineSub').textContent = `${totals.playersConnected || 0} connected`;
