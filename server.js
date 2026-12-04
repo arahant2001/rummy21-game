@@ -25,6 +25,10 @@ const server = createServer(app);
 const wss = new WebSocketServer({ server });
 
 app.use(express.json({ limit: '16kb' }));
+app.use('/cards', express.static(path.join(__dirname, 'public', 'cards'), {
+  maxAge: '365d',
+  immutable: true
+}));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Render health check / quick deployment sanity check
