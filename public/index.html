@@ -3491,6 +3491,89 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
   font-size: 12px;
   cursor: pointer;
 }
+@keyframes lobbyFieldShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+input.input-highlight-error {
+  border-color: #f87171 !important;
+  background: rgba(127, 29, 29, 0.28) !important;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.32) !important;
+  animation: lobbyFieldShake 0.32s ease;
+}
+input.input-highlight-warning {
+  border-color: #fbbf24 !important;
+  background: rgba(120, 53, 15, 0.25) !important;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.28) !important;
+  animation: lobbyFieldShake 0.32s ease;
+}
+.lobby-name-feedback {
+  display: none;
+  margin-top: 8px;
+  margin-bottom: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.35);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+}
+.lobby-name-feedback.is-visible {
+  display: block;
+}
+.lobby-name-feedback.is-warning {
+  color: #fef3c7;
+  background: rgba(120, 53, 15, 0.36);
+  border-color: rgba(251, 191, 36, 0.55);
+}
+.lobby-name-feedback-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lobby-name-feedback-msg {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.lobby-name-feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.btn-use-suggested-name {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0b1322;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-use-suggested-name:hover {
+  filter: brightness(1.06);
+}
+.btn-dismiss-feedback {
+  background: transparent;
+  color: inherit;
+  border: none;
+  opacity: 0.75;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.btn-dismiss-feedback:hover {
+  opacity: 1;
+}
 
 /* 6. House Rules Customizer Styles */
 .lobby-rules-panel {
@@ -4584,8 +4667,9 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
     </div>
   </div>
 
-  <label class="field-label" style="margin-top:8px;">Your Name</label>
-  <input id="playerName" placeholder="Enter your name" value="" autocomplete="name" />
+  <label class="field-label" for="playerName" style="margin-top:8px;">Your Name</label>
+  <input id="playerName" placeholder="Enter your name" value="" autocomplete="name" maxlength="32" oninput="clearLobbyFieldFeedback('name')" onkeydown="if (event.key === 'Enter') { event.preventDefault(); joinRoom(); }" />
+  <div id="lobbyNameFeedback" class="lobby-name-feedback" role="alert" aria-live="polite"></div>
 
   <div class="lobby-paths">
     <div class="lobby-path-card is-primary">
@@ -4595,8 +4679,8 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
       </div>
       <div class="lobby-path-desc">Enter the shared room code from your family or host to play together on any device.</div>
       <div class="lobby-path-inline">
-        <input id="roomId" placeholder="Room code (e.g. FAMILY)" value="FAMILY" aria-label="Room Code" />
-        <button type="button" class="btn-primary" onclick="joinRoom()">Enter Table</button>
+        <input id="roomId" placeholder="Room code (e.g. FAMILY)" value="FAMILY" aria-label="Room Code" oninput="clearLobbyFieldFeedback('room')" onkeydown="if (event.key === 'Enter') { event.preventDefault(); joinRoom(); }" />
+        <button type="button" id="btnEnterTable" class="btn-primary" onclick="joinRoom()">Enter Table</button>
       </div>
     </div>
 
@@ -6027,6 +6111,7 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
   let clientPingTimer = null;
   let lastServerMessageTime = Date.now();
   let lastJoinAttemptTime = 0;
+  let myConnectedPlayerId = null;
   let wasMyTurn = false;
   let lastTurnSoundTime = 0;
 
@@ -6566,8 +6651,8 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
     if (rejoinDismissed) { banner.classList.remove('is-visible'); return; }
     let savedName = '', savedRoom = '', isActive = false;
     try {
-      savedName = (localStorage.getItem('rummy_player_name') || '').trim();
-      savedRoom = (localStorage.getItem('rummy_room_id') || '').trim().toUpperCase();
+      savedName = (sessionStorage.getItem('rummy_player_name') || localStorage.getItem('rummy_player_name') || '').trim();
+      savedRoom = (sessionStorage.getItem('rummy_room_id') || localStorage.getItem('rummy_room_id') || '').trim().toUpperCase();
       isActive = sessionStorage.getItem('rummy_active_session') === 'true';
     } catch (_) {}
     if (savedRoom) {
@@ -6581,12 +6666,12 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
   }
   function rejoinSavedRoom() {
     try {
-      const savedName = localStorage.getItem('rummy_player_name');
-      const savedRoom = localStorage.getItem('rummy_room_id');
+      const savedName = sessionStorage.getItem('rummy_player_name') || localStorage.getItem('rummy_player_name');
+      const savedRoom = sessionStorage.getItem('rummy_room_id') || localStorage.getItem('rummy_room_id');
       if (savedName && document.getElementById('playerName')) document.getElementById('playerName').value = savedName;
       if (savedRoom && document.getElementById('roomId')) document.getElementById('roomId').value = savedRoom;
     } catch (_) {}
-    joinRoom();
+    joinRoom({ isRejoin: true });
   }
   function dismissRejoinBanner() {
     rejoinDismissed = true;
@@ -6707,13 +6792,13 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
   renderRulesButtonState();
   syncSoloPracticeLobbyOption();
 
-  // Restore saved player name and room from previous session
+  // Restore saved player name and room from previous session (prefer tab-local sessionStorage first)
   try {
-    const savedName = localStorage.getItem('rummy_player_name');
+    const savedName = sessionStorage.getItem('rummy_player_name') || localStorage.getItem('rummy_player_name');
     if (savedName && document.getElementById('playerName')) {
       document.getElementById('playerName').value = savedName;
     }
-    const savedRoom = localStorage.getItem('rummy_room_id');
+    const savedRoom = sessionStorage.getItem('rummy_room_id') || localStorage.getItem('rummy_room_id');
     if (savedRoom && document.getElementById('roomId')) {
       document.getElementById('roomId').value = savedRoom;
     }
@@ -6722,7 +6807,7 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
     if (sessionStorage.getItem('rummy_active_session') === 'true') {
       setTimeout(() => {
         console.log('[SESSION] Restoring active game session after page refresh...');
-        joinRoom();
+        joinRoom({ isRejoin: true });
       }, 50);
     }
   } catch (e) {
@@ -6984,6 +7069,7 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
 
   function resetToLobbyScreen(message) {
     isDeliberateExit = true;
+    myConnectedPlayerId = null;
     try {
       sessionStorage.removeItem('rummy_active_session');
       sessionStorage.removeItem('rummy_player_id');
@@ -7001,6 +7087,10 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
     }
     if (ws) {
       try {
+        ws.onopen = null;
+        ws.onclose = null;
+        ws.onerror = null;
+        ws.onmessage = null;
         ws.close();
       } catch (e) {}
       ws = null;
@@ -7057,6 +7147,8 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
     document.querySelectorAll('.coach-pulse').forEach(el => el.classList.remove('coach-pulse'));
     document.getElementById('gameView').style.display = 'none';
     document.getElementById('lobbyView').style.display = 'block';
+    setEnterTableLoading(false);
+    clearLobbyFieldFeedback();
     updateLobbyRejoinBanner();
     updateLobbyTourBanner();
     renderLobbyRulesPanel();
@@ -7068,30 +7160,187 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
     }
   }
 
+  function setEnterTableLoading(isLoading) {
+    const btn = document.getElementById('btnEnterTable');
+    if (!btn) return;
+    btn.disabled = Boolean(isLoading);
+    btn.innerText = isLoading ? 'Joining...' : 'Enter Table';
+  }
+
+  function clearLobbyFieldFeedback(target) {
+    const nameInput = document.getElementById('playerName');
+    const roomInput = document.getElementById('roomId');
+    const feedback = document.getElementById('lobbyNameFeedback');
+    if (!target || target === 'name') {
+      if (nameInput) {
+        nameInput.classList.remove('input-highlight-error', 'input-highlight-warning');
+        nameInput.removeAttribute('aria-invalid');
+      }
+    }
+    if (!target || target === 'room') {
+      if (roomInput) {
+        roomInput.classList.remove('input-highlight-error', 'input-highlight-warning');
+        roomInput.removeAttribute('aria-invalid');
+      }
+    }
+    if (feedback) {
+      feedback.classList.remove('is-visible', 'is-warning');
+      feedback.replaceChildren();
+    }
+  }
+
+  function useSuggestedPlayerName(suggestedName) {
+    const nameInput = document.getElementById('playerName');
+    if (nameInput && suggestedName) {
+      nameInput.value = suggestedName;
+    }
+    clearLobbyFieldFeedback();
+    joinRoom();
+  }
+
+  function showLobbyFieldFeedback({ kind = 'error', target = 'name', message = '', suggestedName = '' }) {
+    const nameInput = document.getElementById('playerName');
+    const roomInput = document.getElementById('roomId');
+    const feedback = document.getElementById('lobbyNameFeedback');
+
+    clearLobbyFieldFeedback();
+
+    const highlightClass = kind === 'warning' ? 'input-highlight-warning' : 'input-highlight-error';
+    const targetEl = target === 'room' ? roomInput : nameInput;
+    if (targetEl) {
+      // Force animation reflow if highlighted repeatedly
+      void targetEl.offsetWidth;
+      targetEl.classList.add(highlightClass);
+      targetEl.setAttribute('aria-invalid', 'true');
+      if (target === 'name' && suggestedName) {
+        targetEl.value = suggestedName;
+      }
+      targetEl.focus();
+      if (suggestedName || target === 'room') {
+        targetEl.select();
+      }
+    }
+
+    if (!feedback || !message) return;
+    if (kind === 'warning') {
+      feedback.classList.add('is-warning');
+    }
+
+    const row = document.createElement('div');
+    row.className = 'lobby-name-feedback-row';
+
+    const msgSpan = document.createElement('span');
+    msgSpan.className = 'lobby-name-feedback-msg';
+    msgSpan.textContent = message;
+    row.appendChild(msgSpan);
+
+    const dismissBtn = document.createElement('button');
+    dismissBtn.type = 'button';
+    dismissBtn.className = 'btn-dismiss-feedback';
+    dismissBtn.title = 'Dismiss';
+    dismissBtn.textContent = '✕';
+    dismissBtn.onclick = () => clearLobbyFieldFeedback();
+    row.appendChild(dismissBtn);
+
+    feedback.appendChild(row);
+
+    if (suggestedName) {
+      const actions = document.createElement('div');
+      actions.className = 'lobby-name-feedback-actions';
+
+      const useBtn = document.createElement('button');
+      useBtn.type = 'button';
+      useBtn.className = 'btn-use-suggested-name';
+      useBtn.textContent = `Join as "${suggestedName}"`;
+      useBtn.onclick = () => useSuggestedPlayerName(suggestedName);
+      actions.appendChild(useBtn);
+
+      feedback.appendChild(actions);
+    }
+
+    feedback.classList.add('is-visible');
+  }
+
+  function handleJoinRejected(feedbackOpts) {
+    isDeliberateExit = true;
+    lastJoinAttemptTime = 0;
+    myConnectedPlayerId = null;
+    if (clientPingTimer) {
+      clearInterval(clientPingTimer);
+      clientPingTimer = null;
+    }
+    if (ws) {
+      try {
+        ws.onopen = null;
+        ws.onclose = null;
+        ws.onerror = null;
+        ws.onmessage = null;
+        ws.close();
+      } catch (_) {}
+      ws = null;
+    }
+    setEnterTableLoading(false);
+    const gameView = document.getElementById('gameView');
+    const lobbyView = document.getElementById('lobbyView');
+    if (gameView) gameView.style.display = 'none';
+    if (lobbyView) lobbyView.style.display = 'block';
+    showLobbyFieldFeedback(feedbackOpts || { kind: 'error', target: 'name', message: 'Unable to join table.' });
+  }
+
+  window.clearLobbyFieldFeedback = clearLobbyFieldFeedback;
+  window.useSuggestedPlayerName = useSuggestedPlayerName;
   window.promptCloseRoom = promptCloseRoom;
   window.promptLeaveSession = promptLeaveSession;
   window.closeConfirmModal = closeConfirmModal;
 
-  function joinRoom() {
-    isDeliberateExit = false;
+  function joinRoom(options = {}) {
+    const nameInput = document.getElementById('playerName');
+    const roomInput = document.getElementById('roomId');
+    const playerName = (nameInput?.value || '').trim().slice(0, 32);
+    const roomId = (roomInput?.value || '').trim().toUpperCase() || 'FAMILY';
+
+    if (!playerName) {
+      lastJoinAttemptTime = 0;
+      setEnterTableLoading(false);
+      showLobbyFieldFeedback({
+        kind: 'error',
+        target: 'name',
+        message: 'Please enter your name before joining a table.'
+      });
+      return;
+    }
+
     const now = Date.now();
     if (now - lastJoinAttemptTime < 600) {
       return;
     }
     lastJoinAttemptTime = now;
+    isDeliberateExit = false;
+    clearLobbyFieldFeedback();
 
-    const nameInput = document.getElementById('playerName');
-    const roomInput = document.getElementById('roomId');
-    const playerName = (nameInput?.value || '').trim() || 'Player';
-    const roomId = (roomInput?.value || '').trim().toUpperCase() || 'FAMILY';
-    const savedPlayerId = sessionStorage.getItem('rummy_player_id') || localStorage.getItem('rummy_player_id') || null;
-
+    let savedPlayerId = null;
+    let fromSessionStorage = false;
     try {
-      localStorage.setItem('rummy_player_name', playerName);
-      localStorage.setItem('rummy_room_id', roomId);
-      sessionStorage.setItem('rummy_player_name', playerName);
-      sessionStorage.setItem('rummy_room_id', roomId);
-    } catch (e) {}
+      const ssPid = sessionStorage.getItem('rummy_player_id');
+      const ssRoom = (sessionStorage.getItem('rummy_room_id') || '').trim().toUpperCase();
+      const ssName = (sessionStorage.getItem('rummy_player_name') || '').trim().toLowerCase();
+      if (ssPid && ssRoom === roomId && ssName === playerName.toLowerCase()) {
+        savedPlayerId = ssPid;
+        fromSessionStorage = true;
+      } else if (options && options.isRejoin) {
+        const lsPid = localStorage.getItem('rummy_player_id');
+        const lsRoom = (localStorage.getItem('rummy_room_id') || '').trim().toUpperCase();
+        const lsName = (localStorage.getItem('rummy_player_name') || '').trim().toLowerCase();
+        if (lsPid && lsRoom === roomId && lsName === playerName.toLowerCase()) {
+          savedPlayerId = lsPid;
+        }
+      }
+    } catch (_) {}
+
+    const alreadyInGameView = document.getElementById('gameView')?.style.display !== 'none';
+    if (!alreadyInGameView) {
+      setEnterTableLoading(true);
+    }
 
     if (ws) {
       try {
@@ -7114,6 +7363,8 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
         playerName,
         roomId,
         playerId: savedPlayerId,
+        fromSessionStorage,
+        isRejoin: Boolean(options && options.isRejoin),
         rules: getActiveRules()
       }));
       const connectionStatus = document.getElementById('connectionStatus');
@@ -7122,10 +7373,6 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
         connectionStatus.style.color = '#8ee6bf';
         connectionStatus.style.borderColor = 'rgba(50,197,138,.25)';
       }
-      applyFreshTableEntryDefaults();
-      document.getElementById('lobbyView').style.display = 'none';
-      document.getElementById('gameView').style.display = 'flex';
-      soundSystem.updateUI();
 
       // Keepalive ping: frequent 5s ping to prevent mobile carrier NAT stalls
       if (clientPingTimer) clearInterval(clientPingTimer);
@@ -7144,7 +7391,17 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
 
     ws.onclose = () => {
       if (clientPingTimer) clearInterval(clientPingTimer);
+      setEnterTableLoading(false);
       if (isDeliberateExit) return;
+      const inTableView = document.getElementById('gameView')?.style.display !== 'none';
+      if (!inTableView) {
+        showLobbyFieldFeedback({
+          kind: 'error',
+          target: 'name',
+          message: 'Could not connect to the table server. Please try again.'
+        });
+        return;
+      }
       const connectionStatus = document.getElementById('connectionStatus');
       if (connectionStatus) {
         connectionStatus.innerText = 'Reconnecting...';
@@ -7168,13 +7425,37 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
         return;
       }
 
+      if (msg.type === 'NAME_REQUIRED') {
+        handleJoinRejected({
+          kind: 'error',
+          target: 'name',
+          message: msg.message || 'Please enter your name before joining a table.'
+        });
+        return;
+      }
+
+      if (msg.type === 'NAME_TAKEN') {
+        const hasSuggestion = Boolean(msg.suggestedName);
+        const attempted = msg.attemptedName || playerName;
+        const suggested = msg.suggestedName || '';
+        const promptMsg = hasSuggestion
+          ? `"${msg.existingName || attempted}" is already seated at table "${msg.roomId || roomId}". Choose another name — suggested variation: "${suggested}".`
+          : (msg.message || `"${msg.existingName || attempted}" is already seated at table "${msg.roomId || roomId}".`);
+        handleJoinRejected({
+          kind: hasSuggestion ? 'warning' : 'error',
+          target: 'name',
+          message: promptMsg,
+          suggestedName: suggested
+        });
+        return;
+      }
+
       if (msg.type === 'GAME_IN_PROGRESS') {
-        resetToLobbyScreen(msg.message || 'A game has already started at this table. Please create a new table with a different room code and invite others.');
-        const roomInput = document.getElementById('roomId');
-        if (roomInput) {
-          roomInput.focus();
-          roomInput.select();
-        }
+        handleJoinRejected({
+          kind: 'error',
+          target: 'room',
+          message: msg.message || 'A game has already started at this table. Please enter a different room code.'
+        });
         return;
       }
 
@@ -7184,7 +7465,11 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
       }
 
       if (msg.type === 'ROOM_FULL') {
-        resetToLobbyScreen(msg.message || `Room is full (maximum ${MAX_PLAYERS} players allowed).`);
+        handleJoinRejected({
+          kind: 'error',
+          target: 'room',
+          message: msg.message || `Room is full (maximum ${MAX_PLAYERS} players allowed).`
+        });
         return;
       }
 
@@ -7210,12 +7495,41 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
           const prevTopDiscardId = roomState?.topDiscard?.id;
           roomState = msg.room;
 
-          // Save player ID and active session state
-          const myName = (document.getElementById('playerName')?.value || '').trim().toLowerCase();
-          const mePlayer = (roomState?.players || []).find(p => (p.name || '').trim().toLowerCase() === myName);
-          if (mePlayer && mePlayer.id) {
-            sessionStorage.setItem('rummy_player_id', mePlayer.id);
-            localStorage.setItem('rummy_player_id', mePlayer.id);
+          setEnterTableLoading(false);
+          if (document.getElementById('lobbyView')?.style.display !== 'none') {
+            applyFreshTableEntryDefaults();
+            document.getElementById('lobbyView').style.display = 'none';
+            document.getElementById('gameView').style.display = 'flex';
+            soundSystem.updateUI();
+          }
+
+          // Save confirmed player ID and active session state
+          const myNameInput = (document.getElementById('playerName')?.value || '').trim();
+          const myRoomId = (roomState?.id || roomId || '').trim().toUpperCase();
+          const mePlayer = (roomState?.players || []).find(p =>
+            (msg.yourPlayerId && p.id === msg.yourPlayerId) ||
+            (p.name || '').trim().toLowerCase() === myNameInput.toLowerCase()
+          );
+          const resolvedId = msg.yourPlayerId || mePlayer?.id || null;
+          const resolvedName = mePlayer?.name || myNameInput;
+          if (resolvedId) {
+            myConnectedPlayerId = resolvedId;
+            try {
+              sessionStorage.setItem('rummy_player_id', resolvedId);
+              localStorage.setItem('rummy_player_id', resolvedId);
+            } catch (_) {}
+          }
+          if (resolvedName) {
+            try {
+              sessionStorage.setItem('rummy_player_name', resolvedName);
+              localStorage.setItem('rummy_player_name', resolvedName);
+            } catch (_) {}
+          }
+          if (myRoomId) {
+            try {
+              sessionStorage.setItem('rummy_room_id', myRoomId);
+              localStorage.setItem('rummy_room_id', myRoomId);
+            } catch (_) {}
           }
           if (roomState?.status === 'PLAYING' || roomState?.status === 'GROUPING') {
             sessionStorage.setItem('rummy_active_session', 'true');
@@ -13157,10 +13471,14 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
   window.executeForfeitDeclaration = executeForfeitDeclaration;
   window.forfeitDeclaration = promptForfeitDeclaration;
   function getMyPlayerId() {
+    if (myConnectedPlayerId) {
+      const exactMe = roomState?.players?.find(p => p.id === myConnectedPlayerId);
+      if (exactMe) return exactMe.id;
+    }
     const rawName = (document.getElementById('playerName')?.value || '').trim().toLowerCase();
     const savedId = sessionStorage.getItem('rummy_player_id') || localStorage.getItem('rummy_player_id');
     const me = roomState?.players?.find(p => (savedId && p.id === savedId) || (p.name || '').trim().toLowerCase() === rawName);
-    return me ? me.id : (savedId || null);
+    return me ? me.id : (myConnectedPlayerId || savedId || null);
   }
 
   let lastTouchSelectTime = 0;
