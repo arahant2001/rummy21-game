@@ -456,9 +456,6 @@
       background:linear-gradient(135deg,#fffefb 0%,#f8f7f2 100%) !important;
       border:0 !important;
       border-radius:7px !important;
-      transform:translateZ(0);
-      -webkit-backface-visibility:hidden;
-      backface-visibility:hidden;
     }
     .card.red .card-inner{color:#b91c1c}
     .card:not(.red) .card-inner{color:#172033}
@@ -495,9 +492,7 @@
       pointer-events: none;
       z-index: 2;
       opacity: 0;
-      transition: opacity 140ms ease-out;
-      -webkit-backface-visibility: hidden;
-      backface-visibility: hidden;
+      transition: opacity 120ms ease-out;
     }
     .card-vector-img.is-loaded {
       opacity: 1;
@@ -2609,7 +2604,7 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
   height: 22px;
   border-radius: 3px;
   background-color: #ffffff;
-  background-image: url('https://cdn.jsdelivr.net/gh/richardschneider/cardsJS@master/cards/BLUE_BACK.svg');
+  background-image: url('/cards/BLUE_BACK.webp');
   background-size: cover;
   background-position: center;
   border: 1px solid rgba(0, 0, 0, 0.3);
@@ -4524,39 +4519,39 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
       <!-- Card 1: 7 of Spades (Pukka Joker) -->
       <div class="fan-card fan-card-1 is-joker" title="7♠ Pukka Joker">
         <div class="fan-card-ribbon">JOKER</div>
-        <img src="https://cdn.jsdelivr.net/gh/richardschneider/cardsJS@master/cards/7S.svg" alt="7 of Spades" class="fan-card-img" />
+        <img src="/cards/7S.webp" alt="7 of Spades" class="fan-card-img" />
       </div>
 
       <!-- Card 2: 8 of Spades (Paplu - Upper Joker) -->
       <div class="fan-card fan-card-2 is-paplu" title="8♠ Paplu (Upper Joker)">
         <div class="fan-card-ribbon paplu-ribbon">PAPLU</div>
-        <img src="https://cdn.jsdelivr.net/gh/richardschneider/cardsJS@master/cards/8S.svg" alt="8 of Spades" class="fan-card-img" />
+        <img src="/cards/8S.webp" alt="8 of Spades" class="fan-card-img" />
       </div>
 
       <!-- Card 3: Jack of Hearts (Marriage Sequence) -->
       <div class="fan-card fan-card-3" title="Jack of Hearts (Marriage)">
-        <img src="https://cdn.jsdelivr.net/gh/richardschneider/cardsJS@master/cards/JH.svg" alt="Jack of Hearts" class="fan-card-img" />
+        <img src="/cards/JH.webp" alt="Jack of Hearts" class="fan-card-img" />
       </div>
 
       <!-- Card 4: Ace of Spades (Centerpiece) -->
       <div class="fan-card fan-card-4" title="Ace of Spades">
-        <img src="https://cdn.jsdelivr.net/gh/richardschneider/cardsJS@master/cards/AS.svg" alt="Ace of Spades" class="fan-card-img" />
+        <img src="/cards/AS.webp" alt="Ace of Spades" class="fan-card-img" />
       </div>
 
       <!-- Card 5: Queen of Hearts (Marriage Sequence) -->
       <div class="fan-card fan-card-5" title="Queen of Hearts (Marriage)">
-        <img src="https://cdn.jsdelivr.net/gh/richardschneider/cardsJS@master/cards/QH.svg" alt="Queen of Hearts" class="fan-card-img" />
+        <img src="/cards/QH.webp" alt="Queen of Hearts" class="fan-card-img" />
       </div>
 
       <!-- Card 6: King of Hearts (Marriage Sequence) -->
       <div class="fan-card fan-card-6" title="King of Hearts (Marriage)">
-        <img src="https://cdn.jsdelivr.net/gh/richardschneider/cardsJS@master/cards/KH.svg" alt="King of Hearts" class="fan-card-img" />
+        <img src="/cards/KH.webp" alt="King of Hearts" class="fan-card-img" />
       </div>
 
       <!-- Card 7: Printed Joker (PJ★ Poochie) -->
       <div class="fan-card fan-card-7 is-poochie" title="Poochie (Printed Joker)">
         <div class="fan-card-ribbon poochie-ribbon">POOCHIE</div>
-        <img src="https://cdn.jsdelivr.net/gh/djp952/external-vectorcards@master/svg/joker2.svg" alt="Poochie Joker" class="fan-card-img" />
+        <img src="/cards/PJ.webp" alt="Poochie Joker" class="fan-card-img" />
       </div>
     </div>
   </div>
@@ -4731,7 +4726,7 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
                ontouchstart="onTouchPileStart(event, 'stock')" ontouchmove="onTouchPileMove(event)"
                ontouchend="onTouchPileEnd(event)" ontouchcancel="onTouchPileCancel()"
                title="Stock Deck (Double-click or Drag to hand)">
-            <img src="https://cdn.jsdelivr.net/gh/richardschneider/cardsJS@master/cards/BLUE_BACK.svg"
+            <img src="/cards/BLUE_BACK.webp"
                  alt="Deck Back"
                  class="deck-back-img"
                  draggable="false" />
@@ -7443,7 +7438,7 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
     const back = document.createElement('div');
     back.className = 'card card-flight-back-clone';
     const img = document.createElement('img');
-    img.src = 'https://cdn.jsdelivr.net/gh/richardschneider/cardsJS@master/cards/BLUE_BACK.svg';
+    img.src = '/cards/BLUE_BACK.webp';
     img.alt = '';
     img.draggable = false;
     img.onerror = function() { this.style.display = 'none'; };
@@ -8996,23 +8991,47 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
   }
 
   const loadedCardSvgUrls = new Set();
-  const failedCardSvgUrls = new Set();
+  const preloadedCardImages = new Map();
+  let cardImgSweepScheduled = false;
+
+  function scheduleLoadedCardSweep() {
+    if (cardImgSweepScheduled || typeof requestAnimationFrame !== 'function') return;
+    cardImgSweepScheduled = true;
+    requestAnimationFrame(() => {
+      cardImgSweepScheduled = false;
+      const pending = document.querySelectorAll('.card-vector-img:not(.is-loaded)');
+      pending.forEach((img) => {
+        if (img.complete && img.naturalWidth > 0) {
+          onCardVectorImgLoad(img);
+        }
+      });
+    });
+  }
 
   function onCardVectorImgLoad(img) {
     if (!img) return;
-    const src = img.getAttribute('src') || img.src || '';
+    const src = img.getAttribute('data-card-src') || img.getAttribute('src') || img.src || '';
     if (img.naturalWidth > 0) {
       if (src) loadedCardSvgUrls.add(src);
+      img.style.display = '';
       img.classList.add('is-loaded');
     } else {
-      if (src) failedCardSvgUrls.add(src);
-      img.style.display = 'none';
+      onCardVectorImgError(img);
     }
   }
   function onCardVectorImgError(img) {
     if (!img) return;
-    const src = img.getAttribute('src') || img.src || '';
-    if (src) failedCardSvgUrls.add(src);
+    const src = img.getAttribute('data-card-src') || img.getAttribute('src') || img.src || '';
+    const retries = Number(img.dataset.retryCount || 0);
+    if (src && retries < 2) {
+      img.dataset.retryCount = String(retries + 1);
+      setTimeout(() => {
+        if (!img.isConnected) return;
+        const sep = src.includes('?') ? '&' : '?';
+        img.src = `${src}${sep}r=${retries + 1}`;
+      }, retries === 0 ? 350 : 1000);
+      return;
+    }
     img.style.display = 'none';
   }
   window.onCardVectorImgLoad = onCardVectorImgLoad;
@@ -9025,29 +9044,32 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
     const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
     const suits = ['S', 'H', 'C', 'D'];
     const urls = [
-      'https://cdn.jsdelivr.net/gh/richardschneider/cardsJS@master/cards/BLUE_BACK.svg',
-      'https://cdn.jsdelivr.net/gh/djp952/external-vectorcards@master/svg/joker2.svg'
+      '/cards/BLUE_BACK.webp',
+      '/cards/PJ.webp'
     ];
     for (const s of suits) {
       for (const r of ranks) {
-        urls.push(`https://cdn.jsdelivr.net/gh/richardschneider/cardsJS@master/cards/${r}${s}.svg`);
+        urls.push(`/cards/${r}${s}.webp`);
       }
     }
     urls.forEach((url, idx) => {
       setTimeout(() => {
-        if (loadedCardSvgUrls.has(url) || failedCardSvgUrls.has(url)) return;
+        if (loadedCardSvgUrls.has(url)) return;
         const img = new Image();
         img.decoding = 'async';
         img.onload = () => {
-          if (img.naturalWidth > 0) loadedCardSvgUrls.add(url);
+          if (img.naturalWidth > 0) {
+            loadedCardSvgUrls.add(url);
+            preloadedCardImages.set(url, img);
+            scheduleLoadedCardSweep();
+          }
         };
-        img.onerror = () => { failedCardSvgUrls.add(url); };
         img.src = url;
-      }, Math.floor(idx / 6) * 45);
+      }, Math.floor(idx / 3) * 70);
     });
   }
   if (typeof window !== 'undefined') {
-    const startPreload = () => setTimeout(preloadAllCardSvgs, 500);
+    const startPreload = () => setTimeout(preloadAllCardSvgs, 800);
     if (document.readyState === 'complete') startPreload();
     else window.addEventListener('load', startPreload, { once: true });
   }
@@ -9055,13 +9077,12 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
   function getStandardCardSvgUrl(card) {
     if (!card) return '';
     if (card.rank === 'PJ' || card.isPoochie || card.suit === '★') {
-      return 'https://cdn.jsdelivr.net/gh/djp952/external-vectorcards@master/svg/joker2.svg';
+      return '/cards/PJ.webp';
     }
     const suitMap = { '♠': 'S', '♥': 'H', '♣': 'C', '♦': 'D' };
     const s = suitMap[card.suit];
     if (!s) return '';
-    let r = card.rank;
-    return `https://cdn.jsdelivr.net/gh/richardschneider/cardsJS@master/cards/${r}${s}.svg`;
+    return `/cards/${card.rank}${s}.webp`;
   }
 
   function renderCard(card, tag = '', isHand = false, isLocked = false, ptsChip = null) {
@@ -9119,11 +9140,12 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
       ? `<div class="card-pts-chip ${ptsChip.isFinish ? 'is-finish-chip' : (ptsChip.isWild ? 'is-wild-chip' : '')}">${ptsChip.text}</div>`
       : '';
 
-    // Vector SVG deck via jsDelivr CDN — stays transparent until loaded so inline card art renders instantly with zero blank frames
+    // Pre-rendered local @3x WebP deck (/cards/*.webp) — crisp bitmap paint with zero external CDN failures or tablet SVG decode stalls
     const svgUrl = getStandardCardSvgUrl(card);
     const isSvgAlreadyLoaded = Boolean(svgUrl && loadedCardSvgUrls.has(svgUrl));
-    const vectorImgHtml = (svgUrl && !failedCardSvgUrls.has(svgUrl))
-      ? `<img src="${svgUrl}" alt="" aria-hidden="true" class="card-vector-img${isSvgAlreadyLoaded ? ' is-loaded' : ''}" draggable="false" loading="eager" decoding="${isSvgAlreadyLoaded ? 'sync' : 'async'}" onload="onCardVectorImgLoad(this)" onerror="onCardVectorImgError(this)" />`
+    if (svgUrl && !isSvgAlreadyLoaded) scheduleLoadedCardSweep();
+    const vectorImgHtml = svgUrl
+      ? `<img src="${svgUrl}" data-card-src="${svgUrl}" alt="" aria-hidden="true" class="card-vector-img${isSvgAlreadyLoaded ? ' is-loaded' : ''}" draggable="false" loading="eager" decoding="${isSvgAlreadyLoaded ? 'sync' : 'auto'}" onload="onCardVectorImgLoad(this)" onerror="onCardVectorImgError(this)" />`
       : '';
 
     let centerHtml = '';
