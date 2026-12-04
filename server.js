@@ -502,6 +502,7 @@ function broadcastRoom(room) {
       p.ws.send(JSON.stringify({
         type: 'SYNC',
         room: safeState,
+        yourPlayerId: p.id,
         yourHand: p.hand,
         yourMaal: room.cutCard ? calculateMaal(getHonorEligibleHand(p), room.cutCard, room.rules || DEFAULT_RULES) : null
       }));
@@ -860,6 +861,34 @@ function dealNextHand(room) {
   room.lastAction = `Hand #${room.handNumber} dealt. ${starter ? starter.name : 'First player'} starts drawing.`;
 }
 
+function normalizePlayerName(name) {
+  return String(name || '').trim().toLowerCase();
+}
+
+function suggestAvailablePlayerName(rawName, players) {
+  const clean = String(rawName || '').trim().slice(0, 32) || 'Player';
+  const taken = new Set((players || []).map(p => normalizePlayerName(p.name)).filter(Boolean));
+  if (!taken.has(normalizePlayerName(clean))) {
+    return clean;
+  }
+  const trailingNumMatch = clean.match(/^(.*?)\s+(\d+)$/);
+  let base = clean;
+  let nextNum = 2;
+  if (trailingNumMatch && trailingNumMatch[1].trim()) {
+    base = trailingNumMatch[1].trim();
+    const parsed = parseInt(trailingNumMatch[2], 10);
+    nextNum = Number.isFinite(parsed) && parsed >= 1 ? parsed + 1 : 2;
+  }
+  for (let i = 0; i < 200; i++) {
+    const suffix = ` ${nextNum + i}`;
+    const candidate = `${base.slice(0, Math.max(1, 32 - suffix.length))}${suffix}`;
+    if (!taken.has(normalizePlayerName(candidate))) {
+      return candidate;
+    }
+  }
+  return `${base.slice(0, 24)} ${Math.floor(100 + Math.random() * 900)}`;
+}
+
 wss.on('connection', (ws) => {
   let userRoom = null;
   let playerId = null;
@@ -886,8 +915,20 @@ wss.on('connection', (ws) => {
       }
 
       if (data.type === 'JOIN') {
-        const roomId = (data.roomId || 'FAMILY').trim().toUpperCase();
-        const playerName = (data.playerName || 'Player').trim();
+        const roomId = (data.roomId || 'FAMILY').trim().toUpperCase() || 'FAMILY';
+        const rawPlayerName = typeof data.playerName === 'string' ? data.playerName.trim() : '';
+        if (!rawPlayerName) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+              type: 'NAME_REQUIRED',
+              message: 'Please enter your name before joining a table.'
+            }));
+          }
+          return;
+        }
+        const playerName = rawPlayerName.slice(0, 32);
+        const normalizedName = normalizePlayerName(playerName);
+        const fromSessionStorage = Boolean(data.fromSessionStorage);
 
         if (!rooms.has(roomId)) {
           const createdNow = Date.now();
@@ -918,11 +959,23 @@ wss.on('connection', (ws) => {
         userRoom = rooms.get(roomId);
         userRoom.sessionScores = userRoom.sessionScores || {};
 
-        // 1. Reconnection Check: Support mobile players reconnecting after tab switch / screen sleep
-        const existingPlayer = userRoom.players.find(p => 
-          (data.playerId && p.id === data.playerId) || 
-          p.name.trim().toLowerCase() === playerName.trim().toLowerCase()
-        );
+        // 1. Reconnection Check: Require matching playerId + name for active tabs (or disconnected seat recovery)
+        const sameIdPlayer = data.playerId
+          ? userRoom.players.find(p => p.id === data.playerId && normalizePlayerName(p.name) === normalizedName)
+          : null;
+        const sameNamePlayer = userRoom.players.find(p => normalizePlayerName(p.name) === normalizedName);
+
+        let existingPlayer = null;
+        if (sameIdPlayer) {
+          const hasLiveOtherSocket = Boolean(sameIdPlayer.ws && sameIdPlayer.ws !== ws && sameIdPlayer.ws.readyState === WebSocket.OPEN);
+          if (fromSessionStorage || !hasLiveOtherSocket) {
+            existingPlayer = sameIdPlayer;
+          }
+        } else if (sameNamePlayer && userRoom.hasStarted && (!sameNamePlayer.ws || sameNamePlayer.ws.readyState !== WebSocket.OPEN)) {
+          // Allow disconnected player to reclaim their mid-game seat if browser storage was cleared
+          existingPlayer = sameNamePlayer;
+        }
+
         if (existingPlayer) {
           if (existingPlayer.ws && existingPlayer.ws !== ws) {
             try { existingPlayer.ws.close(); } catch (_) {}
@@ -944,12 +997,35 @@ wss.on('connection', (ws) => {
               ...userRoom.lastRoundResult,
               sessionScores: Object.values(userRoom.sessionScores || {}).filter(sc => {
                 if (!sc || !sc.name) return false;
-                const isSeated = (userRoom.players || []).some(pl => (pl.name || '').trim().toLowerCase() === sc.name.trim().toLowerCase());
+                const isSeated = (userRoom.players || []).some(pl => normalizePlayerName(pl.name) === normalizePlayerName(sc.name));
                 return sc.handsPlayed > 0 || isSeated;
               }).map(sc => ({ ...sc, playerId: sc.id })),
               readyPlayers: userRoom.players.filter(p => p.readyForNextHand).map(p => p.id)
             }));
           }
+          return;
+        }
+
+        if (sameNamePlayer) {
+          const suggestedName = !userRoom.hasStarted
+            ? suggestAvailablePlayerName(playerName, userRoom.players)
+            : null;
+          const modeLabel = userRoom.rules?.eliminationEnabled ? 'tournament' : 'game';
+          const message = userRoom.hasStarted
+            ? `"${sameNamePlayer.name}" is already seated at table "${roomId}" and the ${modeLabel} has already started. Please join a different room or create a new table.`
+            : `"${sameNamePlayer.name}" is already seated at table "${roomId}". Please enter a variation such as "${suggestedName}".`;
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+              type: 'NAME_TAKEN',
+              roomId,
+              attemptedName: playerName,
+              existingName: sameNamePlayer.name,
+              suggestedName,
+              gameInProgress: Boolean(userRoom.hasStarted),
+              message
+            }));
+          }
+          userRoom = null;
           return;
         }
 
