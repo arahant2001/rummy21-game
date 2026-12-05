@@ -6109,6 +6109,7 @@ input.input-highlight-warning {
   let declarationFinishCardId = null;
   let declarationSplitAfterIds = new Set();
   let preAutoArrangeStandsSnapshot = null;
+  let preAutoArrangeWasTwoCol = null;
   let lastInPlaceGroupingResult = null;
   let guidedCardIds = new Set();
   let guideMeState = null;
@@ -6118,6 +6119,7 @@ input.input-highlight-warning {
     declarationFinishCardId = null;
     declarationSplitAfterIds = new Set();
     preAutoArrangeStandsSnapshot = null;
+    preAutoArrangeWasTwoCol = null;
     lastInPlaceGroupingResult = null;
     declarationSelectedIds.clear();
     guidedCardIds.clear();
@@ -12895,6 +12897,7 @@ input.input-highlight-warning {
     // Save snapshot once before auto-arranging so user can 1-tap Undo back to their original stands
     if (!preAutoArrangeStandsSnapshot) {
       preAutoArrangeStandsSnapshot = userStands.map(st => (st || []).map(c => c.id));
+      preAutoArrangeWasTwoCol = document.body.classList.contains('stands-two-col');
     }
 
     let bestOpt = computeOptimalGroupsForHand(pool);
@@ -12992,9 +12995,11 @@ input.input-highlight-warning {
       newStands[sIdx].push(...g.cards);
     });
 
-    // Place remaining ungrouped / finish cards cleanly at the end of the last stand (with split boundary)
+    // Place remaining ungrouped / finish cards cleanly at the end of the next/last stand (with split boundary)
     if (bestOpt.remaining.length > 0) {
-      const lastStandIdx = targetStandCount - 1;
+      const lastStandIdx = bestOpt.groups.length < targetStandCount
+        ? bestOpt.groups.length
+        : targetStandCount - 1;
       if (newStands[lastStandIdx].length > 0) {
         const lastCard = newStands[lastStandIdx][newStands[lastStandIdx].length - 1];
         if (lastCard && lastCard.id) newSplits.add(lastCard.id);
@@ -13002,17 +13007,26 @@ input.input-highlight-warning {
       newStands[lastStandIdx].push(...bestOpt.remaining);
     }
 
+    // Remove trailing empty stands if consolidated down to 3 stands
+    while (newStands.length > 3 && newStands[newStands.length - 1].length === 0) {
+      newStands.pop();
+    }
+
     userStands = newStands;
     myHand = userStands.flat();
     declarationSplitAfterIds = newSplits;
     declarationFinishCardId = bestFinishCard ? bestFinishCard.id : null;
     selectedCardId = null;
+    if (userStands.length <= 3 && document.body.classList.contains('stands-two-col')) {
+      applyStandColumnsState(false);
+    }
     lastDeclDragNotice = bestOpt.groups.length > 0
       ? `Auto-arranged ${bestOpt.groups.length} group(s) onto your stands (${bestOpt.pureCount} Pure). Tap Undo Arrange to restore.`
       : 'No additional groups found to auto-arrange.';
     saveStandsToStorage();
     try { soundSystem?.playCardSlide?.(); } catch (_) {}
     renderAll(null);
+    setTimeout(updateAllStandScrollButtons, 40);
   }
 
   function undoAutoArrangeStands() {
@@ -13037,12 +13051,17 @@ input.input-highlight-warning {
     userStands = restored;
     myHand = userStands.flat();
     preAutoArrangeStandsSnapshot = null;
+    if (preAutoArrangeWasTwoCol === true) {
+      applyStandColumnsState(true);
+    }
+    preAutoArrangeWasTwoCol = null;
     declarationSplitAfterIds = new Set();
     declarationFinishCardId = null;
     lastDeclDragNotice = 'Restored your previous stand layout.';
     saveStandsToStorage();
     try { soundSystem?.playCardSlide?.(); } catch (_) {}
     renderAll(null);
+    setTimeout(updateAllStandScrollButtons, 40);
   }
   window.undoAutoArrangeStands = undoAutoArrangeStands;
 
