@@ -6954,7 +6954,27 @@ input.input-highlight-warning {
       return;
     }
     const isPlaying = roomState && (roomState.status === 'PLAYING' || roomState.status === 'GROUPING');
-    if (isPlaying) {
+    const isBeforeAnyPickup = Boolean(
+      roomState &&
+      roomState.status === 'PLAYING' &&
+      (isDemo
+        ? (!roomState.lastMove && roomState.turnStage === 'DRAW' && (roomState.players || []).every(p => !p.turnsTaken))
+        : roomState.hasPickedUpInHand === false)
+    );
+    if (isPlaying && isBeforeAnyPickup) {
+      showConfirmModal({
+        icon: '🚪',
+        title: 'Close Room Before First Pickup?',
+        badgeText: '0 Scoot Points',
+        badgeClass: 'info',
+        message: 'No one has picked up a card yet in this hand.<br><br>Closing the room now returns everyone to the start screen with <strong>0 scoot points and 0 Honors</strong>.',
+        actionText: 'Close Room',
+        actionClass: 'danger',
+        onConfirm: () => {
+          executeCloseRoom();
+        }
+      });
+    } else if (isPlaying) {
       showConfirmModal({
         icon: '⚠️',
         title: 'Close Room and End Game?',
@@ -7023,6 +7043,14 @@ input.input-highlight-warning {
       return;
     }
 
+    const isBeforeAnyPickup = Boolean(
+      roomState &&
+      roomState.status === 'PLAYING' &&
+      (isDemo
+        ? (!roomState.lastMove && roomState.turnStage === 'DRAW' && (roomState.players || []).every(p => !p.turnsTaken))
+        : roomState.hasPickedUpInHand === false)
+    );
+
     if (isPlaying) {
       if (isAfterWrongDeclareOrForfeit) {
         showConfirmModal({
@@ -7035,6 +7063,19 @@ input.input-highlight-warning {
           actionClass: 'danger',
           onConfirm: () => {
             executeLeaveSession(true);
+          }
+        });
+      } else if (isBeforeAnyPickup) {
+        showConfirmModal({
+          icon: '🚪',
+          title: 'Leave Before First Pickup?',
+          badgeText: 'No Penalty (0 pts)',
+          badgeClass: 'info',
+          message: 'No one has picked up a card yet in this hand.<br><br>Leaving now incurs <strong>0 scoot points</strong>.',
+          actionText: 'Leave Table (0 pts)',
+          actionClass: 'default',
+          onConfirm: () => {
+            executeLeaveSession(false, true);
           }
         });
       } else {
@@ -7061,17 +7102,23 @@ input.input-highlight-warning {
         actionText: 'Leave Table',
         actionClass: 'default',
         onConfirm: () => {
-          executeLeaveSession(false);
+          executeLeaveSession(false, true);
         }
       });
     }
   }
 
-  function executeLeaveSession(isForfeit = false) {
+  function executeLeaveSession(isForfeit = false, noPenalty = false) {
     const r = getActiveRules();
-    const penPts = isForfeit ? r.forfeitPenalty : r.middleDrop;
+    const isBeforeAnyPickup = Boolean(
+      noPenalty ||
+      (roomState && roomState.status === 'PLAYING' && (isDemo
+        ? (!roomState.lastMove && roomState.turnStage === 'DRAW' && (roomState.players || []).every(p => !p.turnsTaken))
+        : roomState.hasPickedUpInHand === false))
+    );
+    const penPts = isForfeit ? r.forfeitPenalty : (isBeforeAnyPickup ? 0 : r.middleDrop);
     if (isDemo) {
-      if (globalSessionScores) {
+      if (globalSessionScores && penPts > 0) {
         const sc = globalSessionScores.find(s => s.playerId === 'p_demo' || s.name === 'You');
         if (sc) {
           sc.handsPlayed++;
@@ -7079,14 +7126,22 @@ input.input-highlight-warning {
           sc.totalScore -= penPts;
         }
       }
-      resetToLobbyScreen(isForfeit ? `You left the table after a wrong declare (${penPts} pts penalty).` : `You left the test table as a Mid-Scoot (${penPts} pts penalty).`);
+      resetToLobbyScreen(
+        isForfeit
+          ? `You left the table after a wrong declare (${penPts} pts penalty).`
+          : (penPts === 0 ? 'You left the test table (0 pts).' : `You left the test table as a Mid-Scoot (${penPts} pts penalty).`)
+      );
       return;
     }
     if (ws && ws.readyState === WebSocket.OPEN) {
       isDeliberateExit = true;
       ws.send(JSON.stringify({ type: 'LEAVE_SESSION', forfeit: isForfeit }));
     }
-    resetToLobbyScreen(isForfeit ? `You left after a wrong declare (${penPts} pts penalty).` : `You left the table (${penPts} pts penalty).`);
+    resetToLobbyScreen(
+      isForfeit
+        ? `You left after a wrong declare (${penPts} pts penalty).`
+        : (penPts === 0 ? 'You left the table (0 pts).' : `You left the table (${penPts} pts penalty).`)
+    );
   }
 
   function resetToLobbyScreen(message) {
@@ -17045,9 +17100,9 @@ input.input-highlight-warning {
             `;
           }
 
-          // Respect manually submitted groups (even if fewer groups or empty) instead of forcing auto-arrange
-          const userHasSubmitted = Boolean(p.isGrouped) || (Array.isArray(p.groups) && p.groups.length > 0 && p.groups.some(g => (Array.isArray(g.cards) && g.cards.length >= 3) || (Array.isArray(g.cardIds) && g.cardIds.length >= 3)));
-          const groups = (isWinner || userHasSubmitted)
+          // Respect manually submitted groups (even for 3 Tunellas or Doubles) and auto-arrange ungrouped winners (e.g. won by opponents scooting)
+          const userHasSubmitted = Boolean(p.isGrouped) || (Array.isArray(p.groups) && p.groups.length > 0 && p.groups.some(g => (Array.isArray(g.cards) && g.cards.length >= 2) || (Array.isArray(g.cardIds) && g.cardIds.length >= 2)));
+          const groups = userHasSubmitted
             ? (Array.isArray(p.groups) ? p.groups : [])
             : autoArrangeHandToGroups(handCards, data.cutCard || roomState?.cutCard, data.roles || roomState?.roles);
 
@@ -17072,7 +17127,9 @@ input.input-highlight-warning {
             : '';
 
           let statusBadge = isWinner
-            ? '<span style="color:#f1d27a;background:rgba(217,182,92,0.18);border:1px solid rgba(217,182,92,0.4);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;">🏆 DECLARER (WINNER)</span>'
+            ? ((!userHasSubmitted && !p.finalDiscard)
+                ? '<span style="color:#f1d27a;background:rgba(217,182,92,0.18);border:1px solid rgba(217,182,92,0.4);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;">🏆 WINNER (OPPONENTS SCOOTED)</span>'
+                : '<span style="color:#f1d27a;background:rgba(217,182,92,0.18);border:1px solid rgba(217,182,92,0.4);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;">🏆 DECLARER (WINNER)</span>')
             : `<span style="color:#94a3b8;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;">SETTLED (${p.deadwood || 0} pts deadwood${deadwoodCardsText})</span>`;
 
           if (!isWinner) {
@@ -17161,7 +17218,7 @@ input.input-highlight-warning {
               }
 
               const icon = isDouble ? '👯' : isPure ? '💎' : isSeq ? '🃏' : '👑';
-              const label = g.typeLabel || (isDouble ? 'Double' : isPure ? 'Pure Sequence' : isSeq ? 'Sequence' : 'Set');
+              const label = g.typeLabel || (isDouble ? 'Double' : isTun ? 'Tunella' : isPure ? 'Pure Sequence' : isSeq ? 'Sequence' : 'Set');
               const badgeClass = isDouble ? 'double' : isPure ? 'pure' : isSeq ? 'seq' : 'set';
               return `
                 <div class="revealed-group-block ${badgeClass}" style="${badgeBorder}">
@@ -17194,38 +17251,58 @@ input.input-highlight-warning {
             if (p.finalDiscard.id) usedCardIds.add(p.finalDiscard.id);
           }
 
-          const ungrouped = isWinner ? [] : handCards.filter(c => c && !usedCardIds.has(c.id));
+          const ungrouped = handCards.filter(c => c && !usedCardIds.has(c.id));
           if (ungrouped.length > 0) {
-            const looseJokers = ungrouped.filter(c => declarationIsWild(c));
-            const looseDeadwood = ungrouped.filter(c => !declarationIsWild(c));
-
-            if (looseJokers.length > 0) {
+            if (isWinner) {
+              const sortedWinnerRem = sortCardsForDisplay(ungrouped);
+              const remWinTitle = userHasSubmitted
+                ? `Remaining Hand Cards (${sortedWinnerRem.length}) — Instant Win`
+                : (groups.length > 0
+                    ? `Remaining Held Cards (${sortedWinnerRem.length})`
+                    : `Winner's Full Hand (${sortedWinnerRem.length} cards)`);
               groupsHtml += `
-                <div class="revealed-group-block" style="border-color:rgba(34,197,94,0.45);background:rgba(34,197,94,0.08);">
-                  <div class="revealed-group-badge" style="color:#86efac;">
+                <div class="revealed-group-block" style="border-color:rgba(217,182,92,0.42);background:rgba(217,182,92,0.06);">
+                  <div class="revealed-group-badge" style="color:#f1d27a;">
                     <span>🃏</span>
-                    <span>Unassigned Jokers (${looseJokers.length}) — 🛡️ Exempt (0 Deadwood)</span>
+                    <span>${remWinTitle}</span>
                   </div>
                   <div class="revealed-group-cards">
-                    ${looseJokers.map(c => renderCard(c, getCardTagForRoles(c) || 'JOKER', false)).join('')}
+                    ${sortedWinnerRem.map(c => renderCard(c, getCardTagForRoles(c), false)).join('')}
                   </div>
                 </div>
               `;
-            }
+            } else {
+              const looseJokers = ungrouped.filter(c => declarationIsWild(c));
+              const looseDeadwood = ungrouped.filter(c => !declarationIsWild(c));
 
-            if (looseDeadwood.length > 0) {
-              const label = groups.length > 0 ? 'Loose Deadwood Cards' : 'Held Cards (Deadwood)';
-              groupsHtml += `
-                <div class="revealed-group-block deadwood">
-                  <div class="revealed-group-badge" style="color:#f87171;">
-                    <span>📦</span>
-                    <span>${label} (${looseDeadwood.length})</span>
+              if (looseJokers.length > 0) {
+                groupsHtml += `
+                  <div class="revealed-group-block" style="border-color:rgba(34,197,94,0.45);background:rgba(34,197,94,0.08);">
+                    <div class="revealed-group-badge" style="color:#86efac;">
+                      <span>🃏</span>
+                      <span>Unassigned Jokers (${looseJokers.length}) — 🛡️ Exempt (0 Deadwood)</span>
+                    </div>
+                    <div class="revealed-group-cards">
+                      ${looseJokers.map(c => renderCard(c, getCardTagForRoles(c) || 'JOKER', false)).join('')}
+                    </div>
                   </div>
-                  <div class="revealed-group-cards">
-                    ${looseDeadwood.map(c => renderCard(c, getCardTagForRoles(c), false)).join('')}
+                `;
+              }
+
+              if (looseDeadwood.length > 0) {
+                const label = groups.length > 0 ? 'Loose Deadwood Cards' : 'Held Cards (Deadwood)';
+                groupsHtml += `
+                  <div class="revealed-group-block deadwood">
+                    <div class="revealed-group-badge" style="color:#f87171;">
+                      <span>📦</span>
+                      <span>${label} (${looseDeadwood.length})</span>
+                    </div>
+                    <div class="revealed-group-cards">
+                      ${looseDeadwood.map(c => renderCard(c, getCardTagForRoles(c), false)).join('')}
+                    </div>
                   </div>
-                </div>
-              `;
+                `;
+              }
             }
           }
 
@@ -17650,7 +17727,7 @@ input.input-highlight-warning {
           const pen = p.hasForfeited ? rCfg.forfeitPenalty : (p.dropPenalty !== undefined ? p.dropPenalty : rCfg.firstDrop);
           return { name: p.name, status: p.hasForfeited ? 'FORFEITED' : 'DROPPED', dropPenalty: pen, points: pen + wMaalTotal, net: `Pays ${pen + wMaalTotal} pts (${pen} ${p.hasForfeited ? 'forfeit' : 'drop'} + ${wMaalTotal} winner Honors)` };
         }),
-        revealedHands: handParticipants.map(p => ({ name: p.name, hand: p.id === 'p_demo' ? myHand : [] }))
+        revealedHands: handParticipants.map(p => ({ name: p.name, isWinner: p.id === winner.id, hand: p.id === 'p_demo' ? myHand : [] }))
       };
       renderAll(calculateLocalMaal());
       showWinnerFanfare(demoData);

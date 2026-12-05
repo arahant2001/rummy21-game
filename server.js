@@ -434,6 +434,7 @@ function getSafeRoom(room) {
     id: room.id,
     status: room.status,
     hasStarted: Boolean(room.hasStarted),
+    hasPickedUpInHand: Boolean(room.hasPickedUpInHand),
     creatorId: room.creatorId || null,
     creatorName: room.creatorName || null,
     maxPlayers: getMaxPlayersForRules(rConfig),
@@ -524,8 +525,8 @@ function finalizeRound(userRoom) {
   const winnerMaal = calculateMaal(getHonorEligibleHand(winner), userRoom.cutCard, rConfig);
 
   userRoom.sessionScores = userRoom.sessionScores || {};
-  // Paying losers: only active participants in this hand (excluding already-eliminated spectators, winner, and Free Scoots)
-  const handParticipants = userRoom.players.filter(pl => !pl.isEliminated || pl._inCurrentHand);
+  // Paying losers: only active participants in this hand (excluding spectators/rejoiners not dealt in, winner, and Free Scoots)
+  const handParticipants = userRoom.players.filter(pl => pl._inCurrentHand === true || (!pl.isEliminated && pl._inCurrentHand !== false));
   const payingLosersCount = handParticipants.filter(pl => pl.id !== winner.id && !pl.isFreeScoot && pl.dropType !== 'FREE_SCOOT').length;
 
   const results = userRoom.players.map(p => {
@@ -550,13 +551,15 @@ function finalizeRound(userRoom) {
     sc.id = p.id;
     p.readyForNextHand = false;
 
-    // Players eliminated in earlier tournament hands were not dealt cards and do not owe or play
-    if (p.isEliminated && !p._inCurrentHand) {
+    // Players eliminated earlier or who rejoined mid-hand were not dealt cards and do not owe or play
+    if ((p.isEliminated && !p._inCurrentHand) || p._inCurrentHand === false) {
       return {
         name: p.name,
-        status: 'ELIMINATED',
+        status: p.isEliminated ? 'ELIMINATED' : 'SITTING_OUT',
         points: 0,
-        net: `Eliminated earlier (${sc.points} pts > ${rConfig.scoreLimit} limit — spectating)`
+        net: p.isEliminated
+          ? `Eliminated earlier (${sc.points} pts > ${rConfig.scoreLimit} limit — spectating)`
+          : 'Rejoined mid-hand — joining next hand (0 pts)'
       };
     }
 
@@ -769,6 +772,8 @@ function dealNextHand(room) {
   const survivingPlayers = room.players.filter(p => !p.isEliminated);
   if (survivingPlayers.length < 2) {
     room.status = 'LOBBY';
+    room.hasStarted = false;
+    room.hasPickedUpInHand = false;
     room.turnStage = 'WAITING';
     room.lastAction = 'Waiting for at least 2 active players to start a hand.';
     broadcastRoom(room);
@@ -781,6 +786,7 @@ function dealNextHand(room) {
   room.winnerName = null;
   room.lastRoundResult = null;
   room.lastMove = null;
+  room.hasPickedUpInHand = false;
   room.groupingDeadline = null;
   if (room.groupingTimer) {
     clearTimeout(room.groupingTimer);
@@ -853,6 +859,8 @@ function dealNextHand(room) {
   room.discardPile = [initialOpen];
   room.deck = deck;
   room.status = 'PLAYING';
+  room.hasStarted = true;
+  room.hasPickedUpInHand = false;
   room.turnStage = 'DRAW';
   const nowDeal = Date.now();
   if (!room.startedAt) room.startedAt = nowDeal;
@@ -964,6 +972,7 @@ wss.on('connection', (ws) => {
           ? userRoom.players.find(p => p.id === data.playerId && normalizePlayerName(p.name) === normalizedName)
           : null;
         const sameNamePlayer = userRoom.players.find(p => normalizePlayerName(p.name) === normalizedName);
+        const returningSessionScore = userRoom.sessionScores[normalizedName] || null;
 
         let existingPlayer = null;
         if (sameIdPlayer) {
@@ -971,8 +980,8 @@ wss.on('connection', (ws) => {
           if (fromSessionStorage || !hasLiveOtherSocket) {
             existingPlayer = sameIdPlayer;
           }
-        } else if (sameNamePlayer && userRoom.hasStarted && (!sameNamePlayer.ws || sameNamePlayer.ws.readyState !== WebSocket.OPEN)) {
-          // Allow disconnected player to reclaim their mid-game seat if browser storage was cleared
+        } else if (sameNamePlayer && (!sameNamePlayer.ws || sameNamePlayer.ws.readyState !== WebSocket.OPEN)) {
+          // Allow disconnected or accidentally-left player to reclaim their seat
           existingPlayer = sameNamePlayer;
         }
 
@@ -981,16 +990,22 @@ wss.on('connection', (ws) => {
             try { existingPlayer.ws.close(); } catch (_) {}
           }
           existingPlayer.ws = ws;
+          existingPlayer.hasLeft = false;
           playerId = existingPlayer.id;
+          if (!userRoom.creatorId) {
+            userRoom.creatorId = existingPlayer.id;
+            userRoom.creatorName = existingPlayer.name;
+          }
           if (userRoom.cleanupTimer) {
             clearTimeout(userRoom.cleanupTimer);
             userRoom.cleanupTimer = null;
           }
           touchRoomActivity(userRoom);
-          // Invariant: Ensure non-eliminated rejoining player has configured hand count if game is active
-          if (userRoom.status === 'PLAYING' && !existingPlayer.isEliminated && existingPlayer._inCurrentHand !== false) {
+          // Only replenish cards if this player is an active participant in the current hand
+          if (userRoom.status === 'PLAYING' && !existingPlayer.hasDropped && !existingPlayer.isEliminated && existingPlayer._inCurrentHand !== false) {
             ensurePlayerHand(existingPlayer, userRoom, userRoom.rules?.cardsPerPlayer || 21);
           }
+          userRoom.lastAction = `${existingPlayer.name} rejoined the table.`;
           broadcastRoom(userRoom);
           if (userRoom.status === 'ROUND_OVER' && userRoom.lastRoundResult && ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({
@@ -1007,11 +1022,11 @@ wss.on('connection', (ws) => {
         }
 
         if (sameNamePlayer) {
-          const suggestedName = !userRoom.hasStarted
+          const suggestedName = (!userRoom.hasStarted || userRoom.status === 'LOBBY')
             ? suggestAvailablePlayerName(playerName, userRoom.players)
             : null;
           const modeLabel = userRoom.rules?.eliminationEnabled ? 'tournament' : 'game';
-          const message = userRoom.hasStarted
+          const message = (userRoom.hasStarted && userRoom.status !== 'LOBBY')
             ? `"${sameNamePlayer.name}" is already seated at table "${roomId}" and the ${modeLabel} has already started. Please join a different room or create a new table.`
             : `"${sameNamePlayer.name}" is already seated at table "${roomId}". Please enter a variation such as "${suggestedName}".`;
           if (ws.readyState === WebSocket.OPEN) {
@@ -1021,7 +1036,7 @@ wss.on('connection', (ws) => {
               attemptedName: playerName,
               existingName: sameNamePlayer.name,
               suggestedName,
-              gameInProgress: Boolean(userRoom.hasStarted),
+              gameInProgress: Boolean(userRoom.hasStarted && userRoom.status !== 'LOBBY'),
               message
             }));
           }
@@ -1029,7 +1044,10 @@ wss.on('connection', (ws) => {
           return;
         }
 
-        if (userRoom.hasStarted) {
+        const isActiveInProgress = Boolean(userRoom.hasStarted && userRoom.status !== 'LOBBY');
+        const isReturningSeat = Boolean(returningSessionScore);
+
+        if (isActiveInProgress && !isReturningSeat) {
           const modeLabel = userRoom.rules?.eliminationEnabled ? 'tournament' : 'game';
           const safeAttemptName = playerName || 'A player';
           if (ws.readyState === WebSocket.OPEN) {
@@ -1096,12 +1114,18 @@ wss.on('connection', (ws) => {
         }
 
         const wasEliminated = Boolean(userRoom.rules?.eliminationEnabled && userRoom.sessionScores[scoreKey]?.isEliminated);
+        const joiningMidActiveHand = Boolean(isReturningSeat && (userRoom.status === 'PLAYING' || userRoom.status === 'GROUPING'));
         const newPlayer = {
           id: playerId,
           name: playerName,
           hand: [],
-          hasDropped: false,
+          hasDropped: joiningMidActiveHand,
+          isFreeScoot: joiningMidActiveHand,
+          dropType: joiningMidActiveHand ? 'FREE_SCOOT' : null,
+          dropPenalty: 0,
+          isGrouped: joiningMidActiveHand,
           isEliminated: wasEliminated,
+          hasLeft: false,
           _inCurrentHand: false,
           turnsTaken: 0,
           readyForNextHand: false,
@@ -1113,8 +1137,22 @@ wss.on('connection', (ws) => {
           userRoom.creatorId = newPlayer.id;
           userRoom.creatorName = newPlayer.name;
         }
+        if (isReturningSeat) {
+          userRoom.lastAction = `${newPlayer.name} rejoined the table.`;
+        }
         touchRoomActivity(userRoom);
         broadcastRoom(userRoom);
+        if (isReturningSeat && userRoom.status === 'ROUND_OVER' && userRoom.lastRoundResult && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({
+            ...userRoom.lastRoundResult,
+            sessionScores: Object.values(userRoom.sessionScores || {}).filter(sc => {
+              if (!sc || !sc.name) return false;
+              const isSeated = (userRoom.players || []).some(pl => normalizePlayerName(pl.name) === normalizePlayerName(sc.name));
+              return sc.handsPlayed > 0 || isSeated;
+            }).map(sc => ({ ...sc, playerId: sc.id })),
+            readyPlayers: userRoom.players.filter(p => p.readyForNextHand).map(p => p.id)
+          }));
+        }
         return;
       }
 
@@ -1268,6 +1306,7 @@ wss.on('connection', (ws) => {
         userRoom.deck = deck;
         userRoom.lastMove = null;
         userRoom.hasStarted = true;
+        userRoom.hasPickedUpInHand = false;
         if (!userRoom._countedStarted) {
           userRoom._countedStarted = true;
           statsStore.record({ tablesStarted: 1, handsDealt: 1 });
@@ -1318,6 +1357,7 @@ wss.on('connection', (ws) => {
           activePlayer.hand = activePlayer.hand.slice(0, drawnTarget);
         }
         userRoom.turnStage = 'DISCARD';
+        userRoom.hasPickedUpInHand = true;
         userRoom.moveSeq = (userRoom.moveSeq || 0) + 1;
         userRoom.lastMove = {
           seq: userRoom.moveSeq,
@@ -1362,6 +1402,7 @@ wss.on('connection', (ws) => {
             activePlayer.hand = activePlayer.hand.slice(0, drawnTarget);
           }
           userRoom.turnStage = 'DISCARD';
+          userRoom.hasPickedUpInHand = true;
           userRoom.moveSeq = (userRoom.moveSeq || 0) + 1;
           userRoom.lastMove = {
             seq: userRoom.moveSeq,
@@ -1535,6 +1576,7 @@ wss.on('connection', (ws) => {
             activePlayer.finalDiscard = finalDiscard;
           }
         }
+        userRoom.hasPickedUpInHand = true;
         activePlayer.declaredGroups = data.groups || [];
         activePlayer.isGrouped = true;
         userRoom.winnerId = activePlayer.id;
@@ -1634,6 +1676,7 @@ wss.on('connection', (ws) => {
           const rConfig = userRoom.rules || DEFAULT_RULES;
           const forfeitPts = rConfig.forfeitPenalty ?? 100;
           const midPts = rConfig.middleDrop ?? 70;
+          const isBeforeAnyPickup = Boolean(userRoom.status === 'PLAYING' && !userRoom.hasPickedUpInHand);
           const isGroupingWinner = userRoom.status === 'GROUPING' && userRoom.winnerId === leavingPlayer.id;
           const isAlreadyGroupedOpp = userRoom.status === 'GROUPING' && leavingPlayer.isGrouped && !leavingPlayer.hasDropped;
           const alreadyLockedDrop = Boolean(leavingPlayer.hasDropped);
@@ -1651,6 +1694,17 @@ wss.on('connection', (ws) => {
             leavingPlayer.hasLeft = true;
             sessionLeftMessage = 'You left the table. Your submitted groups will be scored for this hand.';
             actionSuffix = 'left after submitting groups';
+          } else if (isBeforeAnyPickup && !data.forfeit && !leavingPlayer.hasForfeited) {
+            // Hand just started and nobody has drawn/picked up any card yet: leave with 0 scoot points
+            leavingPlayer.hasDropped = true;
+            leavingPlayer.hasForfeited = false;
+            leavingPlayer.isFreeScoot = true;
+            leavingPlayer.dropType = 'FREE_SCOOT';
+            leavingPlayer.dropPenalty = 0;
+            leavingPlayer.hasLeft = true;
+            leavingPlayer._inCurrentHand = false;
+            sessionLeftMessage = 'Hand had not started (no card picked up yet) — left with 0 scoot points.';
+            actionSuffix = 'left before first pickup: 0 pts';
           } else if (alreadyLockedDrop) {
             // Preserve already-locked drop type/penalty (e.g., First Drop 30, Free Scoot 0, or Forfeit 100)
             leavingPlayer.hasLeft = true;
@@ -1726,14 +1780,55 @@ wss.on('connection', (ws) => {
 
             const activeNonDropped = userRoom.players.filter(p => !p.hasDropped && !p.isEliminated && !p.hasLeft);
             if (activeNonDropped.length <= 1 && userRoom.players.length > 1) {
-              const soleWinner = activeNonDropped[0] || userRoom.players.find(p => !p.hasLeft && !p.isEliminated);
-              if (soleWinner) {
-                userRoom.winnerId = soleWinner.id;
-                userRoom.winnerName = soleWinner.name;
-                finalizeRound(userRoom);
-              } else {
+              if (isBeforeAnyPickup) {
+                // Hand never saw a single card pickup: void cleanly with 0 scoot points for anybody
+                userRoom.players = userRoom.players.filter(p => !p.hasLeft);
+                userRoom.players.forEach(p => {
+                  p.hand = [];
+                  p._inCurrentHand = false;
+                  p._finalHandSnapshot = null;
+                  p.finalDiscard = null;
+                  p.hasDropped = false;
+                  p.hasForfeited = false;
+                  p.isFreeScoot = false;
+                  p.dropType = null;
+                  p.dropPenalty = 0;
+                  p.turnsTaken = 0;
+                  p.isGrouped = false;
+                  p.declaredGroups = [];
+                  p.readyForNextHand = false;
+                  p._settledInRound = false;
+                });
+                const anyPriorHandScored = Object.values(userRoom.sessionScores || {}).some(sc => (sc?.handsPlayed || 0) > 0);
+                if (!anyPriorHandScored) {
+                  userRoom.hasStarted = false;
+                } else if ((userRoom.handNumber || 1) > 1) {
+                  userRoom.handNumber -= 1;
+                }
                 userRoom.status = 'LOBBY';
-                broadcastRoom(userRoom);
+                userRoom.turnStage = 'WAITING';
+                userRoom.cutCard = null;
+                userRoom.discardPile = [];
+                userRoom.deck = [];
+                userRoom.hasPickedUpInHand = false;
+                userRoom.lastAction = `${leavingPlayer.name} left before any card was picked up — hand cancelled with 0 scoot points.`;
+                if (userRoom.players.length === 0) {
+                  clearRoomTimers(userRoom);
+                  rooms.delete(userRoom.id);
+                } else {
+                  reassignCreatorIfNeeded(userRoom);
+                  broadcastRoom(userRoom);
+                }
+              } else {
+                const soleWinner = activeNonDropped[0] || userRoom.players.find(p => !p.hasLeft && !p.isEliminated);
+                if (soleWinner) {
+                  userRoom.winnerId = soleWinner.id;
+                  userRoom.winnerName = soleWinner.name;
+                  finalizeRound(userRoom);
+                } else {
+                  userRoom.status = 'LOBBY';
+                  broadcastRoom(userRoom);
+                }
               }
             } else {
               if (isLeavingTurn) {
