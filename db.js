@@ -325,8 +325,12 @@ function toPublicUser(row) {
     displayName: row.display_name ?? row.displayName,
     authProvider: row.auth_provider ?? row.authProvider ?? 'email',
     chips: Math.max(0, Number(row.chips ?? STARTING_CHIPS) || 0),
+    sessionsPlayed: Math.max(0, Number(row.sessions_played ?? row.sessionsPlayed ?? 0) || 0),
     handsPlayed: Math.max(0, Number(row.hands_played ?? row.handsPlayed ?? 0) || 0),
-    handsWon: Math.max(0, Number(row.hands_won ?? row.handsWon ?? 0) || 0)
+    handsWon: Math.max(0, Number(row.hands_won ?? row.handsWon ?? 0) || 0),
+    createdAt: row.created_at ?? row.createdAt ?? null,
+    firstPlayedAt: row.first_played_at ?? row.firstPlayedAt ?? null,
+    lastPlayedAt: row.last_played_at ?? row.lastPlayedAt ?? null
   };
 }
 
@@ -370,11 +374,20 @@ export function createAuthAndChipsStore({
         password_salt TEXT,
         password_hash TEXT,
         chips INTEGER NOT NULL DEFAULT 5000,
+        sessions_played INTEGER NOT NULL DEFAULT 0,
         hands_played INTEGER NOT NULL DEFAULT 0,
         hands_won INTEGER NOT NULL DEFAULT 0,
+        first_played_at TIMESTAMPTZ,
+        last_played_at TIMESTAMPTZ,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
+    `);
+    await executor.query(`
+      ALTER TABLE rummy_users
+        ADD COLUMN IF NOT EXISTS sessions_played INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS first_played_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS last_played_at TIMESTAMPTZ
     `);
     await executor.query(`
       CREATE TABLE IF NOT EXISTS rummy_sessions (
@@ -401,6 +414,38 @@ export function createAuthAndChipsStore({
     `);
     await executor.query(`
       CREATE INDEX IF NOT EXISTS idx_rummy_chip_ledger_user_created ON rummy_chip_ledger(user_id, id DESC)
+    `);
+    // Backfill historical play timestamps and distinct room session counts from chip ledger once
+    await executor.query(`
+      UPDATE rummy_users u
+      SET
+        sessions_played = CASE
+          WHEN u.sessions_played = 0 THEN GREATEST(u.sessions_played, agg.ledger_sessions)
+          ELSE u.sessions_played
+        END,
+        first_played_at = COALESCE(u.first_played_at, agg.first_play),
+        last_played_at = COALESCE(u.last_played_at, agg.last_play)
+      FROM (
+        SELECT
+          user_id,
+          COUNT(DISTINCT NULLIF(room_id, ''))::int AS ledger_sessions,
+          MIN(created_at) AS first_play,
+          MAX(created_at) AS last_play
+        FROM rummy_chip_ledger
+        WHERE room_id IS NOT NULL AND room_id <> ''
+        GROUP BY user_id
+      ) agg
+      WHERE u.id = agg.user_id
+        AND (u.sessions_played = 0 OR u.first_played_at IS NULL OR u.last_played_at IS NULL)
+    `);
+    await executor.query(`
+      UPDATE rummy_users
+      SET
+        sessions_played = GREATEST(sessions_played, 1),
+        first_played_at = COALESCE(first_played_at, created_at),
+        last_played_at = COALESCE(last_played_at, updated_at, created_at)
+      WHERE hands_played > 0
+        AND (sessions_played = 0 OR first_played_at IS NULL OR last_played_at IS NULL)
     `);
   }
 
@@ -455,6 +500,7 @@ export function createAuthAndChipsStore({
           throw err;
         }
       }
+      const nowIso = new Date().toISOString();
       const row = {
         id: userId,
         email: cleanEmail,
@@ -464,8 +510,13 @@ export function createAuthAndChipsStore({
         password_salt: salt,
         password_hash: hash,
         chips: STARTING_CHIPS,
+        sessions_played: 0,
         hands_played: 0,
-        hands_won: 0
+        hands_won: 0,
+        first_played_at: null,
+        last_played_at: null,
+        created_at: nowIso,
+        updated_at: nowIso
       };
       memUsers.set(userId, row);
       memLedger.push({
@@ -587,6 +638,7 @@ export function createAuthAndChipsStore({
         return toPublicUser(existing);
       }
       const userId = `usr_${crypto.randomUUID()}`;
+      const nowIso = new Date().toISOString();
       const row = {
         id: userId,
         email: cleanEmail,
@@ -596,8 +648,13 @@ export function createAuthAndChipsStore({
         password_salt: null,
         password_hash: null,
         chips: STARTING_CHIPS,
+        sessions_played: 0,
         hands_played: 0,
-        hands_won: 0
+        hands_won: 0,
+        first_played_at: null,
+        last_played_at: null,
+        created_at: nowIso,
+        updated_at: nowIso
       };
       memUsers.set(userId, row);
       memLedger.push({
@@ -804,11 +861,17 @@ export function createAuthAndChipsStore({
 
     if (!pool) {
       let totalCollected = 0;
+      const nowIso = new Date().toISOString();
       for (const uid of allIds) {
         const u = memUsers.get(uid);
         if (u) {
-          u.hands_played = (u.hands_played || 0) + 1;
+          if (participantUserIds.includes(uid)) {
+            u.hands_played = (u.hands_played || 0) + 1;
+            if (!u.first_played_at) u.first_played_at = nowIso;
+            u.last_played_at = nowIso;
+          }
           if (uid === winnerUserId) u.hands_won = (u.hands_won || 0) + 1;
+          u.updated_at = nowIso;
           deltasByUserId[uid] = 0;
           balancesByUserId[uid] = u.chips;
         }
@@ -920,9 +983,11 @@ export function createAuthAndChipsStore({
            SET chips = $1,
                hands_played = hands_played + $2,
                hands_won = hands_won + $3,
+               first_played_at = CASE WHEN $5::boolean THEN COALESCE(first_played_at, NOW()) ELSE first_played_at END,
+               last_played_at = CASE WHEN $5::boolean THEN NOW() ELSE last_played_at END,
                updated_at = NOW()
            WHERE id = $4`,
-          [u.chips, playedInc, wonInc, uid]
+          [u.chips, playedInc, wonInc, uid, playedInc > 0 || wonInc > 0]
         );
       }
 
@@ -960,9 +1025,13 @@ export function createAuthAndChipsStore({
         throw err;
       }
       let potAmount = 0;
+      const nowIso = new Date().toISOString();
       for (const uid of uniqueIds) {
         const u = memUsers.get(uid);
         u.chips = Math.max(0, (Number(u.chips) || 0) - buyIn);
+        if (!u.first_played_at) u.first_played_at = nowIso;
+        u.last_played_at = nowIso;
+        u.updated_at = nowIso;
         potAmount += buyIn;
         balancesByUserId[uid] = u.chips;
         deltasByUserId[uid] = -buyIn;
@@ -974,7 +1043,7 @@ export function createAuthAndChipsStore({
           delta: -buyIn,
           balanceAfter: u.chips,
           reason: `Tournament Pot buy-in (Table ${roomId})`,
-          createdAt: new Date().toISOString()
+          createdAt: nowIso
         });
       }
       return { potAmount, buyInChips: buyIn, balancesByUserId, deltasByUserId };
@@ -1017,7 +1086,12 @@ export function createAuthAndChipsStore({
         balancesByUserId[uid] = nextChips;
         deltasByUserId[uid] = -buyIn;
         await client.query(
-          `UPDATE rummy_users SET chips = $1, updated_at = NOW() WHERE id = $2`,
+          `UPDATE rummy_users
+           SET chips = $1,
+               first_played_at = COALESCE(first_played_at, NOW()),
+               last_played_at = NOW(),
+               updated_at = NOW()
+           WHERE id = $2`,
           [nextChips, uid]
         );
         await client.query(
@@ -1164,6 +1238,90 @@ export function createAuthAndChipsStore({
     }
   }
 
+  async function recordUsersActivity({
+    incrementSessionForUserIds = [],
+    participantUserIds = [],
+    winnerUserId = null,
+    touchLastPlayedUserIds = []
+  } = {}) {
+    const sessionSet = new Set((incrementSessionForUserIds || []).filter(Boolean));
+    const handSet = new Set((participantUserIds || []).filter(Boolean));
+    const touchSet = new Set((touchLastPlayedUserIds || []).filter(Boolean));
+    const allIds = Array.from(new Set([
+      ...sessionSet,
+      ...handSet,
+      ...touchSet,
+      ...(winnerUserId ? [winnerUserId] : [])
+    ]));
+    if (allIds.length === 0) return;
+
+    if (!pool) {
+      const nowIso = new Date().toISOString();
+      for (const uid of allIds) {
+        const u = memUsers.get(uid);
+        if (!u) continue;
+        if (sessionSet.has(uid)) u.sessions_played = (u.sessions_played || 0) + 1;
+        if (handSet.has(uid)) u.hands_played = (u.hands_played || 0) + 1;
+        if (uid === winnerUserId) u.hands_won = (u.hands_won || 0) + 1;
+        if (!u.first_played_at) u.first_played_at = nowIso;
+        u.last_played_at = nowIso;
+        u.updated_at = nowIso;
+      }
+      return;
+    }
+
+    await ensureSchema();
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      for (const uid of allIds) {
+        const sessInc = sessionSet.has(uid) ? 1 : 0;
+        const handInc = handSet.has(uid) ? 1 : 0;
+        const winInc = uid === winnerUserId ? 1 : 0;
+        await client.query(
+          `UPDATE rummy_users
+           SET sessions_played = sessions_played + $1,
+               hands_played = hands_played + $2,
+               hands_won = hands_won + $3,
+               first_played_at = COALESCE(first_played_at, NOW()),
+               last_played_at = NOW(),
+               updated_at = NOW()
+           WHERE id = $4`,
+          [sessInc, handInc, winInc, uid]
+        );
+      }
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async function listAllUsersForDev() {
+    if (!pool) {
+      const users = Array.from(memUsers.values())
+        .map(row => toPublicUser(row))
+        .sort((a, b) => {
+          const ta = Date.parse(a.lastPlayedAt || a.createdAt || 0) || 0;
+          const tb = Date.parse(b.lastPlayedAt || b.createdAt || 0) || 0;
+          return tb - ta;
+        });
+      return users;
+    }
+
+    await ensureSchema();
+    const res = await pool.query(
+      `SELECT id, email, display_name, auth_provider, chips,
+              sessions_played, hands_played, hands_won,
+              created_at, first_played_at, last_played_at
+       FROM rummy_users
+       ORDER BY COALESCE(last_played_at, created_at) DESC, created_at DESC`
+    );
+    return res.rows.map(row => toPublicUser(row));
+  }
+
   return {
     isPersisted() {
       return Boolean(pool);
@@ -1189,6 +1347,8 @@ export function createAuthAndChipsStore({
     collectTournamentPot,
     awardTournamentPot,
     refundTournamentPot,
+    recordUsersActivity,
+    listAllUsersForDev,
     async close() {
       if (pool && typeof pool.end === 'function') {
         await pool.end();

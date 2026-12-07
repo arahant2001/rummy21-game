@@ -687,6 +687,88 @@ async function buildDevRoomsSnapshot() {
   };
 }
 
+async function buildDevUsersSnapshot() {
+  const now = Date.now();
+  const dbUsers = await authStore.listAllUsersForDev();
+  const livePresenceByUserId = new Map();
+
+  for (const room of rooms.values()) {
+    const r = sanitizeRules(room.rules || DEFAULT_RULES);
+    for (const p of room.players || []) {
+      if (!p?.userId || p.hasLeft) continue;
+      const connected = Boolean(p.ws && p.ws.readyState === WebSocket.OPEN);
+      const prev = livePresenceByUserId.get(p.userId);
+      if (!prev || (connected && !prev.connected)) {
+        livePresenceByUserId.set(p.userId, {
+          roomId: room.id,
+          status: room.status,
+          connected,
+          isChipsTable: Boolean(r.isChipsTable),
+          isTournament: Boolean(r.eliminationEnabled)
+        });
+      }
+    }
+  }
+
+  let totalChips = 0;
+  let totalSessionsPlayed = 0;
+  let totalGamesPlayed = 0;
+  let totalGamesWon = 0;
+  let onlineUsers = 0;
+
+  const users = dbUsers.map((u) => {
+    const liveRoom = livePresenceByUserId.get(u.id) || null;
+    if (liveRoom?.connected) onlineUsers += 1;
+    totalChips += u.chips || 0;
+    totalSessionsPlayed += u.sessionsPlayed || 0;
+    totalGamesPlayed += u.handsPlayed || 0;
+    totalGamesWon += u.handsWon || 0;
+    return {
+      ...u,
+      liveRoom
+    };
+  });
+
+  return {
+    serverTime: now,
+    persisted: authStore.isPersisted(),
+    totals: {
+      totalUsers: users.length,
+      onlineUsers,
+      totalChips,
+      totalSessionsPlayed,
+      totalGamesPlayed,
+      totalGamesWon
+    },
+    users
+  };
+}
+
+function recordRoomSessionParticipants(room) {
+  if (!room) return;
+  if (!(room._countedSessionUserIds instanceof Set)) {
+    room._countedSessionUserIds = new Set();
+  }
+  const activeUserIds = (room.players || [])
+    .filter(p => p && !p.hasLeft && !p.isGuest && p.userId && !p.isEliminated && p._inCurrentHand !== false)
+    .map(p => p.userId);
+  if (activeUserIds.length === 0) return;
+
+  const newSessionIds = [];
+  for (const uid of activeUserIds) {
+    if (!room._countedSessionUserIds.has(uid)) {
+      room._countedSessionUserIds.add(uid);
+      newSessionIds.push(uid);
+    }
+  }
+  void authStore.recordUsersActivity({
+    incrementSessionForUserIds: newSessionIds,
+    touchLastPlayedUserIds: activeUserIds
+  }).catch((err) => {
+    console.error('[auth-db] Failed to record room session activity:', err?.message || 'Unknown error');
+  });
+}
+
 app.get('/dev', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, 'public', 'dev.html'));
@@ -755,6 +837,19 @@ app.get('/api/dev/rooms', async (req, res) => {
   } catch (err) {
     console.error('Failed to build dev rooms snapshot:', err?.message || 'Unknown error');
     return res.status(500).json({ error: 'Failed to load rooms snapshot.' });
+  }
+});
+
+app.get('/api/dev/users', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!isDevRequestAuthenticated(req)) {
+    return res.status(401).json({ error: 'Unauthorized. Sign in with your developer passcode.' });
+  }
+  try {
+    return res.json(await buildDevUsersSnapshot());
+  } catch (err) {
+    console.error('Failed to build dev users snapshot:', err?.message || 'Unknown error');
+    return res.status(500).json({ error: 'Failed to load users snapshot.' });
   }
 });
 
@@ -1310,8 +1405,8 @@ async function finalizeRound(userRoom) {
     });
 
     // Atomic Chips Settlement for Chips Tables (In Tournament mode: Honors ONLY, 0-summed & rounded down)
+    const participantUserIds = handParticipants.map(pl => pl.userId).filter(Boolean);
     if (rConfig.isChipsTable) {
-      const participantUserIds = handParticipants.map(pl => pl.userId).filter(Boolean);
       try {
         const settlement = await authStore.settleChipsHand({
           roomId: userRoom.id,
@@ -1356,6 +1451,15 @@ async function finalizeRound(userRoom) {
         });
       } catch (err) {
         console.error('[chips] Atomic Chips settlement failed:', err?.message || 'Unknown error');
+      }
+    } else if (participantUserIds.length > 0) {
+      try {
+        await authStore.recordUsersActivity({
+          participantUserIds,
+          winnerUserId: winner?.userId || null
+        });
+      } catch (err) {
+        console.error('[auth-db] Friendly hand activity update failed:', err?.message || 'Unknown error');
       }
     }
 
@@ -1607,6 +1711,7 @@ function dealNextHand(room) {
   room.handStartedAt = nowDeal;
   const starter = room.players[room.starterIndex];
   room.lastAction = `Hand #${room.handNumber} dealt. ${starter ? starter.name : 'First player'} starts drawing.`;
+  recordRoomSessionParticipants(room);
 }
 
 function normalizePlayerName(name) {
@@ -1737,7 +1842,8 @@ wss.on('connection', (ws, req) => {
             turnStage: 'WAITING',
             handNumber: 1,
             starterIndex: 0,
-            sessionScores: {}
+            sessionScores: {},
+            _countedSessionUserIds: new Set()
           });
           statsStore.record({ tablesOpened: 1, concurrentTables: rooms.size });
         }
@@ -2099,6 +2205,7 @@ wss.on('connection', (ws, req) => {
             userRoom.tournamentFinished = false;
             userRoom.tournamentWinnerId = null;
             userRoom.tournamentWinnerName = null;
+            userRoom._countedSessionUserIds = new Set();
             dealNextHand(userRoom);
             if (userRoom.rules?.isChipsTable && userRoom.rules?.eliminationEnabled && userRoom.tournamentPot > 0) {
               userRoom.lastAction = `🏆 New Tournament started! Built 🪙 ${userRoom.tournamentPot.toLocaleString()} Chips Pot (${userRoom.tournamentBuyIn} Chips × ${pool.length} players).`;
@@ -2254,6 +2361,7 @@ wss.on('connection', (ws, req) => {
         userRoom.handStartedAt = gameStartNow;
         userRoom.turnIndex = 0;
         userRoom.turnStage = 'DRAW';
+        recordRoomSessionParticipants(userRoom);
 
         broadcastRoom(userRoom);
       }

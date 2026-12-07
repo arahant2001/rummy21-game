@@ -361,6 +361,160 @@
       cursor: pointer;
       user-select: none;
     }
+    .view-tabs {
+      display: inline-flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      padding: 4px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-dim);
+      border-radius: 7px;
+      padding: 8px 15px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover {
+      color: var(--text-main);
+    }
+    .tab-btn.is-active {
+      background: rgba(217, 182, 92, 0.18);
+      border-color: var(--gold);
+      color: var(--gold-soft);
+    }
+    .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .select-input {
+      width: auto;
+      min-width: 170px;
+      padding: 7px 11px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      overflow: hidden;
+    }
+    .table-scroll {
+      overflow-x: auto;
+    }
+    .users-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+    }
+    .users-table th {
+      text-align: left;
+      padding: 12px 14px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.22);
+      border-bottom: 1px solid var(--border-soft);
+      white-space: nowrap;
+    }
+    .users-table th.num,
+    .users-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .users-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+      font-size: 13px;
+    }
+    .users-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .users-table tbody tr:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+    .user-primary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .user-sub {
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      word-break: break-word;
+    }
+    .provider-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-dim);
+    }
+    .provider-google {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+    }
+    .provider-both {
+      background: rgba(217, 182, 92, 0.14);
+      border-color: rgba(217, 182, 92, 0.38);
+      color: var(--gold-soft);
+    }
+    .live-seat-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
+    }
+    .chips-val {
+      font-weight: 800;
+      color: var(--gold-soft);
+      font-size: 14px;
+    }
+    .stat-main {
+      font-weight: 800;
+      color: var(--text-main);
+      font-size: 14px;
+    }
+    .date-main {
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+    .date-sub {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -415,46 +569,122 @@
     </section>
 
     <main class="hidden" id="dashboardSection">
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">Active Rooms</div>
-          <div class="kpi-value" id="kpiRooms">0</div>
-          <div class="kpi-sub" id="kpiLobbySub">0 in lobby</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Tables Opened</div>
-          <div class="kpi-value" id="kpiTablesOpened">0</div>
-          <div class="kpi-sub" id="kpiTablesOpenedSub">0 started • 0 hands • peak 0</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Playing Now</div>
-          <div class="kpi-value" id="kpiPlaying">0</div>
-          <div class="kpi-sub">Active / grouping tables</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Players Seated</div>
-          <div class="kpi-value" id="kpiPlayers">0</div>
-          <div class="kpi-sub" id="kpiOnlineSub">0 connected</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Server Uptime</div>
-          <div class="kpi-value" id="kpiUptime">0s</div>
-          <div class="kpi-sub" id="kpiLastSync">Last sync: —</div>
-        </div>
+      <div class="view-tabs" id="viewTabs" role="tablist">
+        <button type="button" class="tab-btn is-active" data-tab="rooms" role="tab" aria-selected="true">Live Rooms</button>
+        <button type="button" class="tab-btn" data-tab="users" role="tab" aria-selected="false">All Users</button>
       </div>
 
-      <div class="toolbar">
-        <div class="filter-group" id="statusFilters">
-          <button type="button" class="filter-btn is-active" data-status="ALL">All</button>
-          <button type="button" class="filter-btn" data-status="PLAYING">Playing</button>
-          <button type="button" class="filter-btn" data-status="GROUPING">Grouping</button>
-          <button type="button" class="filter-btn" data-status="ROUND_OVER">Round Over</button>
-          <button type="button" class="filter-btn" data-status="LOBBY">Lobby</button>
+      <section id="roomsView">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Active Rooms</div>
+            <div class="kpi-value" id="kpiRooms">0</div>
+            <div class="kpi-sub" id="kpiLobbySub">0 in lobby</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Tables Opened</div>
+            <div class="kpi-value" id="kpiTablesOpened">0</div>
+            <div class="kpi-sub" id="kpiTablesOpenedSub">0 started • 0 hands • peak 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Playing Now</div>
+            <div class="kpi-value" id="kpiPlaying">0</div>
+            <div class="kpi-sub">Active / grouping tables</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Players Seated</div>
+            <div class="kpi-value" id="kpiPlayers">0</div>
+            <div class="kpi-sub" id="kpiOnlineSub">0 connected</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Server Uptime</div>
+            <div class="kpi-value" id="kpiUptime">0s</div>
+            <div class="kpi-sub" id="kpiLastSync">Last sync: —</div>
+          </div>
         </div>
-        <input type="search" class="input search-input" id="searchInput" placeholder="Filter by room or player name..." />
-      </div>
 
-      <div class="rooms-list" id="roomsList"></div>
+        <div class="toolbar">
+          <div class="filter-group" id="statusFilters">
+            <button type="button" class="filter-btn is-active" data-status="ALL">All</button>
+            <button type="button" class="filter-btn" data-status="PLAYING">Playing</button>
+            <button type="button" class="filter-btn" data-status="GROUPING">Grouping</button>
+            <button type="button" class="filter-btn" data-status="ROUND_OVER">Round Over</button>
+            <button type="button" class="filter-btn" data-status="LOBBY">Lobby</button>
+          </div>
+          <input type="search" class="input search-input" id="searchInput" placeholder="Filter by room or player name..." />
+        </div>
+
+        <div class="rooms-list" id="roomsList"></div>
+      </section>
+
+      <section class="hidden" id="usersView">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Registered Users</div>
+            <div class="kpi-value" id="kpiUsersTotal">0</div>
+            <div class="kpi-sub" id="kpiUsersOnlineSub">0 online at tables</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Chips</div>
+            <div class="kpi-value" id="kpiUsersChips">0</div>
+            <div class="kpi-sub" id="kpiUsersChipsSub">Avg 0 / user</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Sessions Played</div>
+            <div class="kpi-value" id="kpiUsersSessions">0</div>
+            <div class="kpi-sub">Table sessions across all users</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Games Played</div>
+            <div class="kpi-value" id="kpiUsersGames">0</div>
+            <div class="kpi-sub" id="kpiUsersGamesSub">0 total hand wins</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Users Synced</div>
+            <div class="kpi-value" id="kpiUsersCountFiltered">0</div>
+            <div class="kpi-sub" id="kpiUsersLastSync">Last sync: —</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="filter-group" id="userFilters">
+            <button type="button" class="filter-btn is-active" data-ufilter="ALL">All</button>
+            <button type="button" class="filter-btn" data-ufilter="ONLINE">Online Now</button>
+            <button type="button" class="filter-btn" data-ufilter="GOOGLE">Google</button>
+            <button type="button" class="filter-btn" data-ufilter="EMAIL">Email</button>
+          </div>
+          <div class="toolbar-right">
+            <select class="input select-input" id="userSortSelect" aria-label="Sort users">
+              <option value="last_played">Sort: Last Played</option>
+              <option value="chips">Sort: Most Chips</option>
+              <option value="sessions">Sort: Most Sessions</option>
+              <option value="games">Sort: Most Games</option>
+              <option value="started">Sort: Started (Newest)</option>
+              <option value="name">Sort: Name (A–Z)</option>
+            </select>
+            <input type="search" class="input search-input" id="userSearchInput" placeholder="Filter by name, email, or room..." />
+          </div>
+        </div>
+
+        <div class="table-card" id="usersTableWrap">
+          <div class="table-scroll">
+            <table class="users-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th class="num">Chips</th>
+                  <th class="num">Sessions Played</th>
+                  <th class="num">Games Played</th>
+                  <th>Started</th>
+                  <th>Last Time Played</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="empty-state hidden" id="usersEmptyState"></div>
+      </section>
     </main>
   </div>
 
@@ -464,7 +694,12 @@
       let devToken = null;
       let latestSnapshot = null;
       let snapshotFetchedAt = 0;
+      let latestUsersSnapshot = null;
+      let usersFetchedAt = 0;
+      let activeTab = 'rooms';
       let activeStatusFilter = 'ALL';
+      let activeUserFilter = 'ALL';
+      let activeUserSort = 'last_played';
       let pollTimer = null;
       let tickTimer = null;
 
@@ -472,8 +707,15 @@
       const loginSection = document.getElementById('loginSection');
       const dashboardSection = document.getElementById('dashboardSection');
       const authedActions = document.getElementById('authedActions');
+      const roomsView = document.getElementById('roomsView');
+      const usersView = document.getElementById('usersView');
       const roomsListEl = document.getElementById('roomsList');
       const searchInput = document.getElementById('searchInput');
+      const userSearchInput = document.getElementById('userSearchInput');
+      const userSortSelect = document.getElementById('userSortSelect');
+      const usersTableBody = document.getElementById('usersTableBody');
+      const usersTableWrap = document.getElementById('usersTableWrap');
+      const usersEmptyState = document.getElementById('usersEmptyState');
       const autoRefreshChk = document.getElementById('autoRefreshChk');
 
       function formatDuration(ms) {
@@ -486,11 +728,51 @@
         return `${secs}s`;
       }
 
+      function formatDateTime(iso) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '—';
+        return d.toLocaleString(undefined, {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      }
+
+      function formatRelativeTime(iso) {
+        if (!iso) return 'Never played';
+        const t = new Date(iso).getTime();
+        if (!Number.isFinite(t)) return 'Never played';
+        const diffSec = Math.max(0, Math.floor((Date.now() - t) / 1000));
+        if (diffSec < 45) return 'Just now';
+        if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+        if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+        return `${Math.floor(diffSec / 86400)}d ago`;
+      }
+
       function showView(viewName) {
         setupSection.classList.toggle('hidden', viewName !== 'setup');
         loginSection.classList.toggle('hidden', viewName !== 'login');
         dashboardSection.classList.toggle('hidden', viewName !== 'dashboard');
         authedActions.classList.toggle('hidden', viewName !== 'dashboard');
+      }
+
+      function switchDashboardTab(tab) {
+        activeTab = tab === 'users' ? 'users' : 'rooms';
+        roomsView.classList.toggle('hidden', activeTab !== 'rooms');
+        usersView.classList.toggle('hidden', activeTab !== 'users');
+        document.querySelectorAll('#viewTabs .tab-btn').forEach((btn) => {
+          const isMatch = btn.dataset.tab === activeTab;
+          btn.classList.toggle('is-active', isMatch);
+          btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        });
+        if (activeTab === 'users' && devToken) {
+          fetchUsers();
+        } else if (activeTab === 'rooms' && devToken) {
+          fetchRooms();
+        }
       }
 
       function stopTimers() {
@@ -501,10 +783,13 @@
       function startTimers() {
         stopTimers();
         pollTimer = setInterval(() => {
-          if (autoRefreshChk.checked && devToken) fetchRooms();
+          if (!autoRefreshChk.checked || !devToken) return;
+          if (activeTab === 'users') fetchUsers();
+          else fetchRooms();
         }, 5000);
         tickTimer = setInterval(() => {
-          if (latestSnapshot && devToken) renderSnapshot(latestSnapshot);
+          if (!devToken) return;
+          if (activeTab === 'rooms' && latestSnapshot) renderSnapshot(latestSnapshot);
         }, 1000);
       }
 
@@ -648,6 +933,127 @@
         });
       }
 
+      function renderUsers(data) {
+        const totals = data.totals || {};
+        const allUsers = data.users || [];
+        const totalCount = totals.totalUsers || allUsers.length || 0;
+        const avgChips = totalCount > 0 ? Math.round((totals.totalChips || 0) / totalCount) : 0;
+
+        document.getElementById('kpiUsersTotal').textContent = totalCount.toLocaleString();
+        document.getElementById('kpiUsersOnlineSub').textContent = `${totals.onlineUsers || 0} online at tables`;
+        document.getElementById('kpiUsersChips').textContent = (totals.totalChips || 0).toLocaleString();
+        document.getElementById('kpiUsersChipsSub').textContent = `Avg ${avgChips.toLocaleString()} / user`;
+        document.getElementById('kpiUsersSessions').textContent = (totals.totalSessionsPlayed || 0).toLocaleString();
+        document.getElementById('kpiUsersGames').textContent = (totals.totalGamesPlayed || 0).toLocaleString();
+        document.getElementById('kpiUsersGamesSub').textContent = `${(totals.totalGamesWon || 0).toLocaleString()} total hand wins`;
+        document.getElementById('kpiUsersLastSync').textContent = `Last sync: ${new Date(usersFetchedAt || Date.now()).toLocaleTimeString()}`;
+
+        const query = (userSearchInput.value || '').trim().toLowerCase();
+        const filtered = allUsers.filter((u) => {
+          const provider = (u.authProvider || 'email').toLowerCase();
+          if (activeUserFilter === 'ONLINE' && !u.liveRoom?.connected) return false;
+          if (activeUserFilter === 'GOOGLE' && provider !== 'google' && provider !== 'both') return false;
+          if (activeUserFilter === 'EMAIL' && provider !== 'email' && provider !== 'both') return false;
+          if (!query) return true;
+          if ((u.displayName || '').toLowerCase().includes(query)) return true;
+          if ((u.email || '').toLowerCase().includes(query)) return true;
+          if ((u.liveRoom?.roomId || '').toLowerCase().includes(query)) return true;
+          return false;
+        });
+
+        filtered.sort((a, b) => {
+          if (activeUserSort === 'chips') return (b.chips || 0) - (a.chips || 0);
+          if (activeUserSort === 'sessions') return (b.sessionsPlayed || 0) - (a.sessionsPlayed || 0);
+          if (activeUserSort === 'games') return (b.handsPlayed || 0) - (a.handsPlayed || 0);
+          if (activeUserSort === 'started') {
+            return (Date.parse(b.createdAt || 0) || 0) - (Date.parse(a.createdAt || 0) || 0);
+          }
+          if (activeUserSort === 'name') {
+            return (a.displayName || '').localeCompare(b.displayName || '');
+          }
+          const tb = Date.parse(b.lastPlayedAt || b.createdAt || 0) || 0;
+          const ta = Date.parse(a.lastPlayedAt || a.createdAt || 0) || 0;
+          return tb - ta;
+        });
+
+        document.getElementById('kpiUsersCountFiltered').textContent = `${filtered.length} / ${totalCount}`;
+        usersTableBody.replaceChildren();
+
+        if (filtered.length === 0) {
+          usersTableWrap.classList.add('hidden');
+          usersEmptyState.classList.remove('hidden');
+          usersEmptyState.textContent = allUsers.length === 0
+            ? 'No registered users yet.'
+            : 'No users match the current filter.';
+          return;
+        }
+
+        usersTableWrap.classList.remove('hidden');
+        usersEmptyState.classList.add('hidden');
+
+        filtered.forEach((u) => {
+          const tr = document.createElement('tr');
+
+          // Column 1: User info + provider + live room
+          const tdUser = document.createElement('td');
+          const primary = makeEl('div', 'user-primary');
+          primary.appendChild(makeEl('span', '', u.displayName || 'Player'));
+
+          const providerRaw = (u.authProvider || 'email').toLowerCase();
+          const providerLabel = providerRaw === 'both' ? 'Google + Email' : providerRaw === 'google' ? 'Google' : 'Email';
+          const providerCls = providerRaw === 'both' ? 'provider-tag provider-both' : providerRaw === 'google' ? 'provider-tag provider-google' : 'provider-tag';
+          primary.appendChild(makeEl('span', providerCls, providerLabel));
+
+          if (u.liveRoom) {
+            const seatTag = makeEl('span', 'live-seat-tag');
+            seatTag.appendChild(makeEl('span', `dot ${u.liveRoom.connected ? 'dot-online' : 'dot-offline'}`));
+            seatTag.appendChild(makeEl('span', '', `${u.liveRoom.connected ? 'Live' : 'Seated'} • ${u.liveRoom.roomId}`));
+            primary.appendChild(seatTag);
+          }
+          tdUser.appendChild(primary);
+          tdUser.appendChild(makeEl('div', 'user-sub', u.email || '—'));
+          tr.appendChild(tdUser);
+
+          // Column 2: Chips
+          const tdChips = makeEl('td', 'num');
+          tdChips.appendChild(makeEl('div', 'chips-val', (u.chips || 0).toLocaleString()));
+          tr.appendChild(tdChips);
+
+          // Column 3: Sessions played
+          const tdSessions = makeEl('td', 'num');
+          tdSessions.appendChild(makeEl('div', 'stat-main', (u.sessionsPlayed || 0).toLocaleString()));
+          tr.appendChild(tdSessions);
+
+          // Column 4: Games played + won
+          const tdGames = makeEl('td', 'num');
+          tdGames.appendChild(makeEl('div', 'stat-main', (u.handsPlayed || 0).toLocaleString()));
+          tdGames.appendChild(makeEl('div', 'date-sub', `Won: ${(u.handsWon || 0).toLocaleString()}`));
+          tr.appendChild(tdGames);
+
+          // Column 5: Started (account created + first game if known)
+          const tdStarted = document.createElement('td');
+          tdStarted.appendChild(makeEl('div', 'date-main', formatDateTime(u.createdAt)));
+          if (u.firstPlayedAt) {
+            tdStarted.appendChild(makeEl('div', 'date-sub', `First game: ${formatDateTime(u.firstPlayedAt)}`));
+          } else {
+            tdStarted.appendChild(makeEl('div', 'date-sub', 'No games yet'));
+          }
+          tr.appendChild(tdStarted);
+
+          // Column 6: Last time played
+          const tdLast = document.createElement('td');
+          if (u.lastPlayedAt) {
+            tdLast.appendChild(makeEl('div', 'date-main', formatRelativeTime(u.lastPlayedAt)));
+            tdLast.appendChild(makeEl('div', 'date-sub', formatDateTime(u.lastPlayedAt)));
+          } else {
+            tdLast.appendChild(makeEl('div', 'date-sub', 'Never played'));
+          }
+          tr.appendChild(tdLast);
+
+          usersTableBody.appendChild(tr);
+        });
+      }
+
       async function fetchRooms() {
         if (!devToken) return;
         try {
@@ -657,6 +1063,7 @@
           if (resp.status === 401) {
             devToken = null;
             latestSnapshot = null;
+            latestUsersSnapshot = null;
             stopTimers();
             await checkStatus();
             return;
@@ -668,6 +1075,27 @@
         } catch (_) {}
       }
 
+      async function fetchUsers() {
+        if (!devToken) return;
+        try {
+          const resp = await fetch('/api/dev/users', {
+            headers: { Authorization: `Bearer ${devToken}` }
+          });
+          if (resp.status === 401) {
+            devToken = null;
+            latestSnapshot = null;
+            latestUsersSnapshot = null;
+            stopTimers();
+            await checkStatus();
+            return;
+          }
+          if (!resp.ok) return;
+          latestUsersSnapshot = await resp.json();
+          usersFetchedAt = Date.now();
+          renderUsers(latestUsersSnapshot);
+        } catch (_) {}
+      }
+
       async function checkStatus() {
         try {
           const headers = devToken ? { Authorization: `Bearer ${devToken}` } : {};
@@ -675,7 +1103,8 @@
           const data = await resp.json();
           if (data.authenticated) {
             showView('dashboard');
-            await fetchRooms();
+            if (activeTab === 'users') await fetchUsers();
+            else await fetchRooms();
             startTimers();
           } else if (data.needsSetup) {
             showView('setup');
@@ -716,7 +1145,8 @@
           document.getElementById('setupPasscode').value = '';
           document.getElementById('setupPasscodeConfirm').value = '';
           showView('dashboard');
-          await fetchRooms();
+          if (activeTab === 'users') await fetchUsers();
+          else await fetchRooms();
           startTimers();
         } catch (_) {
           errEl.textContent = 'Network error. Please try again.';
@@ -743,7 +1173,8 @@
           devToken = data.token;
           document.getElementById('loginPasscode').value = '';
           showView('dashboard');
-          await fetchRooms();
+          if (activeTab === 'users') await fetchUsers();
+          else await fetchRooms();
           startTimers();
         } catch (_) {
           errEl.textContent = 'Network error. Please try again.';
@@ -761,11 +1192,21 @@
         }
         devToken = null;
         latestSnapshot = null;
+        latestUsersSnapshot = null;
         stopTimers();
         await checkStatus();
       });
 
-      document.getElementById('refreshBtn').addEventListener('click', () => fetchRooms());
+      document.getElementById('refreshBtn').addEventListener('click', () => {
+        if (activeTab === 'users') fetchUsers();
+        else fetchRooms();
+      });
+
+      document.getElementById('viewTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.tab-btn');
+        if (!btn) return;
+        switchDashboardTab(btn.dataset.tab || 'rooms');
+      });
 
       searchInput.addEventListener('input', () => {
         if (latestSnapshot) renderSnapshot(latestSnapshot);
@@ -775,10 +1216,29 @@
         const btn = e.target.closest('.filter-btn');
         if (!btn) return;
         activeStatusFilter = btn.dataset.status || 'ALL';
-        document.querySelectorAll('.filter-btn').forEach((b) => {
+        document.querySelectorAll('#statusFilters .filter-btn').forEach((b) => {
           b.classList.toggle('is-active', b === btn);
         });
         if (latestSnapshot) renderSnapshot(latestSnapshot);
+      });
+
+      userSearchInput.addEventListener('input', () => {
+        if (latestUsersSnapshot) renderUsers(latestUsersSnapshot);
+      });
+
+      userSortSelect.addEventListener('change', () => {
+        activeUserSort = userSortSelect.value || 'last_played';
+        if (latestUsersSnapshot) renderUsers(latestUsersSnapshot);
+      });
+
+      document.getElementById('userFilters').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        activeUserFilter = btn.dataset.ufilter || 'ALL';
+        document.querySelectorAll('#userFilters .filter-btn').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        if (latestUsersSnapshot) renderUsers(latestUsersSnapshot);
       });
 
       checkStatus();
