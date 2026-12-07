@@ -7,7 +7,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { createDeck, resolveJokerRoles, calculateMaal, calculateDeadwood, calculateGroupedDeadwood, getDeadwoodCards, validateShow, countDoubles, countTunellas, isWildCard, autoArrangeHandToGroups, CONFIG, DEFAULT_RULES, RULE_PRESETS, sanitizeRules, MAX_PLAYERS, MIN_NON_HAND_CARDS, shuffleCards, getMaxPlayersForRules } from './rules.js';
-import { createStatsStore } from './db.js';
+import { createStatsStore, createAuthAndChipsStore, STARTING_CHIPS } from './db.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -39,10 +39,430 @@ app.get('/health', (req, res) => {
 const rooms = new Map();
 const SERVER_STARTED_AT = Date.now();
 const statsStore = createStatsStore();
+const authStore = createAuthAndChipsStore();
 const ROOM_INACTIVITY_TIMEOUT_MS = Math.max(
   1000,
   parseInt(process.env.ROOM_INACTIVITY_TIMEOUT_MS || String(60 * 60 * 1000), 10) || (60 * 60 * 1000)
 );
+
+// --- Player Auth (Google via Firebase ID Token + Email/Password) & Chips API ---
+const USER_SESSION_COOKIE = 'rummy_session';
+const USER_SESSION_MAX_AGE_SEC = 30 * 24 * 60 * 60;
+const AUTH_RATE_WINDOW_MS = 10 * 60 * 1000;
+const AUTH_RATE_MAX_ATTEMPTS = 25;
+const authRateAttempts = new Map();
+const GOOGLE_CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+let googleCertsCache = { certs: null, expiresAt: 0 };
+
+function getFirebaseClientConfig() {
+  let fileCfg = {};
+  const cfgPath = path.join(__dirname, 'firebase-applet-config.json');
+  if (fs.existsSync(cfgPath)) {
+    try {
+      fileCfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) || {};
+    } catch (_) {
+      fileCfg = {};
+    }
+  }
+  const apiKey = process.env.FIREBASE_API_KEY || fileCfg.apiKey || '';
+  const authDomain = process.env.FIREBASE_AUTH_DOMAIN || fileCfg.authDomain || '';
+  const projectId = process.env.FIREBASE_PROJECT_ID || fileCfg.projectId || '';
+  const appId = process.env.FIREBASE_APP_ID || fileCfg.appId || '';
+  return {
+    googleEnabled: Boolean(apiKey && authDomain && projectId && appId),
+    apiKey,
+    authDomain,
+    projectId,
+    appId
+  };
+}
+
+function parseCookies(req) {
+  const raw = req?.headers?.cookie;
+  const out = {};
+  if (typeof raw !== 'string' || !raw.trim()) return out;
+  for (const part of raw.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    const k = part.slice(0, eq).trim();
+    const v = part.slice(eq + 1).trim();
+    if (!k) continue;
+    try {
+      out[k] = decodeURIComponent(v);
+    } catch (_) {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function isRequestHttps(req) {
+  const proto = String(req?.headers?.['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return Boolean(req?.secure || proto === 'https');
+}
+
+function buildSessionCookieString(req, value, maxAgeSec) {
+  const https = isRequestHttps(req);
+  const parts = [
+    `${USER_SESSION_COOKIE}=${encodeURIComponent(value)}`,
+    'Path=/',
+    `Max-Age=${maxAgeSec}`,
+    'HttpOnly'
+  ];
+  if (https) {
+    parts.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  return parts.join('; ');
+}
+
+function setUserSessionCookie(req, res, token) {
+  res.setHeader('Set-Cookie', buildSessionCookieString(req, token, USER_SESSION_MAX_AGE_SEC));
+}
+
+function clearUserSessionCookie(req, res) {
+  res.setHeader('Set-Cookie', buildSessionCookieString(req, '', 0));
+}
+
+function extractUserSessionToken(req) {
+  const bearer = extractBearerToken(req);
+  if (bearer) return bearer;
+  const cookies = parseCookies(req);
+  const cookieTok = cookies[USER_SESSION_COOKIE];
+  return typeof cookieTok === 'string' && /^[a-f0-9]{64}$/i.test(cookieTok) ? cookieTok : null;
+}
+
+function verifyMutationCsrf(req) {
+  if (extractBearerToken(req)) return true;
+  if (String(req.headers['x-requested-with'] || '').toLowerCase() === 'rummy21') return true;
+  const origin = req.headers.origin;
+  const host = req.headers.host;
+  if (typeof origin === 'string' && typeof host === 'string') {
+    try {
+      return new URL(origin).host === host;
+    } catch (_) {
+      return false;
+    }
+  }
+  return false;
+}
+
+function checkAuthRateLimit(req) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+  const now = Date.now();
+  if (authRateAttempts.size > 500) {
+    for (const [k, v] of authRateAttempts.entries()) {
+      if (!v || v.resetAt <= now) authRateAttempts.delete(k);
+    }
+  }
+  const rec = authRateAttempts.get(ip);
+  if (!rec || rec.resetAt <= now) {
+    authRateAttempts.set(ip, { count: 1, resetAt: now + AUTH_RATE_WINDOW_MS });
+    return { allowed: true };
+  }
+  if (rec.count >= AUTH_RATE_MAX_ATTEMPTS) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((rec.resetAt - now) / 1000)) };
+  }
+  rec.count += 1;
+  return { allowed: true };
+}
+
+async function fetchGoogleCerts(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && googleCertsCache.certs && googleCertsCache.expiresAt > now) {
+    return googleCertsCache.certs;
+  }
+  const resp = await fetch(GOOGLE_CERTS_URL);
+  if (!resp.ok) {
+    throw new Error(`Failed to fetch Google signing certificates (${resp.status})`);
+  }
+  const certs = await resp.json();
+  const cc = resp.headers.get('cache-control') || '';
+  const match = cc.match(/max-age=(\d+)/i);
+  const ttlSec = match ? Math.max(60, Math.min(86400, parseInt(match[1], 10) || 300)) : 300;
+  googleCertsCache = { certs, expiresAt: now + ttlSec * 1000 };
+  return certs;
+}
+
+function decodeJwtSegmentJson(seg) {
+  const padded = seg.replace(/-/g, '+').replace(/_/g, '/');
+  return JSON.parse(Buffer.from(padded, 'base64').toString('utf8'));
+}
+
+async function verifyFirebaseIdToken(idToken, expectedProjectId) {
+  if (typeof idToken !== 'string' || !expectedProjectId) {
+    throw new Error('Missing Firebase ID token or project configuration.');
+  }
+  const parts = idToken.split('.');
+  if (parts.length !== 3) {
+    throw new Error('Invalid ID token format.');
+  }
+  const [headerB64, payloadB64, sigB64] = parts;
+  const header = decodeJwtSegmentJson(headerB64);
+  const payload = decodeJwtSegmentJson(payloadB64);
+  if (header?.alg !== 'RS256' || !header?.kid) {
+    throw new Error('Unsupported token signing algorithm.');
+  }
+
+  let certs = await fetchGoogleCerts(false);
+  let certPem = certs[header.kid];
+  if (!certPem) {
+    certs = await fetchGoogleCerts(true);
+    certPem = certs[header.kid];
+  }
+  if (!certPem) {
+    throw new Error('Token signing certificate not recognized.');
+  }
+
+  const signature = Buffer.from(sigB64.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+  const verifier = crypto.createVerify('RSA-SHA256');
+  verifier.update(`${headerB64}.${payloadB64}`);
+  verifier.end();
+  if (!verifier.verify(certPem, signature)) {
+    throw new Error('Invalid token signature.');
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (payload.aud !== expectedProjectId) {
+    throw new Error('Token audience mismatch.');
+  }
+  if (payload.iss !== `https://securetoken.google.com/${expectedProjectId}`) {
+    throw new Error('Token issuer mismatch.');
+  }
+  if (typeof payload.exp !== 'number' || payload.exp <= nowSec) {
+    throw new Error('Sign-in token has expired. Please try again.');
+  }
+  if (typeof payload.iat !== 'number' || payload.iat > nowSec + 300) {
+    throw new Error('Invalid token issue timestamp.');
+  }
+  if (typeof payload.sub !== 'string' || !payload.sub.trim() || payload.sub.length > 128) {
+    throw new Error('Invalid account subject in token.');
+  }
+  if (!payload.email || payload.email_verified !== true) {
+    throw new Error('A verified Google email address is required.');
+  }
+
+  return {
+    googleSub: payload.sub.trim(),
+    email: payload.email,
+    displayName: payload.name || payload.email
+  };
+}
+
+app.get('/api/auth/config', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(getFirebaseClientConfig());
+});
+
+app.get('/api/auth/me', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const token = extractUserSessionToken(req);
+  if (!token) {
+    return res.json({ user: null, token: null, startingChips: STARTING_CHIPS });
+  }
+  try {
+    const user = await authStore.getUserBySessionToken(token);
+    if (!user) {
+      clearUserSessionCookie(req, res);
+      return res.json({ user: null, token: null, startingChips: STARTING_CHIPS });
+    }
+    return res.json({ user, token, startingChips: STARTING_CHIPS });
+  } catch (err) {
+    console.error('[auth] /api/auth/me failed:', err?.message || 'Unknown error');
+    return res.status(500).json({ error: 'Failed to load account session.' });
+  }
+});
+
+app.post('/api/auth/register', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!verifyMutationCsrf(req)) {
+    return res.status(403).json({ error: 'Invalid request origin.' });
+  }
+  const rl = checkAuthRateLimit(req);
+  if (!rl.allowed) {
+    return res.status(429).json({ error: `Too many sign-in attempts. Try again in ${rl.retryAfterSec}s.` });
+  }
+  try {
+    const user = await authStore.registerEmailUser({
+      email: req.body?.email,
+      password: req.body?.password,
+      displayName: req.body?.displayName
+    });
+    const session = await authStore.createSession(user.id);
+    setUserSessionCookie(req, res, session.token);
+    return res.status(201).json({ user, token: session.token });
+  } catch (err) {
+    const status = err?.code === 'EMAIL_EXISTS' ? 409
+      : (err?.code === 'INVALID_EMAIL' || err?.code === 'INVALID_PASSWORD') ? 400
+      : 500;
+    return res.status(status).json({ error: err?.message || 'Unable to create account.' });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!verifyMutationCsrf(req)) {
+    return res.status(403).json({ error: 'Invalid request origin.' });
+  }
+  const rl = checkAuthRateLimit(req);
+  if (!rl.allowed) {
+    return res.status(429).json({ error: `Too many login attempts. Try again in ${rl.retryAfterSec}s.` });
+  }
+  try {
+    const user = await authStore.loginEmailUser({
+      email: req.body?.email,
+      password: req.body?.password
+    });
+    const session = await authStore.createSession(user.id);
+    setUserSessionCookie(req, res, session.token);
+    return res.json({ user, token: session.token });
+  } catch (err) {
+    const status = (err?.code === 'INVALID_CREDENTIALS' || err?.code === 'GOOGLE_ONLY_ACCOUNT') ? 401 : 500;
+    return res.status(status).json({ error: err?.message || 'Unable to sign in.' });
+  }
+});
+
+app.post('/api/auth/google', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!verifyMutationCsrf(req)) {
+    return res.status(403).json({ error: 'Invalid request origin.' });
+  }
+  const rl = checkAuthRateLimit(req);
+  if (!rl.allowed) {
+    return res.status(429).json({ error: `Too many sign-in attempts. Try again in ${rl.retryAfterSec}s.` });
+  }
+  const fbCfg = getFirebaseClientConfig();
+  if (!fbCfg.googleEnabled || !fbCfg.projectId) {
+    return res.status(503).json({ error: 'Google Sign-In is not configured on this server yet.' });
+  }
+  try {
+    const profile = await verifyFirebaseIdToken(req.body?.idToken, fbCfg.projectId);
+    const user = await authStore.upsertGoogleUser(profile);
+    const session = await authStore.createSession(user.id);
+    setUserSessionCookie(req, res, session.token);
+    return res.json({ user, token: session.token });
+  } catch (err) {
+    return res.status(401).json({ error: err?.message || 'Google Sign-In verification failed.' });
+  }
+});
+
+app.post('/api/auth/logout', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!verifyMutationCsrf(req)) {
+    return res.status(403).json({ error: 'Invalid request origin.' });
+  }
+  const token = extractUserSessionToken(req);
+  if (token) {
+    await authStore.deleteSession(token).catch(() => {});
+  }
+  clearUserSessionCookie(req, res);
+  return res.json({ ok: true });
+});
+
+function renameSeatedAccountInRoom(room, userId, nextDisplayName, { broadcast = true } = {}) {
+  if (!room || !userId || !nextDisplayName) return false;
+  const player = (room.players || []).find(p => p.userId === userId);
+  if (!player) return false;
+
+  const cleanNext = String(nextDisplayName).replace(/\s+/g, ' ').trim().slice(0, 32);
+  if (!cleanNext) return false;
+
+  const oldName = player.name;
+  const oldKey = normalizePlayerName(oldName);
+  const newKey = normalizePlayerName(cleanNext);
+  const conflict = (room.players || []).some(p =>
+    p.id !== player.id && !p.hasLeft && normalizePlayerName(p.name) === newKey
+  );
+  if (conflict) return false;
+
+  if (oldName === cleanNext) return false;
+
+  player.name = cleanNext;
+  if (room.creatorId === player.id) room.creatorName = cleanNext;
+  if (room.winnerId === player.id) room.winnerName = cleanNext;
+  if (room.tournamentWinnerId === player.id) room.tournamentWinnerName = cleanNext;
+
+  if (room.sessionScores && room.sessionScores[oldKey]) {
+    const entry = room.sessionScores[oldKey];
+    entry.name = cleanNext;
+    if (oldKey !== newKey && !room.sessionScores[newKey]) {
+      room.sessionScores[newKey] = entry;
+      delete room.sessionScores[oldKey];
+    }
+  }
+
+  if (room.lastRoundResult) {
+    if (room.lastRoundResult.winnerId === player.id) {
+      room.lastRoundResult.winnerName = cleanNext;
+    }
+    if (Array.isArray(room.lastRoundResult.results)) {
+      room.lastRoundResult.results.forEach(r => {
+        if (r && (r.id === player.id || r.userId === userId)) {
+          r.name = cleanNext;
+          r.scoreKey = newKey;
+        }
+      });
+    }
+    if (Array.isArray(room.lastRoundResult.revealedHands)) {
+      room.lastRoundResult.revealedHands.forEach(h => {
+        if (h && h.id === player.id) h.name = cleanNext;
+      });
+    }
+  }
+
+  if (broadcast) {
+    room.lastAction = `${oldName} updated display name to ${cleanNext}.`;
+    broadcastRoom(room);
+  }
+  return true;
+}
+
+app.patch('/api/auth/profile', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!verifyMutationCsrf(req)) {
+    return res.status(403).json({ error: 'Invalid request origin.' });
+  }
+  const token = extractUserSessionToken(req);
+  const current = token ? await authStore.getUserBySessionToken(token).catch(() => null) : null;
+  if (!current) {
+    return res.status(401).json({ error: 'Sign in required.' });
+  }
+  const rawName = typeof req.body?.displayName === 'string' ? req.body.displayName.replace(/\s+/g, ' ').trim() : '';
+  if (!rawName || rawName.length > 32) {
+    return res.status(400).json({ error: 'Display name must be between 1 and 32 characters.' });
+  }
+  const targetNorm = normalizePlayerName(rawName);
+  for (const room of rooms.values()) {
+    const seated = (room.players || []).find(p => p.userId === current.id && !p.hasLeft);
+    if (!seated) continue;
+    const conflict = (room.players || []).some(p =>
+      p.id !== seated.id && !p.hasLeft && normalizePlayerName(p.name) === targetNorm
+    );
+    if (conflict) {
+      return res.status(409).json({
+        error: `"${rawName}" is already taken at table "${room.id}". Please choose another display name.`
+      });
+    }
+  }
+
+  const updated = await authStore.updateDisplayName(current.id, rawName);
+  for (const room of rooms.values()) {
+    renameSeatedAccountInRoom(room, current.id, updated.displayName, { broadcast: true });
+  }
+  return res.json({ user: updated });
+});
+
+app.get('/api/auth/chips-history', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const token = extractUserSessionToken(req);
+  const current = token ? await authStore.getUserBySessionToken(token).catch(() => null) : null;
+  if (!current) {
+    return res.status(401).json({ error: 'Sign in required.' });
+  }
+  const history = await authStore.getChipHistory(current.id, 30);
+  return res.json({ user: current, history });
+});
 
 // --- Developer Rooms Backdoor Auth & Inspector ---
 const DEV_SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
@@ -363,6 +783,9 @@ function touchRoomActivity(room) {
   }
   room.inactivityTimer = setTimeout(() => {
     if (!rooms.has(room.id) || rooms.get(room.id) !== room) return;
+    if (room.tournamentPotActive && !room.tournamentPotAwarded && room.tournamentPot > 0 && Array.isArray(room.tournamentPotContributors) && room.tournamentPotContributors.length > 0) {
+      void refundRoomTournamentPot(room, `Table "${room.id}" inactivity timeout — Tournament Pot refund`).catch(() => {});
+    }
     (room.players || []).forEach(p => {
       if (p.ws && p.ws.readyState === WebSocket.OPEN) {
         try {
@@ -444,6 +867,10 @@ function getSafeRoom(room) {
     tournamentFinished: Boolean(room.tournamentFinished),
     tournamentWinnerId: room.tournamentWinnerId || null,
     tournamentWinnerName: room.tournamentWinnerName || null,
+    tournamentBuyIn: (rConfig.isChipsTable && rConfig.eliminationEnabled) ? getTournamentBuyInChips(rConfig) : 0,
+    tournamentPot: Number(room.tournamentPot) || 0,
+    tournamentPotActive: Boolean(room.tournamentPotActive),
+    tournamentPotAwarded: Boolean(room.tournamentPotAwarded),
     groupingDeadline: room.groupingDeadline || null,
     turnPlayerId: room.players[room.turnIndex]?.id || null,
     turnPlayerName: room.players[room.turnIndex]?.name || '',
@@ -473,6 +900,9 @@ function getSafeRoom(room) {
     players: room.players.map(p => ({
       id: p.id,
       name: p.name,
+      isGuest: p.isGuest !== false,
+      userId: p.userId || null,
+      chips: p.userId && Number.isFinite(Number(p.chips)) ? Number(p.chips) : null,
       cardCount: p.hand.length,
       connected: Boolean(p.ws && p.ws.readyState === WebSocket.OPEN),
       hasDropped: Boolean(p.hasDropped),
@@ -505,243 +935,553 @@ function broadcastRoom(room) {
         room: safeState,
         yourPlayerId: p.id,
         yourHand: p.hand,
-        yourMaal: room.cutCard ? calculateMaal(getHonorEligibleHand(p), room.cutCard, room.rules || DEFAULT_RULES) : null
+        yourMaal: room.cutCard ? calculateMaal(getHonorEligibleHand(p), room.cutCard, room.rules || DEFAULT_RULES) : null,
+        yourUser: p.userId ? {
+          id: p.userId,
+          displayName: p.name,
+          chips: Number.isFinite(Number(p.chips)) ? Number(p.chips) : null
+        } : null
       }));
     }
   });
 }
 
-function finalizeRound(userRoom) {
-  if (!userRoom || userRoom.status === 'ROUND_OVER') return;
-  if (userRoom.groupingTimer) {
-    clearTimeout(userRoom.groupingTimer);
-    userRoom.groupingTimer = null;
+function getTournamentBuyInChips(rules) {
+  const rCfg = sanitizeRules(rules || DEFAULT_RULES);
+  return Math.max(1, Math.floor(rCfg.scoreLimit / Math.max(1, rCfg.pointsPerChip)));
+}
+
+function honorsToChips(honorPoints, rules) {
+  const rCfg = sanitizeRules(rules || DEFAULT_RULES);
+  const pts = Math.max(0, Number(honorPoints) || 0);
+  if (pts <= 0) return 0;
+  return Math.floor(pts / Math.max(1, rCfg.honorsPerChip));
+}
+
+function penaltyPointsToChips(penaltyPoints, rules) {
+  const rCfg = sanitizeRules(rules || DEFAULT_RULES);
+  const pts = Math.max(0, Number(penaltyPoints) || 0);
+  if (pts <= 0) return 0;
+  return Math.floor(pts / Math.max(1, rCfg.pointsPerChip));
+}
+
+function pointsAndHonorsToChips(penaltyPoints, honorPoints, rules) {
+  return Math.max(0, penaltyPointsToChips(penaltyPoints, rules) + honorsToChips(honorPoints, rules));
+}
+
+async function collectRoomTournamentPot(room, poolPlayers) {
+  const rConfig = sanitizeRules(room?.rules || DEFAULT_RULES);
+  if (!room || !rConfig.isChipsTable || !rConfig.eliminationEnabled) {
+    return { ok: true, potAmount: 0, buyInChips: 0 };
   }
-  userRoom.status = 'ROUND_OVER';
-  userRoom.turnStage = 'WAITING';
+  const pool = Array.isArray(poolPlayers) ? poolPlayers : [];
+  const buyInChips = getTournamentBuyInChips(rConfig);
 
-  const rConfig = userRoom.rules || DEFAULT_RULES;
-  const winner = userRoom.players.find(p => p.id === userRoom.winnerId) || userRoom.players[0];
-  const winnerMaal = calculateMaal(getHonorEligibleHand(winner), userRoom.cutCard, rConfig);
+  for (const pl of pool) {
+    if (pl.userId) {
+      const freshUser = await authStore.getUserById(pl.userId).catch(() => null);
+      if (freshUser) pl.chips = freshUser.chips;
+    }
+  }
 
-  userRoom.sessionScores = userRoom.sessionScores || {};
-  // Paying losers: only active participants in this hand (excluding spectators/rejoiners not dealt in, winner, and Free Scoots)
-  const handParticipants = userRoom.players.filter(pl => pl._inCurrentHand === true || (!pl.isEliminated && pl._inCurrentHand !== false));
-  const payingLosersCount = handParticipants.filter(pl => pl.id !== winner.id && !pl.isFreeScoot && pl.dropType !== 'FREE_SCOOT').length;
+  const guests = pool.filter(pl => pl.isGuest || !pl.userId);
+  if (guests.length > 0) {
+    return {
+      ok: false,
+      message: `Chips Tournament requires all players to be signed in (${guests.map(g => g.name).join(', ')}).`
+    };
+  }
 
-  const results = userRoom.players.map(p => {
-    // Ensure player session entry exists keyed by normalized player name
-    const scoreKey = (p.name || '').trim().toLowerCase();
-    if (!userRoom.sessionScores[scoreKey]) {
-      userRoom.sessionScores[scoreKey] = {
+  const shortPlayers = pool.filter(pl => (Number(pl.chips) || 0) < buyInChips);
+  if (shortPlayers.length > 0) {
+    return {
+      ok: false,
+      message: `Tournament buy-in is ${buyInChips} Chips (${rConfig.scoreLimit} limit ÷ ${rConfig.pointsPerChip} pts/Chip). Insufficient Chips for: ${shortPlayers.map(p => `${p.name} (${p.chips ?? 0})`).join(', ')}.`
+    };
+  }
+
+  const potRes = await authStore.collectTournamentPot({
+    roomId: room.id,
+    buyInChips,
+    userIds: pool.map(p => p.userId)
+  });
+
+  room.sessionScores = room.sessionScores || {};
+  pool.forEach(p => {
+    if (p.userId && potRes.balancesByUserId[p.userId] !== undefined) {
+      p.chips = potRes.balancesByUserId[p.userId];
+    }
+    const scoreKey = normalizePlayerName(p.name);
+    if (!room.sessionScores[scoreKey]) {
+      room.sessionScores[scoreKey] = {
         id: p.id,
         name: p.name,
+        userId: p.userId || null,
+        isGuest: false,
         handsPlayed: 0,
         handsWon: 0,
         points: 0,
         honors: 0,
         maal: 0,
         totalScore: 0,
-        isEliminated: Boolean(p.isEliminated),
+        chipsNet: 0,
+        chipsBalance: p.chips ?? null,
+        isEliminated: false,
         eliminatedInHand: null
       };
     }
-    const sc = userRoom.sessionScores[scoreKey];
-    sc.name = p.name;
-    sc.id = p.id;
-    p.readyForNextHand = false;
+    const sc = room.sessionScores[scoreKey];
+    sc.chipsNet = (sc.chipsNet || 0) - buyInChips;
+    if (p.chips !== undefined && p.chips !== null) sc.chipsBalance = p.chips;
+  });
 
-    // Players eliminated earlier or who rejoined mid-hand were not dealt cards and do not owe or play
-    if ((p.isEliminated && !p._inCurrentHand) || p._inCurrentHand === false) {
-      return {
-        name: p.name,
-        status: p.isEliminated ? 'ELIMINATED' : 'SITTING_OUT',
-        points: 0,
-        net: p.isEliminated
-          ? `Eliminated earlier (${sc.points} pts > ${rConfig.scoreLimit} limit — spectating)`
-          : 'Rejoined mid-hand — joining next hand (0 pts)'
-      };
-    }
+  room.tournamentBuyIn = buyInChips;
+  room.tournamentPot = potRes.potAmount;
+  room.tournamentPotContributors = pool.map(p => ({ userId: p.userId, name: p.name, amount: buyInChips }));
+  room.tournamentPotActive = true;
+  room.tournamentPotAwarded = false;
 
-    const alreadySettled = Boolean(p._settledInRound);
-    if (!alreadySettled) {
-      sc.handsPlayed += 1;
-      p._settledInRound = true;
-    }
+  return { ok: true, potAmount: potRes.potAmount, buyInChips };
+}
 
-    if (p.id === winner.id) {
-      if (!alreadySettled) {
-        sc.handsWon += 1;
-        const netMaal = payingLosersCount * winnerMaal.total;
-        sc.maal += netMaal;
-        sc.honors = sc.maal;
-        sc.totalScore += netMaal;
-      }
-      const netMaalDisplay = payingLosersCount * winnerMaal.total;
-      return {
-        name: p.name,
-        status: 'WINNER',
-        points: 0,
-        maalCollected: netMaalDisplay,
-        honorsCollected: netMaalDisplay,
-        net: payingLosersCount > 0
-          ? `Won + collects ${winnerMaal.total} Honors from each paying loser (+${netMaalDisplay} pts)`
-          : `Won (all opponents Free Scooted, 0 Honors collected)`
-      };
+async function awardRoomTournamentPot(room, champion, handNumber = null) {
+  const rConfig = sanitizeRules(room?.rules || DEFAULT_RULES);
+  if (!room || !rConfig.isChipsTable || !rConfig.eliminationEnabled) return 0;
+  if (!room.tournamentPotActive || room.tournamentPotAwarded || (Number(room.tournamentPot) || 0) <= 0) return 0;
+  if (!champion || !champion.userId) return 0;
+
+  const potAmt = Math.max(0, Math.floor(Number(room.tournamentPot) || 0));
+  const awardRes = await authStore.awardTournamentPot({
+    roomId: room.id,
+    winnerUserId: champion.userId,
+    potAmount: potAmt,
+    handNumber
+  });
+
+  if (awardRes.awardedAmount > 0) {
+    if (awardRes.balancesByUserId[champion.userId] !== undefined) {
+      champion.chips = awardRes.balancesByUserId[champion.userId];
     }
-    if (p.hasDropped) {
-      if (p.isFreeScoot || p.dropType === 'FREE_SCOOT') {
-        if (!alreadySettled) {
-          sc.honors = sc.maal;
-        }
-        return {
+    const champKey = normalizePlayerName(champion.name);
+    const sc = room.sessionScores?.[champKey];
+    if (sc) {
+      sc.chipsNet = (sc.chipsNet || 0) + awardRes.awardedAmount;
+      if (champion.chips !== undefined && champion.chips !== null) sc.chipsBalance = champion.chips;
+    }
+    room.tournamentPotAwarded = true;
+  }
+  return awardRes.awardedAmount || 0;
+}
+
+async function refundRoomTournamentPot(room, reason = null) {
+  if (!room || !room.tournamentPotActive || room.tournamentPotAwarded) return 0;
+  const potAmt = Math.max(0, Math.floor(Number(room.tournamentPot) || 0));
+  const contribs = Array.isArray(room.tournamentPotContributors) ? [...room.tournamentPotContributors] : [];
+  if (potAmt <= 0 || contribs.length === 0) return 0;
+
+  room.tournamentPotActive = false;
+  room.tournamentPot = 0;
+  room.tournamentPotContributors = [];
+  room.tournamentPotAwarded = false;
+
+  const res = await authStore.refundTournamentPot({
+    roomId: room.id,
+    contributions: contribs,
+    reason
+  });
+
+  contribs.forEach(c => {
+    const pl = (room.players || []).find(p => p.userId === c.userId);
+    if (pl && res.balancesByUserId[c.userId] !== undefined) {
+      pl.chips = res.balancesByUserId[c.userId];
+    }
+    const sc = Object.values(room.sessionScores || {}).find(s => s && s.userId === c.userId);
+    if (sc) {
+      sc.chipsNet = (sc.chipsNet || 0) + c.amount;
+      if (res.balancesByUserId[c.userId] !== undefined) sc.chipsBalance = res.balancesByUserId[c.userId];
+    }
+  });
+  return res.refundedTotal || 0;
+}
+
+async function finalizeRound(userRoom) {
+  if (!userRoom || userRoom.status === 'ROUND_OVER' || userRoom._finalizingRound) return;
+  userRoom._finalizingRound = true;
+  userRoom.status = 'ROUND_OVER';
+  userRoom.turnStage = 'WAITING';
+  if (userRoom.groupingTimer) {
+    clearTimeout(userRoom.groupingTimer);
+    userRoom.groupingTimer = null;
+  }
+
+  try {
+    const rConfig = sanitizeRules(userRoom.rules || DEFAULT_RULES);
+    const winner = userRoom.players.find(p => p.id === userRoom.winnerId) || userRoom.players[0];
+    const winnerMaal = calculateMaal(getHonorEligibleHand(winner), userRoom.cutCard, rConfig);
+
+    userRoom.sessionScores = userRoom.sessionScores || {};
+    // Paying losers: only active participants in this hand (excluding spectators/rejoiners not dealt in, winner, and Free Scoots)
+    const handParticipants = userRoom.players.filter(pl => pl._inCurrentHand === true || (!pl.isEliminated && pl._inCurrentHand !== false));
+    const payingLosersCount = handParticipants.filter(pl => pl.id !== winner.id && !pl.isFreeScoot && pl.dropType !== 'FREE_SCOOT').length;
+
+    const isChipsTournament = Boolean(rConfig.isChipsTable && rConfig.eliminationEnabled);
+    const honorsChipsEach = rConfig.isChipsTable ? honorsToChips(winnerMaal.total, rConfig) : 0;
+
+    const chipDeductions = [];
+    const results = userRoom.players.map(p => {
+      // Ensure player session entry exists keyed by normalized player name
+      const scoreKey = (p.name || '').trim().toLowerCase();
+      if (!userRoom.sessionScores[scoreKey]) {
+        userRoom.sessionScores[scoreKey] = {
+          id: p.id,
           name: p.name,
-          status: 'DROPPED',
+          userId: p.userId || null,
+          isGuest: p.isGuest !== false,
+          handsPlayed: 0,
+          handsWon: 0,
           points: 0,
-          dropPenalty: 0,
-          maalOwed: 0,
-          honorsOwed: 0,
-          net: 'Free Scoot / Free Game (0 pts & 0 Honors owed)'
+          honors: 0,
+          maal: 0,
+          totalScore: 0,
+          chipsNet: 0,
+          chipsBalance: p.userId && Number.isFinite(Number(p.chips)) ? Number(p.chips) : null,
+          isEliminated: Boolean(p.isEliminated),
+          eliminatedInHand: null
         };
       }
-      const defaultDropPts = p.dropType === 'MIDDLE_DROP' ? (rConfig.middleDrop ?? 70) : (rConfig.firstDrop ?? 30);
-      const drop = p.dropPenalty || (p.hasForfeited ? (rConfig.forfeitPenalty ?? 100) : defaultDropPts);
-      const totalPay = drop + winnerMaal.total;
+      const sc = userRoom.sessionScores[scoreKey];
+      sc.name = p.name;
+      sc.id = p.id;
+      if (p.userId) {
+        sc.userId = p.userId;
+        sc.isGuest = false;
+      }
+      p.readyForNextHand = false;
+
+      // Players eliminated earlier or who rejoined mid-hand were not dealt cards and do not owe or play
+      if ((p.isEliminated && !p._inCurrentHand) || p._inCurrentHand === false) {
+        return {
+          playerId: p.id,
+          userId: p.userId || null,
+          scoreKey,
+          name: p.name,
+          status: p.isEliminated ? 'ELIMINATED' : 'SITTING_OUT',
+          points: 0,
+          chipsDelta: 0,
+          potWon: 0,
+          net: p.isEliminated
+            ? `Eliminated earlier (${sc.points} pts > ${rConfig.scoreLimit} limit — spectating)`
+            : 'Rejoined mid-hand — joining next hand (0 pts)'
+        };
+      }
+
+      const alreadySettled = Boolean(p._settledInRound);
       if (!alreadySettled) {
-        sc.points += drop;
+        sc.handsPlayed += 1;
+        p._settledInRound = true;
+      }
+
+      if (p.id === winner.id) {
+        if (!alreadySettled) {
+          sc.handsWon += 1;
+          const netMaal = payingLosersCount * winnerMaal.total;
+          sc.maal += netMaal;
+          sc.honors = sc.maal;
+          sc.totalScore += netMaal;
+        }
+        const netMaalDisplay = payingLosersCount * winnerMaal.total;
+        return {
+          playerId: p.id,
+          userId: p.userId || null,
+          scoreKey,
+          name: p.name,
+          status: 'WINNER',
+          points: 0,
+          maalCollected: netMaalDisplay,
+          honorsCollected: netMaalDisplay,
+          chipsDelta: 0,
+          potWon: 0,
+          net: payingLosersCount > 0
+            ? `Won + collects ${winnerMaal.total} Honors from each paying loser (+${netMaalDisplay} pts)`
+            : `Won (all opponents Free Scooted, 0 Honors collected)`
+        };
+      }
+      if (p.hasDropped) {
+        if (p.isFreeScoot || p.dropType === 'FREE_SCOOT') {
+          if (!alreadySettled) {
+            sc.honors = sc.maal;
+          }
+          return {
+            playerId: p.id,
+            userId: p.userId || null,
+            scoreKey,
+            name: p.name,
+            status: 'DROPPED',
+            points: 0,
+            dropPenalty: 0,
+            maalOwed: 0,
+            honorsOwed: 0,
+            chipsDelta: 0,
+            potWon: 0,
+            net: 'Free Scoot / Free Game (0 pts & 0 Honors owed)'
+          };
+        }
+        const defaultDropPts = p.dropType === 'MIDDLE_DROP' ? (rConfig.middleDrop ?? 70) : (rConfig.firstDrop ?? 30);
+        const drop = p.dropPenalty || (p.hasForfeited ? (rConfig.forfeitPenalty ?? 100) : defaultDropPts);
+        const totalPay = drop + winnerMaal.total;
+        const owedChips = rConfig.isChipsTable
+          ? (isChipsTournament ? honorsChipsEach : pointsAndHonorsToChips(drop, winnerMaal.total, rConfig))
+          : 0;
+        if (!alreadySettled) {
+          sc.points += drop;
+          sc.maal -= winnerMaal.total;
+          sc.honors = sc.maal;
+          sc.totalScore -= totalPay;
+          if (rConfig.isChipsTable && p.userId && owedChips > 0) {
+            chipDeductions.push({
+              playerId: p.id,
+              userId: p.userId,
+              owedChips,
+              reason: isChipsTournament
+                ? `Table ${userRoom.id} Hand #${userRoom.handNumber || 1} Honors (${winnerMaal.total} pts → ${owedChips} Chips)`
+                : `Table ${userRoom.id} Hand #${userRoom.handNumber || 1} (${drop} ${p.hasForfeited ? 'forfeit' : 'drop'} + ${winnerMaal.total} Honors)`
+            });
+          }
+        }
+        return {
+          playerId: p.id,
+          userId: p.userId || null,
+          scoreKey,
+          name: p.name,
+          status: p.hasForfeited ? 'FORFEITED' : 'DROPPED',
+          points: totalPay,
+          dropPenalty: drop,
+          maalOwed: winnerMaal.total,
+          honorsOwed: winnerMaal.total,
+          chipsDelta: -owedChips,
+          potWon: 0,
+          net: isChipsTournament
+            ? `Pays ${drop} ${p.hasForfeited ? 'forfeit' : 'drop'} pts to limit + ${winnerMaal.total} Honors`
+            : `Pays ${totalPay} pts (${drop} ${p.hasForfeited ? 'forfeit' : 'drop'} + ${winnerMaal.total} winner Honors)`
+        };
+      }
+
+      // Only auto-arrange on timeout if the player never submitted groups during GROUPING
+      if (!p.isGrouped && !p.hasDropped && (!Array.isArray(p.declaredGroups) || p.declaredGroups.length === 0)) {
+        p.declaredGroups = autoArrangeHandToGroups(p.hand, userRoom.cutCard, rConfig);
+      }
+
+      const deadwood = calculateGroupedDeadwood(p.declaredGroups, p.hand, userRoom.cutCard, rConfig);
+      const totalPay = deadwood + winnerMaal.total;
+      const owedChips = rConfig.isChipsTable
+        ? (isChipsTournament ? honorsChipsEach : pointsAndHonorsToChips(deadwood, winnerMaal.total, rConfig))
+        : 0;
+      if (!alreadySettled) {
+        sc.points += deadwood;
         sc.maal -= winnerMaal.total;
         sc.honors = sc.maal;
         sc.totalScore -= totalPay;
+        if (rConfig.isChipsTable && p.userId && owedChips > 0) {
+          chipDeductions.push({
+            playerId: p.id,
+            userId: p.userId,
+            owedChips,
+            reason: isChipsTournament
+              ? `Table ${userRoom.id} Hand #${userRoom.handNumber || 1} Honors (${winnerMaal.total} pts → ${owedChips} Chips)`
+              : `Table ${userRoom.id} Hand #${userRoom.handNumber || 1} (${deadwood} deadwood + ${winnerMaal.total} Honors)`
+          });
+        }
       }
       return {
+        playerId: p.id,
+        userId: p.userId || null,
+        scoreKey,
         name: p.name,
-        status: p.hasForfeited ? 'FORFEITED' : 'DROPPED',
-        points: totalPay,
-        dropPenalty: drop,
+        status: 'LOST',
+        deadwood,
         maalOwed: winnerMaal.total,
         honorsOwed: winnerMaal.total,
-        net: `Pays ${totalPay} pts (${drop} ${p.hasForfeited ? 'forfeit' : 'drop'} + ${winnerMaal.total} winner Honors)`
+        chipsDelta: -owedChips,
+        potWon: 0,
+        net: isChipsTournament
+          ? `Pays ${deadwood} deadwood pts to limit + ${winnerMaal.total} Honors`
+          : `Pays ${totalPay} pts (${deadwood} deadwood + ${winnerMaal.total} winner Honors)`
       };
+    });
+
+    // Atomic Chips Settlement for Chips Tables (In Tournament mode: Honors ONLY, 0-summed & rounded down)
+    if (rConfig.isChipsTable) {
+      const participantUserIds = handParticipants.map(pl => pl.userId).filter(Boolean);
+      try {
+        const settlement = await authStore.settleChipsHand({
+          roomId: userRoom.id,
+          handNumber: userRoom.handNumber || 1,
+          winnerUserId: winner?.userId || null,
+          deductions: chipDeductions,
+          participantUserIds
+        });
+        userRoom.players.forEach(p => {
+          if (p.userId && settlement.balancesByUserId[p.userId] !== undefined) {
+            p.chips = settlement.balancesByUserId[p.userId];
+          }
+        });
+        results.forEach(r => {
+          if (!r.userId) return;
+          const delta = settlement.deltasByUserId[r.userId] ?? 0;
+          const balanceAfter = settlement.balancesByUserId[r.userId];
+          r.chipsDelta = delta;
+          if (balanceAfter !== undefined) r.chipsAfter = balanceAfter;
+          const sc = userRoom.sessionScores[r.scoreKey];
+          if (sc) {
+            sc.chipsNet = (sc.chipsNet || 0) + delta;
+            if (balanceAfter !== undefined) sc.chipsBalance = balanceAfter;
+          }
+          if (r.status === 'WINNER') {
+            if (isChipsTournament) {
+              r.net = delta > 0
+                ? `Won +${delta} Honors Chips (${payingLosersCount} opponent${payingLosersCount === 1 ? '' : 's'}, ${winnerMaal.total} Honors → ${honorsChipsEach} Chips each)`
+                : (winnerMaal.total > 0
+                  ? `Won hand (+0 Honors Chips — ${winnerMaal.total} Honors < ${rConfig.honorsPerChip} pts/Chip)`
+                  : `Won hand (+0 Honors Chips)`);
+            } else {
+              r.net = delta > 0
+                ? `Won +${delta} Chips (${payingLosersCount} opponent${payingLosersCount === 1 ? '' : 's'}, ${winnerMaal.total} Honors each)`
+                : `Won hand (+0 Chips collected)`;
+            }
+          } else if (r.status === 'LOST' || r.status === 'DROPPED' || r.status === 'FORFEITED') {
+            const absLoss = Math.abs(delta);
+            const chipTag = isChipsTournament ? 'Honors Chips' : 'Chips';
+            r.net = `${r.net} • ${delta < 0 ? `-${absLoss}` : '0'} ${chipTag}`;
+          }
+        });
+      } catch (err) {
+        console.error('[chips] Atomic Chips settlement failed:', err?.message || 'Unknown error');
+      }
     }
 
-    // Only auto-arrange on timeout if the player never submitted groups during GROUPING
-    if (!p.isGrouped && !p.hasDropped && (!Array.isArray(p.declaredGroups) || p.declaredGroups.length === 0)) {
-      p.declaredGroups = autoArrangeHandToGroups(p.hand, userRoom.cutCard, rConfig);
+    // Tournament Elimination Check: cumulative penalty points (excluding Honors) strictly exceeding scoreLimit
+    const newlyEliminated = [];
+    let tournamentPotAwardedNow = 0;
+    if (rConfig.eliminationEnabled) {
+      userRoom.players.forEach(p => {
+        if (p.hasLeft || p.isEliminated) return;
+        const scoreKey = (p.name || '').trim().toLowerCase();
+        const sc = userRoom.sessionScores[scoreKey];
+        if (sc && sc.points > rConfig.scoreLimit) {
+          p.isEliminated = true;
+          sc.isEliminated = true;
+          sc.eliminatedInHand = userRoom.handNumber || 1;
+          newlyEliminated.push({ id: p.id, name: p.name, points: sc.points });
+        }
+      });
+
+      const surviving = userRoom.players.filter(p => !p.hasLeft && !p.isEliminated);
+      if (userRoom.players.length >= 2 && surviving.length === 1) {
+        const champion = surviving[0];
+        userRoom.tournamentFinished = true;
+        userRoom.tournamentWinnerId = champion.id;
+        userRoom.tournamentWinnerName = champion.name;
+        if (isChipsTournament && userRoom.tournamentPot > 0 && !userRoom.tournamentPotAwarded) {
+          tournamentPotAwardedNow = await awardRoomTournamentPot(userRoom, champion, userRoom.handNumber || 1);
+          const champRes = results.find(r => r.playerId === champion.id);
+          if (champRes && tournamentPotAwardedNow > 0) {
+            champRes.potWon = tournamentPotAwardedNow;
+            champRes.chipsAfter = champion.chips;
+          }
+        }
+        userRoom.lastAction = tournamentPotAwardedNow > 0
+          ? `🏆 ${champion.name} wins the Tournament & collects the 🪙 ${tournamentPotAwardedNow.toLocaleString()} Chips Pot!`
+          : `🏆 ${champion.name} wins the Tournament as the last player standing!`;
+      } else if (newlyEliminated.length > 0) {
+        userRoom.lastAction = `💀 Eliminated (> ${rConfig.scoreLimit} pts): ${newlyEliminated.map(e => `${e.name} (${e.points})`).join(', ')}`;
+      }
+    } else {
+      userRoom.tournamentFinished = false;
+      userRoom.tournamentWinnerId = null;
+      userRoom.tournamentWinnerName = null;
     }
 
-    const deadwood = calculateGroupedDeadwood(p.declaredGroups, p.hand, userRoom.cutCard, rConfig);
-    const totalPay = deadwood + winnerMaal.total;
-    if (!alreadySettled) {
-      sc.points += deadwood;
-      sc.maal -= winnerMaal.total;
-      sc.honors = sc.maal;
-      sc.totalScore -= totalPay;
-    }
-    return {
-      name: p.name,
-      status: 'LOST',
-      deadwood,
-      maalOwed: winnerMaal.total,
-      honorsOwed: winnerMaal.total,
-      net: `Pays ${totalPay} pts (${deadwood} deadwood + ${winnerMaal.total} winner Honors)`
+    const revealedHands = handParticipants.map(pl => {
+      const handCards = (Array.isArray(pl.hand) && pl.hand.length > 0)
+        ? pl.hand
+        : (Array.isArray(pl._finalHandSnapshot) ? pl._finalHandSnapshot : []);
+      return {
+        name: pl.name,
+        id: pl.id,
+        hasDropped: Boolean(pl.hasDropped),
+        hasForfeited: Boolean(pl.hasForfeited),
+        isEliminated: Boolean(pl.isEliminated),
+        dropType: pl.dropType || null,
+        dropPenalty: pl.dropPenalty || 0,
+        isFreeScoot: Boolean(pl.isFreeScoot || pl.dropType === 'FREE_SCOOT'),
+        isGrouped: Boolean(pl.isGrouped),
+        isWinner: pl.id === winner.id,
+        hand: handCards,
+        finalDiscard: pl.finalDiscard || null,
+        groups: pl.declaredGroups || [],
+        maal: calculateMaal(getHonorEligibleHand(pl), userRoom.cutCard, rConfig),
+        deadwood: (pl.isFreeScoot || pl.dropType === 'FREE_SCOOT') ? 0 : pl.hasDropped ? (pl.dropPenalty || (pl.dropType === 'MIDDLE_DROP' ? rConfig.middleDrop : rConfig.firstDrop)) : (pl.id === winner.id ? 0 : calculateGroupedDeadwood(pl.declaredGroups, handCards, userRoom.cutCard, rConfig)),
+        deadwoodCardIds: (pl.isFreeScoot || pl.dropType === 'FREE_SCOOT' || pl.hasDropped || pl.id === winner.id) ? [] : getDeadwoodCards(pl.declaredGroups, handCards, userRoom.cutCard, rConfig).map(c => c.id)
+      };
+    });
+
+    const resultPayload = {
+      type: 'SHOW_RESULT',
+      winnerId: winner.id,
+      winnerName: winner.name,
+      winnerMaal,
+      chipsSettled: Boolean(rConfig.isChipsTable),
+      honorsOnlyChips: isChipsTournament,
+      honorsChipsEach,
+      tournamentBuyIn: Number(userRoom.tournamentBuyIn) || (isChipsTournament ? getTournamentBuyInChips(rConfig) : 0),
+      tournamentPot: Number(userRoom.tournamentPot) || 0,
+      tournamentPotAwarded: Boolean(userRoom.tournamentPotAwarded),
+      tournamentPotAmount: Number(userRoom.tournamentPot) || 0,
+      results,
+      revealedHands,
+      cutCard: userRoom.cutCard,
+      rules: rConfig,
+      roles: userRoom.cutCard ? resolveJokerRoles(userRoom.cutCard) : null,
+      newlyEliminated,
+      tournamentFinished: Boolean(userRoom.tournamentFinished),
+      tournamentWinnerId: userRoom.tournamentWinnerId || null,
+      tournamentWinnerName: userRoom.tournamentWinnerName || null,
+      sessionScores: Object.values(userRoom.sessionScores || {}).filter(sc => {
+        if (!sc || !sc.name) return false;
+        const isSeated = (userRoom.players || []).some(pl => (pl.name || '').trim().toLowerCase() === sc.name.trim().toLowerCase());
+        return sc.handsPlayed > 0 || isSeated;
+      }).map(sc => ({ ...sc, playerId: sc.id })),
+      handNumber: userRoom.handNumber || 1,
+      readyPlayers: []
     };
-  });
+    userRoom.lastRoundResult = resultPayload;
 
-  // Tournament Elimination Check: cumulative penalty points (excluding Honors) strictly exceeding scoreLimit
-  const newlyEliminated = [];
-  if (rConfig.eliminationEnabled) {
     userRoom.players.forEach(p => {
-      if (p.hasLeft || p.isEliminated) return;
-      const scoreKey = (p.name || '').trim().toLowerCase();
-      const sc = userRoom.sessionScores[scoreKey];
-      if (sc && sc.points > rConfig.scoreLimit) {
-        p.isEliminated = true;
-        sc.isEliminated = true;
-        sc.eliminatedInHand = userRoom.handNumber || 1;
-        newlyEliminated.push({ id: p.id, name: p.name, points: sc.points });
+      if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+        p.ws.send(JSON.stringify({
+          ...resultPayload,
+          yourUser: p.userId ? {
+            id: p.userId,
+            displayName: p.name,
+            chips: Number.isFinite(Number(p.chips)) ? Number(p.chips) : null
+          } : null
+        }));
       }
     });
 
-    const surviving = userRoom.players.filter(p => !p.hasLeft && !p.isEliminated);
-    if (userRoom.players.length >= 2 && surviving.length === 1) {
-      const champion = surviving[0];
-      userRoom.tournamentFinished = true;
-      userRoom.tournamentWinnerId = champion.id;
-      userRoom.tournamentWinnerName = champion.name;
-      userRoom.lastAction = `🏆 ${champion.name} wins the Tournament as the last player standing!`;
-    } else if (newlyEliminated.length > 0) {
-      userRoom.lastAction = `💀 Eliminated (> ${rConfig.scoreLimit} pts): ${newlyEliminated.map(e => `${e.name} (${e.points})`).join(', ')}`;
-    }
-  } else {
-    userRoom.tournamentFinished = false;
-    userRoom.tournamentWinnerId = null;
-    userRoom.tournamentWinnerName = null;
+    broadcastRoom(userRoom);
+  } finally {
+    userRoom._finalizingRound = false;
   }
-
-  const revealedHands = handParticipants.map(pl => {
-    const handCards = (Array.isArray(pl.hand) && pl.hand.length > 0)
-      ? pl.hand
-      : (Array.isArray(pl._finalHandSnapshot) ? pl._finalHandSnapshot : []);
-    return {
-      name: pl.name,
-      id: pl.id,
-      hasDropped: Boolean(pl.hasDropped),
-      hasForfeited: Boolean(pl.hasForfeited),
-      isEliminated: Boolean(pl.isEliminated),
-      dropType: pl.dropType || null,
-      dropPenalty: pl.dropPenalty || 0,
-      isFreeScoot: Boolean(pl.isFreeScoot || pl.dropType === 'FREE_SCOOT'),
-      isGrouped: Boolean(pl.isGrouped),
-      isWinner: pl.id === winner.id,
-      hand: handCards,
-      finalDiscard: pl.finalDiscard || null,
-      groups: pl.declaredGroups || [],
-      maal: calculateMaal(getHonorEligibleHand(pl), userRoom.cutCard, rConfig),
-      deadwood: (pl.isFreeScoot || pl.dropType === 'FREE_SCOOT') ? 0 : pl.hasDropped ? (pl.dropPenalty || (pl.dropType === 'MIDDLE_DROP' ? rConfig.middleDrop : rConfig.firstDrop)) : (pl.id === winner.id ? 0 : calculateGroupedDeadwood(pl.declaredGroups, handCards, userRoom.cutCard, rConfig)),
-      deadwoodCardIds: (pl.isFreeScoot || pl.dropType === 'FREE_SCOOT' || pl.hasDropped || pl.id === winner.id) ? [] : getDeadwoodCards(pl.declaredGroups, handCards, userRoom.cutCard, rConfig).map(c => c.id)
-    };
-  });
-
-  const resultPayload = {
-    type: 'SHOW_RESULT',
-    winnerId: winner.id,
-    winnerName: winner.name,
-    winnerMaal,
-    results,
-    revealedHands,
-    cutCard: userRoom.cutCard,
-    rules: rConfig,
-    roles: userRoom.cutCard ? resolveJokerRoles(userRoom.cutCard) : null,
-    newlyEliminated,
-    tournamentFinished: Boolean(userRoom.tournamentFinished),
-    tournamentWinnerId: userRoom.tournamentWinnerId || null,
-    tournamentWinnerName: userRoom.tournamentWinnerName || null,
-    sessionScores: Object.values(userRoom.sessionScores || {}).filter(sc => {
-      if (!sc || !sc.name) return false;
-      const isSeated = (userRoom.players || []).some(pl => (pl.name || '').trim().toLowerCase() === sc.name.trim().toLowerCase());
-      return sc.handsPlayed > 0 || isSeated;
-    }).map(sc => ({ ...sc, playerId: sc.id })),
-    handNumber: userRoom.handNumber || 1,
-    readyPlayers: []
-  };
-  userRoom.lastRoundResult = resultPayload;
-
-  userRoom.players.forEach(p => {
-    if (p.ws && p.ws.readyState === WebSocket.OPEN) {
-      p.ws.send(JSON.stringify(resultPayload));
-    }
-  });
-
-  broadcastRoom(userRoom);
 }
 
-function advanceTurn(room) {
+async function advanceTurn(room) {
   const activePlayers = room.players.filter(p => !p.hasDropped && !p.isEliminated);
   if (activePlayers.length <= 1 && room.players.length > 1) {
     const soleWinner = activePlayers[0] || room.players.find(p => !p.isEliminated) || room.players[0];
     room.winnerId = soleWinner.id;
     room.winnerName = soleWinner.name;
-    finalizeRound(room);
+    await finalizeRound(room);
     return;
   }
 
@@ -897,9 +1637,13 @@ function suggestAvailablePlayerName(rawName, players) {
   return `${base.slice(0, 24)} ${Math.floor(100 + Math.random() * 900)}`;
 }
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
   let userRoom = null;
   let playerId = null;
+  const upgradeCookies = parseCookies(req);
+  const upgradeSessionToken = typeof upgradeCookies[USER_SESSION_COOKIE] === 'string' && /^[a-f0-9]{64}$/i.test(upgradeCookies[USER_SESSION_COOKIE])
+    ? upgradeCookies[USER_SESSION_COOKIE]
+    : null;
 
   // Heartbeat ping to keep remote connections alive every 15s
   const pingInterval = setInterval(() => {
@@ -910,7 +1654,7 @@ wss.on('connection', (ws) => {
     }
   }, 15000);
 
-  ws.on('message', (raw) => {
+  ws.on('message', async (raw) => {
     try {
       const data = JSON.parse(raw);
 
@@ -923,20 +1667,54 @@ wss.on('connection', (ws) => {
       }
 
       if (data.type === 'JOIN') {
+        const authToken = (typeof data.authToken === 'string' && /^[a-f0-9]{64}$/i.test(data.authToken))
+          ? data.authToken
+          : upgradeSessionToken;
+        const authUser = authToken ? await authStore.getUserBySessionToken(authToken).catch(() => null) : null;
+        if (ws.readyState !== WebSocket.OPEN) return;
+
         const roomId = (data.roomId || 'FAMILY').trim().toUpperCase() || 'FAMILY';
-        const rawPlayerName = typeof data.playerName === 'string' ? data.playerName.trim() : '';
+        const rawPlayerName = typeof data.playerName === 'string'
+          ? data.playerName.trim()
+          : (authUser?.displayName || '');
         if (!rawPlayerName) {
-          if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({
-              type: 'NAME_REQUIRED',
-              message: 'Please enter your name before joining a table.'
-            }));
-          }
+          ws.send(JSON.stringify({
+            type: 'NAME_REQUIRED',
+            message: 'Please enter your name before joining a table.'
+          }));
           return;
         }
         const playerName = rawPlayerName.slice(0, 32);
         const normalizedName = normalizePlayerName(playerName);
         const fromSessionStorage = Boolean(data.fromSessionStorage);
+        const existingRoom = rooms.get(roomId);
+        const targetRules = existingRoom ? sanitizeRules(existingRoom.rules) : sanitizeRules(data.rules);
+
+        if (targetRules.isChipsTable) {
+          if (!authUser) {
+            ws.send(JSON.stringify({
+              type: 'AUTH_REQUIRED_CHIPS',
+              roomId,
+              isNewRoom: !existingRoom,
+              message: existingRoom
+                ? `Table "${roomId}" is a Chips Table (${targetRules.pointsPerChip} pts = 1 Chip). Please sign in with Google or Email to join. Guests can play Friendly Tables!`
+                : `Chips Tables require a signed-in account. Sign in with Google or Email (new accounts start with ${STARTING_CHIPS.toLocaleString()} Chips!), or switch to a Friendly Table to play as Guest.`
+            }));
+            return;
+          }
+          const requiredMinChips = targetRules.eliminationEnabled ? getTournamentBuyInChips(targetRules) : 1;
+          if ((authUser.chips || 0) < requiredMinChips) {
+            ws.send(JSON.stringify({
+              type: 'INSUFFICIENT_CHIPS',
+              roomId,
+              chips: authUser.chips || 0,
+              message: targetRules.eliminationEnabled
+                ? `This Chips Tournament requires a ${requiredMinChips}-Chip buy-in (${targetRules.scoreLimit} limit ÷ ${targetRules.pointsPerChip} pts/Chip). You have ${authUser.chips || 0} Chips.`
+                : `You have 0 Chips remaining. Switch to a Friendly Table to keep playing.`
+            }));
+            return;
+          }
+        }
 
         if (!rooms.has(roomId)) {
           const createdNow = Date.now();
@@ -950,7 +1728,7 @@ wss.on('connection', (ws) => {
             startedAt: null,
             handStartedAt: null,
             lastActivityAt: createdNow,
-            rules: sanitizeRules(data.rules),
+            rules: targetRules,
             players: [],
             deck: [],
             discardPile: [],
@@ -967,22 +1745,39 @@ wss.on('connection', (ws) => {
         userRoom = rooms.get(roomId);
         userRoom.sessionScores = userRoom.sessionScores || {};
 
-        // 1. Reconnection Check: Require matching playerId + name for active tabs (or disconnected seat recovery)
+        // 1. Reconnection Check: Require matching userId (if signed in) or playerId + name for active tabs (or disconnected seat recovery)
         const sameIdPlayer = data.playerId
           ? userRoom.players.find(p => p.id === data.playerId && normalizePlayerName(p.name) === normalizedName)
+          : null;
+        const sameAccountPlayer = authUser
+          ? userRoom.players.find(p => p.userId === authUser.id)
           : null;
         const sameNamePlayer = userRoom.players.find(p => normalizePlayerName(p.name) === normalizedName);
         const returningSessionScore = userRoom.sessionScores[normalizedName] || null;
 
         let existingPlayer = null;
-        if (sameIdPlayer) {
+        if (sameAccountPlayer) {
+          const hasLiveOtherSocket = Boolean(sameAccountPlayer.ws && sameAccountPlayer.ws !== ws && sameAccountPlayer.ws.readyState === WebSocket.OPEN);
+          if (fromSessionStorage || !hasLiveOtherSocket) {
+            existingPlayer = sameAccountPlayer;
+          } else if (userRoom.rules?.isChipsTable) {
+            ws.send(JSON.stringify({
+              type: 'INVALID_MOVE',
+              message: `Your account (${authUser.displayName}) is already seated at Chips Table "${roomId}" in another tab.`
+            }));
+            userRoom = null;
+            return;
+          }
+        } else if (sameIdPlayer) {
           const hasLiveOtherSocket = Boolean(sameIdPlayer.ws && sameIdPlayer.ws !== ws && sameIdPlayer.ws.readyState === WebSocket.OPEN);
           if (fromSessionStorage || !hasLiveOtherSocket) {
             existingPlayer = sameIdPlayer;
           }
         } else if (sameNamePlayer && (!sameNamePlayer.ws || sameNamePlayer.ws.readyState !== WebSocket.OPEN)) {
           // Allow disconnected or accidentally-left player to reclaim their seat
-          existingPlayer = sameNamePlayer;
+          if (!sameNamePlayer.userId || (authUser && sameNamePlayer.userId === authUser.id)) {
+            existingPlayer = sameNamePlayer;
+          }
         }
 
         if (existingPlayer) {
@@ -991,6 +1786,16 @@ wss.on('connection', (ws) => {
           }
           existingPlayer.ws = ws;
           existingPlayer.hasLeft = false;
+          if (authUser) {
+            existingPlayer.userId = authUser.id;
+            existingPlayer.isGuest = false;
+            existingPlayer.chips = authUser.chips;
+            if (playerName && normalizePlayerName(playerName) !== normalizePlayerName(existingPlayer.name)) {
+              renameSeatedAccountInRoom(userRoom, authUser.id, playerName, { broadcast: false });
+            } else if (authUser.displayName && existingPlayer.name !== playerName && existingPlayer.name !== authUser.displayName) {
+              renameSeatedAccountInRoom(userRoom, authUser.id, authUser.displayName, { broadcast: false });
+            }
+          }
           playerId = existingPlayer.id;
           if (!userRoom.creatorId) {
             userRoom.creatorId = existingPlayer.id;
@@ -1010,6 +1815,11 @@ wss.on('connection', (ws) => {
           if (userRoom.status === 'ROUND_OVER' && userRoom.lastRoundResult && ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({
               ...userRoom.lastRoundResult,
+              yourUser: authUser ? {
+                id: authUser.id,
+                displayName: existingPlayer.name,
+                chips: existingPlayer.chips
+              } : null,
               sessionScores: Object.values(userRoom.sessionScores || {}).filter(sc => {
                 if (!sc || !sc.name) return false;
                 const isSeated = (userRoom.players || []).some(pl => normalizePlayerName(pl.name) === normalizePlayerName(sc.name));
@@ -1099,18 +1909,27 @@ wss.on('connection', (ws) => {
           userRoom.sessionScores[scoreKey] = {
             id: playerId,
             name: playerName,
+            userId: authUser ? authUser.id : null,
+            isGuest: !authUser,
             handsPlayed: 0,
             handsWon: 0,
             points: 0,
             honors: 0,
             maal: 0,
             totalScore: 0,
+            chipsNet: 0,
+            chipsBalance: authUser ? authUser.chips : null,
             isEliminated: false,
             eliminatedInHand: null
           };
         } else {
           userRoom.sessionScores[scoreKey].id = playerId;
           userRoom.sessionScores[scoreKey].name = playerName;
+          if (authUser) {
+            userRoom.sessionScores[scoreKey].userId = authUser.id;
+            userRoom.sessionScores[scoreKey].isGuest = false;
+            userRoom.sessionScores[scoreKey].chipsBalance = authUser.chips;
+          }
         }
 
         const wasEliminated = Boolean(userRoom.rules?.eliminationEnabled && userRoom.sessionScores[scoreKey]?.isEliminated);
@@ -1118,6 +1937,9 @@ wss.on('connection', (ws) => {
         const newPlayer = {
           id: playerId,
           name: playerName,
+          userId: authUser ? authUser.id : null,
+          isGuest: !authUser,
+          chips: authUser ? authUser.chips : null,
           hand: [],
           hasDropped: joiningMidActiveHand,
           isFreeScoot: joiningMidActiveHand,
@@ -1145,6 +1967,11 @@ wss.on('connection', (ws) => {
         if (isReturningSeat && userRoom.status === 'ROUND_OVER' && userRoom.lastRoundResult && ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({
             ...userRoom.lastRoundResult,
+            yourUser: authUser ? {
+              id: authUser.id,
+              displayName: newPlayer.name,
+              chips: newPlayer.chips
+            } : null,
             sessionScores: Object.values(userRoom.sessionScores || {}).filter(sc => {
               if (!sc || !sc.name) return false;
               const isSeated = (userRoom.players || []).some(pl => normalizePlayerName(pl.name) === normalizePlayerName(sc.name));
@@ -1178,10 +2005,41 @@ wss.on('connection', (ws) => {
           }
           return;
         }
-        userRoom.rules = sanitizeRules(data.rules);
+        const nextRules = sanitizeRules(data.rules);
+        if (nextRules.isChipsTable) {
+          const guestSeated = userRoom.players.filter(p => !p.hasLeft && (p.isGuest || !p.userId));
+          if (guestSeated.length > 0) {
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({
+                type: 'INVALID_MOVE',
+                message: `Cannot switch to a Chips Table while guest player(s) are seated (${guestSeated.map(g => g.name).join(', ')}). All players must sign in first.`
+              }));
+            }
+            return;
+          }
+          const minNeeded = nextRules.eliminationEnabled ? getTournamentBuyInChips(nextRules) : 1;
+          const shortSeated = userRoom.players.filter(p => !p.hasLeft && (p.chips ?? 0) < minNeeded);
+          if (shortSeated.length > 0) {
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({
+                type: 'INVALID_MOVE',
+                message: nextRules.eliminationEnabled
+                  ? `Cannot enable Chips Tournament (${minNeeded}-Chip buy-in) because ${shortSeated.map(g => `${g.name} (${g.chips ?? 0})`).join(', ')} has insufficient Chips.`
+                  : `Cannot enable Chips Table because ${shortSeated.map(g => g.name).join(', ')} has 0 Chips.`
+              }));
+            }
+            return;
+          }
+        }
+        userRoom.rules = nextRules;
         userRoom.tournamentFinished = false;
         userRoom.tournamentWinnerId = null;
         userRoom.tournamentWinnerName = null;
+        userRoom.tournamentPot = 0;
+        userRoom.tournamentBuyIn = (nextRules.isChipsTable && nextRules.eliminationEnabled) ? getTournamentBuyInChips(nextRules) : 0;
+        userRoom.tournamentPotActive = false;
+        userRoom.tournamentPotAwarded = false;
+        userRoom.tournamentPotContributors = [];
         userRoom.players.forEach(p => { p.isEliminated = false; });
         Object.values(userRoom.sessionScores || {}).forEach(sc => {
           if (sc) {
@@ -1204,6 +2062,21 @@ wss.on('connection', (ws) => {
           const pool = connectedPool.length > 0 ? connectedPool : userRoom.players;
           const allReady = pool.length > 0 && pool.every(x => x.readyForNextHand);
           if (allReady) {
+            userRoom.tournamentPotActive = false;
+            userRoom.tournamentPotAwarded = false;
+            userRoom.tournamentPot = 0;
+            userRoom.tournamentPotContributors = [];
+            if (userRoom.rules?.isChipsTable && userRoom.rules?.eliminationEnabled && pool.length >= 2) {
+              const potInit = await collectRoomTournamentPot(userRoom, pool);
+              if (!potInit.ok) {
+                pool.forEach(pl => { pl.readyForNextHand = false; });
+                if (ws.readyState === WebSocket.OPEN) {
+                  ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: potInit.message }));
+                }
+                broadcastRoom(userRoom);
+                return;
+              }
+            }
             Object.values(userRoom.sessionScores || {}).forEach(sc => {
               if (!sc) return;
               sc.handsPlayed = 0;
@@ -1214,6 +2087,11 @@ wss.on('connection', (ws) => {
               sc.totalScore = 0;
               sc.isEliminated = false;
               sc.eliminatedInHand = null;
+              if (userRoom.rules?.isChipsTable && userRoom.rules?.eliminationEnabled) {
+                sc.chipsNet = sc.userId ? -Math.max(0, Number(userRoom.tournamentBuyIn) || 0) : 0;
+              } else {
+                sc.chipsNet = 0;
+              }
             });
             userRoom.players.forEach(pl => { pl.isEliminated = false; });
             userRoom.handNumber = 0;
@@ -1222,12 +2100,37 @@ wss.on('connection', (ws) => {
             userRoom.tournamentWinnerId = null;
             userRoom.tournamentWinnerName = null;
             dealNextHand(userRoom);
+            if (userRoom.rules?.isChipsTable && userRoom.rules?.eliminationEnabled && userRoom.tournamentPot > 0) {
+              userRoom.lastAction = `🏆 New Tournament started! Built 🪙 ${userRoom.tournamentPot.toLocaleString()} Chips Pot (${userRoom.tournamentBuyIn} Chips × ${pool.length} players).`;
+            }
           }
         } else {
           const survivingReadyPool = userRoom.players.filter(x => !x.isEliminated && !x.hasLeft);
           const pool = survivingReadyPool.length > 0 ? survivingReadyPool : userRoom.players;
           const allReady = pool.length > 0 && pool.every(x => x.readyForNextHand);
           if (allReady) {
+            if (userRoom.rules?.isChipsTable) {
+              for (const pl of pool) {
+                if (pl.userId) {
+                  const freshUser = await authStore.getUserById(pl.userId).catch(() => null);
+                  if (freshUser) pl.chips = freshUser.chips;
+                }
+              }
+              const inActiveTournament = Boolean(userRoom.rules?.eliminationEnabled && userRoom.tournamentPotActive);
+              if (!inActiveTournament) {
+                const broke = pool.filter(pl => !pl.userId || (pl.chips ?? 0) <= 0);
+                if (broke.length > 0) {
+                  if (ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({
+                      type: 'INVALID_MOVE',
+                      message: `Cannot deal next hand at a Chips Table: ${broke.map(b => b.name).join(', ')} has 0 Chips.`
+                    }));
+                  }
+                  broadcastRoom(userRoom);
+                  return;
+                }
+              }
+            }
             dealNextHand(userRoom);
           }
         }
@@ -1271,6 +2174,35 @@ wss.on('connection', (ws) => {
           return;
         }
 
+        if (rConfig.isChipsTable) {
+          if (rConfig.eliminationEnabled && !userRoom.tournamentPotActive) {
+            const potInit = await collectRoomTournamentPot(userRoom, userRoom.players);
+            if (!potInit.ok) {
+              if (ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: potInit.message }));
+              }
+              return;
+            }
+          } else {
+            for (const pl of userRoom.players) {
+              if (pl.userId) {
+                const freshUser = await authStore.getUserById(pl.userId).catch(() => null);
+                if (freshUser) pl.chips = freshUser.chips;
+              }
+            }
+            const invalidChipsPlayers = userRoom.players.filter(pl => pl.isGuest || !pl.userId || (!userRoom.tournamentPotActive && (pl.chips ?? 0) <= 0));
+            if (invalidChipsPlayers.length > 0) {
+              if (ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                  type: 'INVALID_MOVE',
+                  message: `Chips Table requires signed-in players with Chips > 0 (${invalidChipsPlayers.map(p => p.name).join(', ')}).`
+                }));
+              }
+              return;
+            }
+          }
+        }
+
         const priorMaxHands = Object.values(userRoom.sessionScores || {}).reduce((m, sc) => Math.max(m, sc?.handsPlayed || 0), 0);
         if (priorMaxHands > 0) {
           userRoom.handNumber = Math.max(userRoom.handNumber || 1, priorMaxHands + 1);
@@ -1281,6 +2213,9 @@ wss.on('connection', (ws) => {
         userRoom.tournamentWinnerId = null;
         userRoom.tournamentWinnerName = null;
         userRoom.lastRoundResult = null;
+        if (rConfig.isChipsTable && rConfig.eliminationEnabled && userRoom.tournamentPot > 0) {
+          userRoom.lastAction = `🏆 Tournament started! Built 🪙 ${userRoom.tournamentPot.toLocaleString()} Chips Pot (${userRoom.tournamentBuyIn} Chips × ${userRoom.players.length} players).`;
+        }
         userRoom.players.forEach(p => {
           p.hand = deck.splice(0, handTarget);
           p._inCurrentHand = true;
@@ -1452,7 +2387,7 @@ wss.on('connection', (ws) => {
             activePlayer.hand = activePlayer.hand.slice(0, handTarget);
           }
 
-          advanceTurn(userRoom);
+          await advanceTurn(userRoom);
           broadcastRoom(userRoom);
         } else {
           if (ws.readyState === WebSocket.OPEN) {
@@ -1484,7 +2419,7 @@ wss.on('connection', (ws) => {
             ? `Free Scoot (${rConfig.freeScootDealtDoubles}+ Doubles dealt)`
             : `Free Game (${rConfig.freeGameDrawnDoubles}+ Doubles)`;
           userRoom.lastAction = `${activePlayer.name} scooted (${label}: 0 pts & 0 Honors)`;
-          advanceTurn(userRoom);
+          await advanceTurn(userRoom);
           broadcastRoom(userRoom);
         } else if (userRoom.turnStage === 'DRAW') {
           // Normal first drop or middle drop
@@ -1497,7 +2432,7 @@ wss.on('connection', (ws) => {
           activePlayer.dropPenalty = penalty;
           userRoom.lastAction = `${activePlayer.name} scooted (${dropKind}: ${penalty} pts)`;
 
-          advanceTurn(userRoom);
+          await advanceTurn(userRoom);
           broadcastRoom(userRoom);
         }
       }
@@ -1509,7 +2444,7 @@ wss.on('connection', (ws) => {
         activePlayer.dropType = 'FORFEIT';
         activePlayer.dropPenalty = forfeitPts;
         userRoom.lastAction = `${activePlayer.name} forfeited declaration (${forfeitPts} pts)`;
-        advanceTurn(userRoom);
+        await advanceTurn(userRoom);
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: 'DECLARATION_FORFEITED', penalty: forfeitPts }));
         }
@@ -1560,7 +2495,7 @@ wss.on('connection', (ws) => {
           activePlayer.dropType = 'FORFEIT';
           activePlayer.dropPenalty = forfeitPts;
           userRoom.lastAction = `${activePlayer.name} made invalid show (${forfeitPts} pts penalty)`;
-          advanceTurn(userRoom);
+          await advanceTurn(userRoom);
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ type: 'SHOW_INVALID', reason: validation.reason, penalty: forfeitPts }));
           }
@@ -1586,7 +2521,7 @@ wss.on('connection', (ws) => {
         const othersToGroup = activeNonDropped.filter(p => p.id !== activePlayer.id);
 
         if (othersToGroup.length === 0) {
-          finalizeRound(userRoom);
+          await finalizeRound(userRoom);
         } else {
           const groupingSec = rConfig.groupingTimeSec || 300;
           const groupingMs = groupingSec * 1000;
@@ -1604,7 +2539,7 @@ wss.on('connection', (ws) => {
           if (userRoom.groupingTimer) clearTimeout(userRoom.groupingTimer);
           userRoom.groupingTimer = setTimeout(() => {
             if (userRoom && userRoom.status === 'GROUPING') {
-              finalizeRound(userRoom);
+              void finalizeRound(userRoom);
             }
           }, groupingMs);
 
@@ -1622,7 +2557,7 @@ wss.on('connection', (ws) => {
           const activeNonDropped = userRoom.players.filter(p => !p.hasDropped && !p.isEliminated);
           const allDone = activeNonDropped.every(p => p.isGrouped);
           if (allDone) {
-            finalizeRound(userRoom);
+            await finalizeRound(userRoom);
           } else {
             broadcastRoom(userRoom);
           }
@@ -1641,11 +2576,18 @@ wss.on('connection', (ws) => {
         }
         const closingPlayer = userRoom.players.find(p => p.id === playerId);
         const closingName = closingPlayer ? closingPlayer.name : 'A player';
+        let refundedPotAmt = 0;
+        if (userRoom.tournamentPotActive && !userRoom.tournamentPotAwarded && userRoom.tournamentPot > 0) {
+          refundedPotAmt = await refundRoomTournamentPot(userRoom, `Table ${userRoom.id} closed by ${closingName} — Tournament Pot refund`);
+        }
+        const closeMsg = refundedPotAmt > 0
+          ? `${closingName} closed the room. Tournament Pot (${refundedPotAmt} Chips) was refunded to players.`
+          : `${closingName} closed the room.`;
         userRoom.players.forEach(p => {
           if (p.ws && p.ws.readyState === WebSocket.OPEN) {
             p.ws.send(JSON.stringify({
               type: 'ROOM_CLOSED',
-              message: `${closingName} closed the room.`
+              message: closeMsg
             }));
           }
         });
@@ -1770,7 +2712,7 @@ wss.on('connection', (ws) => {
               p => p.id !== userRoom.winnerId && !p.hasDropped && !p.isEliminated && !p.hasLeft && !p.isGrouped
             );
             if (ungroupedRemaining.length === 0) {
-              finalizeRound(userRoom);
+              await finalizeRound(userRoom);
             } else {
               broadcastRoom(userRoom);
             }
@@ -1802,6 +2744,9 @@ wss.on('connection', (ws) => {
                 const anyPriorHandScored = Object.values(userRoom.sessionScores || {}).some(sc => (sc?.handsPlayed || 0) > 0);
                 if (!anyPriorHandScored) {
                   userRoom.hasStarted = false;
+                  if (userRoom.tournamentPotActive && !userRoom.tournamentPotAwarded && userRoom.tournamentPot > 0) {
+                    await refundRoomTournamentPot(userRoom, `Table ${userRoom.id} Hand #1 cancelled before pickup — Tournament Pot refund`);
+                  }
                 } else if ((userRoom.handNumber || 1) > 1) {
                   userRoom.handNumber -= 1;
                 }
@@ -1824,7 +2769,7 @@ wss.on('connection', (ws) => {
                 if (soleWinner) {
                   userRoom.winnerId = soleWinner.id;
                   userRoom.winnerName = soleWinner.name;
-                  finalizeRound(userRoom);
+                  await finalizeRound(userRoom);
                 } else {
                   userRoom.status = 'LOBBY';
                   broadcastRoom(userRoom);
@@ -1832,7 +2777,7 @@ wss.on('connection', (ws) => {
               }
             } else {
               if (isLeavingTurn) {
-                advanceTurn(userRoom);
+                await advanceTurn(userRoom);
               }
               broadcastRoom(userRoom);
             }
@@ -1849,31 +2794,101 @@ wss.on('connection', (ws) => {
           }
           userRoom.lastAction = `${leavingPlayer.name} left the table.`;
           if (userRoom.players.length === 0) {
+            if (userRoom.tournamentPotActive && !userRoom.tournamentPotAwarded && userRoom.tournamentPot > 0) {
+              await refundRoomTournamentPot(userRoom, `All players left Table ${userRoom.id} — Tournament Pot refund`);
+            }
             clearRoomTimers(userRoom);
             rooms.delete(userRoom.id);
           } else if (userRoom.status === 'ROUND_OVER') {
-            if (userRoom.tournamentFinished) {
+            if (!userRoom.tournamentFinished && userRoom.rules?.eliminationEnabled && userRoom.hasStarted) {
+              const survivingPool = userRoom.players.filter(x => !x.isEliminated && !x.hasLeft);
+              if (survivingPool.length === 1) {
+                const champion = survivingPool[0];
+                userRoom.tournamentFinished = true;
+                userRoom.tournamentWinnerId = champion.id;
+                userRoom.tournamentWinnerName = champion.name;
+                let awardedAmt = 0;
+                if (userRoom.rules?.isChipsTable && userRoom.tournamentPot > 0 && !userRoom.tournamentPotAwarded) {
+                  awardedAmt = await awardRoomTournamentPot(userRoom, champion, userRoom.handNumber || 1);
+                }
+                userRoom.lastAction = awardedAmt > 0
+                  ? `🏆 ${leavingPlayer.name} forfeited the table — ${champion.name} wins the Tournament & 🪙 ${awardedAmt.toLocaleString()} Chips Pot!`
+                  : `🏆 ${leavingPlayer.name} left — ${champion.name} wins the Tournament as the last player standing!`;
+                if (userRoom.lastRoundResult) {
+                  userRoom.lastRoundResult.tournamentFinished = true;
+                  userRoom.lastRoundResult.tournamentWinnerId = champion.id;
+                  userRoom.lastRoundResult.tournamentWinnerName = champion.name;
+                  userRoom.lastRoundResult.tournamentPotAwarded = Boolean(userRoom.tournamentPotAwarded);
+                  userRoom.lastRoundResult.tournamentPotAmount = Number(userRoom.tournamentPot) || 0;
+                  if (Array.isArray(userRoom.lastRoundResult.results) && awardedAmt > 0) {
+                    const champRes = userRoom.lastRoundResult.results.find(r => r.playerId === champion.id);
+                    if (champRes) {
+                      champRes.potWon = awardedAmt;
+                      champRes.chipsAfter = champion.chips;
+                    }
+                  }
+                  userRoom.lastRoundResult.sessionScores = Object.values(userRoom.sessionScores || {}).filter(sc => {
+                    if (!sc || !sc.name) return false;
+                    const isSeated = (userRoom.players || []).some(pl => normalizePlayerName(pl.name) === normalizePlayerName(sc.name));
+                    return sc.handsPlayed > 0 || isSeated;
+                  }).map(sc => ({ ...sc, playerId: sc.id }));
+                  userRoom.players.forEach(pl => {
+                    if (pl.ws && pl.ws.readyState === WebSocket.OPEN) {
+                      pl.ws.send(JSON.stringify({
+                        ...userRoom.lastRoundResult,
+                        yourUser: pl.userId ? {
+                          id: pl.userId,
+                          displayName: pl.name,
+                          chips: Number.isFinite(Number(pl.chips)) ? Number(pl.chips) : null
+                        } : null
+                      }));
+                    }
+                  });
+                }
+              } else if (survivingPool.length >= 2 && survivingPool.every(x => x.readyForNextHand)) {
+                dealNextHand(userRoom);
+              }
+            } else if (userRoom.tournamentFinished) {
               const connectedPool = userRoom.players.filter(x => x.ws && !x.hasLeft);
               const pool = connectedPool.length > 0 ? connectedPool : userRoom.players;
               if (pool.length >= 2 && pool.every(x => x.readyForNextHand)) {
-                Object.values(userRoom.sessionScores || {}).forEach(sc => {
-                  if (!sc) return;
-                  sc.handsPlayed = 0;
-                  sc.handsWon = 0;
-                  sc.points = 0;
-                  sc.honors = 0;
-                  sc.maal = 0;
-                  sc.totalScore = 0;
-                  sc.isEliminated = false;
-                  sc.eliminatedInHand = null;
-                });
-                userRoom.players.forEach(pl => { pl.isEliminated = false; });
-                userRoom.handNumber = 0;
-                userRoom.starterIndex = -1;
-                userRoom.tournamentFinished = false;
-                userRoom.tournamentWinnerId = null;
-                userRoom.tournamentWinnerName = null;
-                dealNextHand(userRoom);
+                userRoom.tournamentPotActive = false;
+                userRoom.tournamentPotAwarded = false;
+                userRoom.tournamentPot = 0;
+                userRoom.tournamentPotContributors = [];
+                let potOk = true;
+                if (userRoom.rules?.isChipsTable && userRoom.rules?.eliminationEnabled) {
+                  const potInit = await collectRoomTournamentPot(userRoom, pool);
+                  if (!potInit.ok) {
+                    potOk = false;
+                    pool.forEach(pl => { pl.readyForNextHand = false; });
+                  }
+                }
+                if (potOk) {
+                  Object.values(userRoom.sessionScores || {}).forEach(sc => {
+                    if (!sc) return;
+                    sc.handsPlayed = 0;
+                    sc.handsWon = 0;
+                    sc.points = 0;
+                    sc.honors = 0;
+                    sc.maal = 0;
+                    sc.totalScore = 0;
+                    sc.isEliminated = false;
+                    sc.eliminatedInHand = null;
+                    if (userRoom.rules?.isChipsTable && userRoom.rules?.eliminationEnabled) {
+                      sc.chipsNet = sc.userId ? -Math.max(0, Number(userRoom.tournamentBuyIn) || 0) : 0;
+                    } else {
+                      sc.chipsNet = 0;
+                    }
+                  });
+                  userRoom.players.forEach(pl => { pl.isEliminated = false; });
+                  userRoom.handNumber = 0;
+                  userRoom.starterIndex = -1;
+                  userRoom.tournamentFinished = false;
+                  userRoom.tournamentWinnerId = null;
+                  userRoom.tournamentWinnerName = null;
+                  dealNextHand(userRoom);
+                }
               }
             } else {
               const survivingPool = userRoom.players.filter(x => !x.isEliminated && !x.hasLeft);
@@ -1952,7 +2967,7 @@ server.on('error', (err) => {
 function shutdownServer() {
   server.close(async () => {
     try {
-      await statsStore.close();
+      await Promise.allSettled([statsStore.close(), authStore.close()]);
     } catch (_) {}
     process.exit(0);
   });
@@ -1976,5 +2991,8 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  ➜  Stats:   ${statsStore.isPersisted() ? 'PostgreSQL persisted' : 'in-memory (DATABASE_URL not set)'}`);
   if (statsStore.isPersisted()) {
     void statsStore.warmup();
+  }
+  if (authStore.isPersisted()) {
+    void authStore.warmup();
   }
 });

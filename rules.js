@@ -36,7 +36,10 @@ export const DEFAULT_RULES = {
   blockDiscardedJokerPickup: true,
   groupingTimeSec: 300,
   eliminationEnabled: false,
-  scoreLimit: 500
+  scoreLimit: 500,
+  isChipsTable: false,
+  pointsPerChip: 10,
+  honorsPerChip: 10
 };
 
 export const RULE_PRESETS = {
@@ -156,7 +159,10 @@ export function sanitizeRules(raw) {
     blockDiscardedJokerPickup: src.blockDiscardedJokerPickup !== false,
     groupingTimeSec: clampInt(src.groupingTimeSec, 60, 600, DEFAULT_RULES.groupingTimeSec),
     eliminationEnabled: Boolean(src.eliminationEnabled),
-    scoreLimit: clampInt(src.scoreLimit, 100, 5000, DEFAULT_RULES.scoreLimit)
+    scoreLimit: clampInt(src.scoreLimit, 100, 5000, DEFAULT_RULES.scoreLimit),
+    isChipsTable: Boolean(src.isChipsTable),
+    pointsPerChip: clampInt(src.pointsPerChip, 1, 100, DEFAULT_RULES.pointsPerChip),
+    honorsPerChip: clampInt(src.honorsPerChip, 1, 100, DEFAULT_RULES.honorsPerChip)
   };
 }
 

@@ -1,4 +1,5 @@
 import pg from 'pg';
+import crypto from 'crypto';
 
 const { Pool, Client } = pg;
 
@@ -269,6 +270,925 @@ export function createStatsStore({
       }
     },
 
+    async close() {
+      if (pool && typeof pool.end === 'function') {
+        await pool.end();
+      }
+    }
+  };
+}
+
+export const STARTING_CHIPS = 5000;
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+function normalizeEmail(raw) {
+  return String(raw || '').trim().toLowerCase();
+}
+
+function isValidEmailFormat(email) {
+  return typeof email === 'string' && email.length >= 3 && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function sanitizeDisplayName(raw, fallbackEmail = '') {
+  const cleaned = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 32);
+  if (cleaned) return cleaned;
+  if (fallbackEmail && fallbackEmail.includes('@')) {
+    return fallbackEmail.split('@')[0].slice(0, 32) || 'Player';
+  }
+  return 'Player';
+}
+
+function hashTokenSha256(token) {
+  return crypto.createHash('sha256').update(String(token), 'utf8').digest('hex');
+}
+
+function hashPasswordScrypt(password, salt) {
+  return crypto.scryptSync(String(password), String(salt), 64).toString('hex');
+}
+
+function verifyPasswordScrypt(password, salt, expectedHashHex) {
+  if (!password || !salt || !expectedHashHex) return false;
+  try {
+    const derived = crypto.scryptSync(String(password), String(salt), 64);
+    const stored = Buffer.from(String(expectedHashHex), 'hex');
+    return derived.length === stored.length && crypto.timingSafeEqual(derived, stored);
+  } catch (_) {
+    return false;
+  }
+}
+
+function toPublicUser(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    email: row.email,
+    displayName: row.display_name ?? row.displayName,
+    authProvider: row.auth_provider ?? row.authProvider ?? 'email',
+    chips: Math.max(0, Number(row.chips ?? STARTING_CHIPS) || 0),
+    handsPlayed: Math.max(0, Number(row.hands_played ?? row.handsPlayed ?? 0) || 0),
+    handsWon: Math.max(0, Number(row.hands_won ?? row.handsWon ?? 0) || 0)
+  };
+}
+
+export function createAuthAndChipsStore({
+  databaseUrl = process.env.DATABASE_URL,
+  directDatabaseUrl = process.env.DATABASE_URL_UNPOOLED,
+  poolFactory = null
+} = {}) {
+  const poolConfig = poolFactory ? { custom: true } : buildPoolConfig(databaseUrl);
+  const directConfig = poolFactory || !directDatabaseUrl || directDatabaseUrl.trim() === (databaseUrl || '').trim()
+    ? null
+    : buildPoolConfig(directDatabaseUrl);
+
+  const pool = poolConfig
+    ? (poolFactory ? poolFactory() : new Pool(poolConfig))
+    : null;
+
+  if (pool && typeof pool.on === 'function') {
+    pool.on('error', (err) => {
+      console.error('[auth-db] Idle Postgres client error:', err?.message || 'Unknown error');
+    });
+  }
+
+  let schemaInitialized = false;
+  let schemaPromise = null;
+
+  // In-memory fallback when DATABASE_URL is not configured
+  const memUsers = new Map(); // id -> row
+  const memSessions = new Map(); // tokenHash -> { userId, expiresAt }
+  const memLedger = []; // { id, userId, roomId, handNumber, delta, balanceAfter, reason, createdAt }
+  let memLedgerSeq = 1;
+
+  async function runSchemaSql(executor) {
+    await executor.query(`
+      CREATE TABLE IF NOT EXISTS rummy_users (
+        id TEXT PRIMARY KEY,
+        email TEXT UNIQUE NOT NULL,
+        display_name TEXT NOT NULL,
+        auth_provider TEXT NOT NULL DEFAULT 'email',
+        google_sub TEXT UNIQUE,
+        password_salt TEXT,
+        password_hash TEXT,
+        chips INTEGER NOT NULL DEFAULT 5000,
+        hands_played INTEGER NOT NULL DEFAULT 0,
+        hands_won INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await executor.query(`
+      CREATE TABLE IF NOT EXISTS rummy_sessions (
+        token_hash TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES rummy_users(id) ON DELETE CASCADE,
+        expires_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await executor.query(`
+      CREATE INDEX IF NOT EXISTS idx_rummy_sessions_user ON rummy_sessions(user_id)
+    `);
+    await executor.query(`
+      CREATE TABLE IF NOT EXISTS rummy_chip_ledger (
+        id SERIAL PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES rummy_users(id) ON DELETE CASCADE,
+        room_id TEXT,
+        hand_number INTEGER,
+        delta INTEGER NOT NULL,
+        balance_after INTEGER NOT NULL,
+        reason TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await executor.query(`
+      CREATE INDEX IF NOT EXISTS idx_rummy_chip_ledger_user_created ON rummy_chip_ledger(user_id, id DESC)
+    `);
+  }
+
+  async function ensureSchema() {
+    if (!pool || schemaInitialized) return;
+    if (schemaPromise) return schemaPromise;
+    schemaPromise = (async () => {
+      if (directConfig) {
+        const directClient = new Client(directConfig);
+        try {
+          await directClient.connect();
+          await runSchemaSql(directClient);
+          schemaInitialized = true;
+          return;
+        } catch (err) {
+          console.warn('[auth-db] Direct schema init failed, retrying via pool:', err?.message || 'Unknown error');
+        } finally {
+          await directClient.end().catch(() => {});
+        }
+      }
+      await runSchemaSql(pool);
+      schemaInitialized = true;
+    })().finally(() => {
+      if (!schemaInitialized) schemaPromise = null;
+    });
+    return schemaPromise;
+  }
+
+  async function registerEmailUser({ email, password, displayName }) {
+    const cleanEmail = normalizeEmail(email);
+    if (!isValidEmailFormat(cleanEmail)) {
+      const err = new Error('Please enter a valid email address.');
+      err.code = 'INVALID_EMAIL';
+      throw err;
+    }
+    const rawPassword = typeof password === 'string' ? password : '';
+    if (rawPassword.length < 6 || rawPassword.length > 128) {
+      const err = new Error('Password must be between 6 and 128 characters.');
+      err.code = 'INVALID_PASSWORD';
+      throw err;
+    }
+    const cleanName = sanitizeDisplayName(displayName, cleanEmail);
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = hashPasswordScrypt(rawPassword, salt);
+    const userId = `usr_${crypto.randomUUID()}`;
+
+    if (!pool) {
+      for (const u of memUsers.values()) {
+        if (u.email === cleanEmail) {
+          const err = new Error('An account with this email already exists. Please sign in instead.');
+          err.code = 'EMAIL_EXISTS';
+          throw err;
+        }
+      }
+      const row = {
+        id: userId,
+        email: cleanEmail,
+        display_name: cleanName,
+        auth_provider: 'email',
+        google_sub: null,
+        password_salt: salt,
+        password_hash: hash,
+        chips: STARTING_CHIPS,
+        hands_played: 0,
+        hands_won: 0
+      };
+      memUsers.set(userId, row);
+      memLedger.push({
+        id: memLedgerSeq++,
+        userId,
+        roomId: null,
+        handNumber: null,
+        delta: STARTING_CHIPS,
+        balanceAfter: STARTING_CHIPS,
+        reason: 'Welcome bonus (5,000 starting Chips)',
+        createdAt: new Date().toISOString()
+      });
+      return toPublicUser(row);
+    }
+
+    await ensureSchema();
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const existing = await client.query('SELECT id FROM rummy_users WHERE email = $1', [cleanEmail]);
+      if (existing.rows.length > 0) {
+        const err = new Error('An account with this email already exists. Please sign in instead.');
+        err.code = 'EMAIL_EXISTS';
+        throw err;
+      }
+      const inserted = await client.query(
+        `INSERT INTO rummy_users (id, email, display_name, auth_provider, password_salt, password_hash, chips)
+         VALUES ($1, $2, $3, 'email', $4, $5, $6)
+         RETURNING id, email, display_name, auth_provider, chips, hands_played, hands_won`,
+        [userId, cleanEmail, cleanName, salt, hash, STARTING_CHIPS]
+      );
+      await client.query(
+        `INSERT INTO rummy_chip_ledger (user_id, room_id, hand_number, delta, balance_after, reason)
+         VALUES ($1, NULL, NULL, $2, $3, $4)`,
+        [userId, STARTING_CHIPS, STARTING_CHIPS, 'Welcome bonus (5,000 starting Chips)']
+      );
+      await client.query('COMMIT');
+      return toPublicUser(inserted.rows[0]);
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      if (err?.code === '23505') {
+        const dupErr = new Error('An account with this email already exists. Please sign in instead.');
+        dupErr.code = 'EMAIL_EXISTS';
+        throw dupErr;
+      }
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async function loginEmailUser({ email, password }) {
+    const cleanEmail = normalizeEmail(email);
+    if (!isValidEmailFormat(cleanEmail) || typeof password !== 'string' || password.length === 0 || password.length > 128) {
+      const err = new Error('Invalid email or password.');
+      err.code = 'INVALID_CREDENTIALS';
+      throw err;
+    }
+
+    let row = null;
+    if (!pool) {
+      for (const u of memUsers.values()) {
+        if (u.email === cleanEmail) {
+          row = u;
+          break;
+        }
+      }
+    } else {
+      await ensureSchema();
+      const res = await pool.query(
+        `SELECT id, email, display_name, auth_provider, password_salt, password_hash, chips, hands_played, hands_won
+         FROM rummy_users
+         WHERE email = $1`,
+        [cleanEmail]
+      );
+      row = res.rows[0] || null;
+    }
+
+    if (!row) {
+      const err = new Error('Invalid email or password.');
+      err.code = 'INVALID_CREDENTIALS';
+      throw err;
+    }
+    if (!row.password_hash || !row.password_salt) {
+      const err = new Error('This email uses Google Sign-In. Please click "Continue with Google".');
+      err.code = 'GOOGLE_ONLY_ACCOUNT';
+      throw err;
+    }
+    if (!verifyPasswordScrypt(password, row.password_salt, row.password_hash)) {
+      const err = new Error('Invalid email or password.');
+      err.code = 'INVALID_CREDENTIALS';
+      throw err;
+    }
+    return toPublicUser(row);
+  }
+
+  async function upsertGoogleUser({ googleSub, email, displayName }) {
+    const cleanSub = String(googleSub || '').trim();
+    const cleanEmail = normalizeEmail(email);
+    if (!cleanSub || !isValidEmailFormat(cleanEmail)) {
+      const err = new Error('Invalid Google account profile.');
+      err.code = 'INVALID_GOOGLE_PROFILE';
+      throw err;
+    }
+    const cleanName = sanitizeDisplayName(displayName, cleanEmail);
+
+    if (!pool) {
+      let existing = null;
+      for (const u of memUsers.values()) {
+        if (u.google_sub === cleanSub || u.email === cleanEmail) {
+          existing = u;
+          break;
+        }
+      }
+      if (existing) {
+        existing.google_sub = cleanSub;
+        existing.email = cleanEmail;
+        existing.auth_provider = existing.password_hash ? 'both' : 'google';
+        return toPublicUser(existing);
+      }
+      const userId = `usr_${crypto.randomUUID()}`;
+      const row = {
+        id: userId,
+        email: cleanEmail,
+        display_name: cleanName,
+        auth_provider: 'google',
+        google_sub: cleanSub,
+        password_salt: null,
+        password_hash: null,
+        chips: STARTING_CHIPS,
+        hands_played: 0,
+        hands_won: 0
+      };
+      memUsers.set(userId, row);
+      memLedger.push({
+        id: memLedgerSeq++,
+        userId,
+        roomId: null,
+        handNumber: null,
+        delta: STARTING_CHIPS,
+        balanceAfter: STARTING_CHIPS,
+        reason: 'Welcome bonus (5,000 starting Chips)',
+        createdAt: new Date().toISOString()
+      });
+      return toPublicUser(row);
+    }
+
+    await ensureSchema();
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const bySub = await client.query(
+        `SELECT id, email, display_name, auth_provider, password_hash, chips, hands_played, hands_won
+         FROM rummy_users WHERE google_sub = $1`,
+        [cleanSub]
+      );
+      let existing = bySub.rows[0] || null;
+      if (!existing) {
+        const byEmail = await client.query(
+          `SELECT id, email, display_name, auth_provider, password_hash, chips, hands_played, hands_won
+           FROM rummy_users WHERE email = $1`,
+          [cleanEmail]
+        );
+        existing = byEmail.rows[0] || null;
+      }
+
+      if (existing) {
+        const nextProvider = existing.password_hash ? 'both' : 'google';
+        const updated = await client.query(
+          `UPDATE rummy_users
+           SET google_sub = $1, email = $2, auth_provider = $3, updated_at = NOW()
+           WHERE id = $4
+           RETURNING id, email, display_name, auth_provider, chips, hands_played, hands_won`,
+          [cleanSub, cleanEmail, nextProvider, existing.id]
+        );
+        await client.query('COMMIT');
+        return toPublicUser(updated.rows[0]);
+      }
+
+      const userId = `usr_${crypto.randomUUID()}`;
+      const inserted = await client.query(
+        `INSERT INTO rummy_users (id, email, display_name, auth_provider, google_sub, chips)
+         VALUES ($1, $2, $3, 'google', $4, $5)
+         RETURNING id, email, display_name, auth_provider, chips, hands_played, hands_won`,
+        [userId, cleanEmail, cleanName, cleanSub, STARTING_CHIPS]
+      );
+      await client.query(
+        `INSERT INTO rummy_chip_ledger (user_id, room_id, hand_number, delta, balance_after, reason)
+         VALUES ($1, NULL, NULL, $2, $3, $4)`,
+        [userId, STARTING_CHIPS, STARTING_CHIPS, 'Welcome bonus (5,000 starting Chips)']
+      );
+      await client.query('COMMIT');
+      return toPublicUser(inserted.rows[0]);
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async function createSession(userId) {
+    const token = crypto.randomBytes(32).toString('hex');
+    const tokenHash = hashTokenSha256(token);
+    const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+
+    if (!pool) {
+      const now = Date.now();
+      for (const [k, v] of memSessions.entries()) {
+        if (!v || v.expiresAt <= now) memSessions.delete(k);
+      }
+      memSessions.set(tokenHash, { userId, expiresAt: expiresAt.getTime() });
+      return { token, expiresAt: expiresAt.toISOString() };
+    }
+
+    await ensureSchema();
+    await pool.query('DELETE FROM rummy_sessions WHERE expires_at <= NOW()');
+    await pool.query(
+      `INSERT INTO rummy_sessions (token_hash, user_id, expires_at)
+       VALUES ($1, $2, $3)`,
+      [tokenHash, userId, expiresAt]
+    );
+    return { token, expiresAt: expiresAt.toISOString() };
+  }
+
+  async function getUserBySessionToken(token) {
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) {
+      return null;
+    }
+    const tokenHash = hashTokenSha256(token);
+
+    if (!pool) {
+      const sess = memSessions.get(tokenHash);
+      if (!sess || sess.expiresAt <= Date.now()) {
+        if (sess) memSessions.delete(tokenHash);
+        return null;
+      }
+      return toPublicUser(memUsers.get(sess.userId));
+    }
+
+    await ensureSchema();
+    const res = await pool.query(
+      `SELECT u.id, u.email, u.display_name, u.auth_provider, u.chips, u.hands_played, u.hands_won
+       FROM rummy_sessions s
+       JOIN rummy_users u ON u.id = s.user_id
+       WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
+      [tokenHash]
+    );
+    return res.rows[0] ? toPublicUser(res.rows[0]) : null;
+  }
+
+  async function deleteSession(token) {
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) return;
+    const tokenHash = hashTokenSha256(token);
+    if (!pool) {
+      memSessions.delete(tokenHash);
+      return;
+    }
+    await ensureSchema();
+    await pool.query('DELETE FROM rummy_sessions WHERE token_hash = $1', [tokenHash]);
+  }
+
+  async function getUserById(userId) {
+    if (!userId) return null;
+    if (!pool) return toPublicUser(memUsers.get(userId));
+    await ensureSchema();
+    const res = await pool.query(
+      `SELECT id, email, display_name, auth_provider, chips, hands_played, hands_won
+       FROM rummy_users WHERE id = $1`,
+      [userId]
+    );
+    return res.rows[0] ? toPublicUser(res.rows[0]) : null;
+  }
+
+  async function updateDisplayName(userId, displayName) {
+    const cleanName = sanitizeDisplayName(displayName);
+    if (!userId) return null;
+    if (!pool) {
+      const row = memUsers.get(userId);
+      if (!row) return null;
+      row.display_name = cleanName;
+      return toPublicUser(row);
+    }
+    await ensureSchema();
+    const res = await pool.query(
+      `UPDATE rummy_users
+       SET display_name = $1, updated_at = NOW()
+       WHERE id = $2
+       RETURNING id, email, display_name, auth_provider, chips, hands_played, hands_won`,
+      [cleanName, userId]
+    );
+    return res.rows[0] ? toPublicUser(res.rows[0]) : null;
+  }
+
+  async function getChipHistory(userId, limit = 25) {
+    const clampedLimit = Math.max(1, Math.min(100, Math.round(Number(limit) || 25)));
+    if (!userId) return [];
+    if (!pool) {
+      return memLedger
+        .filter(e => e.userId === userId)
+        .slice(-clampedLimit)
+        .reverse();
+    }
+    await ensureSchema();
+    const res = await pool.query(
+      `SELECT id, room_id, hand_number, delta, balance_after, reason, created_at
+       FROM rummy_chip_ledger
+       WHERE user_id = $1
+       ORDER BY id DESC
+       LIMIT $2`,
+      [userId, clampedLimit]
+    );
+    return res.rows.map(r => ({
+      id: r.id,
+      roomId: r.room_id,
+      handNumber: r.hand_number,
+      delta: r.delta,
+      balanceAfter: r.balance_after,
+      reason: r.reason,
+      createdAt: r.created_at
+    }));
+  }
+
+  async function settleChipsHand({ roomId, handNumber, winnerUserId, deductions = [], participantUserIds = [] }) {
+    const balancesByUserId = {};
+    const deltasByUserId = {};
+    const actualPaidByUserId = {};
+    const allIds = Array.from(new Set([
+      ...(winnerUserId ? [winnerUserId] : []),
+      ...deductions.map(d => d.userId).filter(Boolean),
+      ...participantUserIds.filter(Boolean)
+    ]));
+    if (allIds.length === 0) {
+      return { balancesByUserId, deltasByUserId, actualPaidByUserId };
+    }
+
+    if (!pool) {
+      let totalCollected = 0;
+      for (const uid of allIds) {
+        const u = memUsers.get(uid);
+        if (u) {
+          u.hands_played = (u.hands_played || 0) + 1;
+          if (uid === winnerUserId) u.hands_won = (u.hands_won || 0) + 1;
+          deltasByUserId[uid] = 0;
+          balancesByUserId[uid] = u.chips;
+        }
+      }
+      for (const d of deductions) {
+        const u = memUsers.get(d.userId);
+        if (!u || d.userId === winnerUserId) continue;
+        const owed = Math.max(0, Math.round(Number(d.owedChips) || 0));
+        const paid = Math.min(u.chips, owed);
+        u.chips -= paid;
+        totalCollected += paid;
+        actualPaidByUserId[d.userId] = paid;
+        deltasByUserId[d.userId] = (deltasByUserId[d.userId] || 0) - paid;
+        balancesByUserId[d.userId] = u.chips;
+        if (paid > 0) {
+          memLedger.push({
+            id: memLedgerSeq++,
+            userId: d.userId,
+            roomId,
+            handNumber,
+            delta: -paid,
+            balanceAfter: u.chips,
+            reason: d.reason || `Table ${roomId} Hand #${handNumber}`,
+            createdAt: new Date().toISOString()
+          });
+        }
+      }
+      if (winnerUserId && memUsers.has(winnerUserId)) {
+        const w = memUsers.get(winnerUserId);
+        w.chips += totalCollected;
+        deltasByUserId[winnerUserId] = totalCollected;
+        balancesByUserId[winnerUserId] = w.chips;
+        if (totalCollected > 0) {
+          memLedger.push({
+            id: memLedgerSeq++,
+            userId: winnerUserId,
+            roomId,
+            handNumber,
+            delta: totalCollected,
+            balanceAfter: w.chips,
+            reason: `Won Table ${roomId} Hand #${handNumber}`,
+            createdAt: new Date().toISOString()
+          });
+        }
+      }
+      return { balancesByUserId, deltasByUserId, actualPaidByUserId };
+    }
+
+    await ensureSchema();
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const locked = await client.query(
+        `SELECT id, chips, hands_played, hands_won
+         FROM rummy_users
+         WHERE id = ANY($1::text[])
+         ORDER BY id
+         FOR UPDATE`,
+        [allIds]
+      );
+      const userMap = new Map(locked.rows.map(r => [r.id, { ...r }]));
+      for (const uid of allIds) {
+        if (userMap.has(uid)) {
+          deltasByUserId[uid] = 0;
+          balancesByUserId[uid] = Math.max(0, Number(userMap.get(uid).chips) || 0);
+        }
+      }
+
+      let totalCollected = 0;
+      for (const d of deductions) {
+        const u = userMap.get(d.userId);
+        if (!u || d.userId === winnerUserId) continue;
+        const owed = Math.max(0, Math.round(Number(d.owedChips) || 0));
+        const curChips = Math.max(0, Number(u.chips) || 0);
+        const paid = Math.min(curChips, owed);
+        u.chips = curChips - paid;
+        totalCollected += paid;
+        actualPaidByUserId[d.userId] = paid;
+        deltasByUserId[d.userId] = (deltasByUserId[d.userId] || 0) - paid;
+        balancesByUserId[d.userId] = u.chips;
+        if (paid > 0) {
+          await client.query(
+            `INSERT INTO rummy_chip_ledger (user_id, room_id, hand_number, delta, balance_after, reason)
+             VALUES ($1, $2, $3, $4, $5, $6)`,
+            [d.userId, roomId, handNumber, -paid, u.chips, d.reason || `Table ${roomId} Hand #${handNumber}`]
+          );
+        }
+      }
+
+      if (winnerUserId && userMap.has(winnerUserId)) {
+        const w = userMap.get(winnerUserId);
+        w.chips = Math.max(0, Number(w.chips) || 0) + totalCollected;
+        deltasByUserId[winnerUserId] = totalCollected;
+        balancesByUserId[winnerUserId] = w.chips;
+        if (totalCollected > 0) {
+          await client.query(
+            `INSERT INTO rummy_chip_ledger (user_id, room_id, hand_number, delta, balance_after, reason)
+             VALUES ($1, $2, $3, $4, $5, $6)`,
+            [winnerUserId, roomId, handNumber, totalCollected, w.chips, `Won Table ${roomId} Hand #${handNumber}`]
+          );
+        }
+      }
+
+      for (const [uid, u] of userMap.entries()) {
+        const playedInc = participantUserIds.includes(uid) ? 1 : 0;
+        const wonInc = uid === winnerUserId ? 1 : 0;
+        await client.query(
+          `UPDATE rummy_users
+           SET chips = $1,
+               hands_played = hands_played + $2,
+               hands_won = hands_won + $3,
+               updated_at = NOW()
+           WHERE id = $4`,
+          [u.chips, playedInc, wonInc, uid]
+        );
+      }
+
+      await client.query('COMMIT');
+      return { balancesByUserId, deltasByUserId, actualPaidByUserId };
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async function collectTournamentPot({ roomId, buyInChips, userIds = [] }) {
+    const buyIn = Math.max(1, Math.floor(Number(buyInChips) || 0));
+    const uniqueIds = Array.from(new Set((userIds || []).filter(Boolean)));
+    const balancesByUserId = {};
+    const deltasByUserId = {};
+    if (uniqueIds.length === 0) {
+      return { potAmount: 0, buyInChips: buyIn, balancesByUserId, deltasByUserId };
+    }
+
+    if (!pool) {
+      const shortIds = [];
+      for (const uid of uniqueIds) {
+        const u = memUsers.get(uid);
+        if (!u || (Number(u.chips) || 0) < buyIn) {
+          shortIds.push(u ? u.display_name : uid);
+        }
+      }
+      if (shortIds.length > 0) {
+        const err = new Error(`Insufficient Chips for ${buyIn}-Chip tournament buy-in: ${shortIds.join(', ')}`);
+        err.code = 'INSUFFICIENT_POT_BUYIN';
+        err.shortNames = shortIds;
+        throw err;
+      }
+      let potAmount = 0;
+      for (const uid of uniqueIds) {
+        const u = memUsers.get(uid);
+        u.chips = Math.max(0, (Number(u.chips) || 0) - buyIn);
+        potAmount += buyIn;
+        balancesByUserId[uid] = u.chips;
+        deltasByUserId[uid] = -buyIn;
+        memLedger.push({
+          id: memLedgerSeq++,
+          userId: uid,
+          roomId,
+          handNumber: null,
+          delta: -buyIn,
+          balanceAfter: u.chips,
+          reason: `Tournament Pot buy-in (Table ${roomId})`,
+          createdAt: new Date().toISOString()
+        });
+      }
+      return { potAmount, buyInChips: buyIn, balancesByUserId, deltasByUserId };
+    }
+
+    await ensureSchema();
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const locked = await client.query(
+        `SELECT id, display_name, chips
+         FROM rummy_users
+         WHERE id = ANY($1::text[])
+         ORDER BY id
+         FOR UPDATE`,
+        [uniqueIds]
+      );
+      const userMap = new Map(locked.rows.map(r => [r.id, { ...r }]));
+      const shortNames = [];
+      for (const uid of uniqueIds) {
+        const u = userMap.get(uid);
+        if (!u || Math.max(0, Number(u.chips) || 0) < buyIn) {
+          shortNames.push(u ? u.display_name : uid);
+        }
+      }
+      if (shortNames.length > 0) {
+        const err = new Error(`Insufficient Chips for ${buyIn}-Chip tournament buy-in: ${shortNames.join(', ')}`);
+        err.code = 'INSUFFICIENT_POT_BUYIN';
+        err.shortNames = shortNames;
+        throw err;
+      }
+
+      let potAmount = 0;
+      for (const uid of uniqueIds) {
+        const u = userMap.get(uid);
+        const curChips = Math.max(0, Number(u.chips) || 0);
+        const nextChips = curChips - buyIn;
+        u.chips = nextChips;
+        potAmount += buyIn;
+        balancesByUserId[uid] = nextChips;
+        deltasByUserId[uid] = -buyIn;
+        await client.query(
+          `UPDATE rummy_users SET chips = $1, updated_at = NOW() WHERE id = $2`,
+          [nextChips, uid]
+        );
+        await client.query(
+          `INSERT INTO rummy_chip_ledger (user_id, room_id, hand_number, delta, balance_after, reason)
+           VALUES ($1, $2, NULL, $3, $4, $5)`,
+          [uid, roomId, -buyIn, nextChips, `Tournament Pot buy-in (Table ${roomId})`]
+        );
+      }
+
+      await client.query('COMMIT');
+      return { potAmount, buyInChips: buyIn, balancesByUserId, deltasByUserId };
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async function awardTournamentPot({ roomId, winnerUserId, potAmount, handNumber = null }) {
+    const amt = Math.max(0, Math.floor(Number(potAmount) || 0));
+    const balancesByUserId = {};
+    if (!winnerUserId || amt <= 0) {
+      return { awardedAmount: 0, balancesByUserId };
+    }
+
+    if (!pool) {
+      const w = memUsers.get(winnerUserId);
+      if (!w) return { awardedAmount: 0, balancesByUserId };
+      w.chips = Math.max(0, (Number(w.chips) || 0) + amt);
+      balancesByUserId[winnerUserId] = w.chips;
+      memLedger.push({
+        id: memLedgerSeq++,
+        userId: winnerUserId,
+        roomId,
+        handNumber,
+        delta: amt,
+        balanceAfter: w.chips,
+        reason: `Won Tournament Pot (Table ${roomId})`,
+        createdAt: new Date().toISOString()
+      });
+      return { awardedAmount: amt, balancesByUserId };
+    }
+
+    await ensureSchema();
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const locked = await client.query(
+        `SELECT id, chips FROM rummy_users WHERE id = $1 FOR UPDATE`,
+        [winnerUserId]
+      );
+      if (locked.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return { awardedAmount: 0, balancesByUserId };
+      }
+      const nextChips = Math.max(0, Number(locked.rows[0].chips) || 0) + amt;
+      await client.query(
+        `UPDATE rummy_users SET chips = $1, updated_at = NOW() WHERE id = $2`,
+        [nextChips, winnerUserId]
+      );
+      await client.query(
+        `INSERT INTO rummy_chip_ledger (user_id, room_id, hand_number, delta, balance_after, reason)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [winnerUserId, roomId, handNumber, amt, nextChips, `Won Tournament Pot (Table ${roomId})`]
+      );
+      balancesByUserId[winnerUserId] = nextChips;
+      await client.query('COMMIT');
+      return { awardedAmount: amt, balancesByUserId };
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async function refundTournamentPot({ roomId, contributions = [], reason = null }) {
+    const valid = (contributions || [])
+      .map(c => ({ userId: c?.userId, amount: Math.max(0, Math.floor(Number(c?.amount) || 0)) }))
+      .filter(c => c.userId && c.amount > 0);
+    const balancesByUserId = {};
+    if (valid.length === 0) {
+      return { refundedTotal: 0, balancesByUserId };
+    }
+
+    if (!pool) {
+      let refundedTotal = 0;
+      for (const c of valid) {
+        const u = memUsers.get(c.userId);
+        if (!u) continue;
+        u.chips = Math.max(0, (Number(u.chips) || 0) + c.amount);
+        refundedTotal += c.amount;
+        balancesByUserId[c.userId] = u.chips;
+        memLedger.push({
+          id: memLedgerSeq++,
+          userId: c.userId,
+          roomId,
+          handNumber: null,
+          delta: c.amount,
+          balanceAfter: u.chips,
+          reason: reason || `Tournament Pot refund (Table ${roomId})`,
+          createdAt: new Date().toISOString()
+        });
+      }
+      return { refundedTotal, balancesByUserId };
+    }
+
+    await ensureSchema();
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const ids = Array.from(new Set(valid.map(c => c.userId)));
+      const locked = await client.query(
+        `SELECT id, chips FROM rummy_users WHERE id = ANY($1::text[]) ORDER BY id FOR UPDATE`,
+        [ids]
+      );
+      const userMap = new Map(locked.rows.map(r => [r.id, { ...r }]));
+      let refundedTotal = 0;
+      for (const c of valid) {
+        const u = userMap.get(c.userId);
+        if (!u) continue;
+        const nextChips = Math.max(0, Number(u.chips) || 0) + c.amount;
+        u.chips = nextChips;
+        refundedTotal += c.amount;
+        balancesByUserId[c.userId] = nextChips;
+        await client.query(
+          `UPDATE rummy_users SET chips = $1, updated_at = NOW() WHERE id = $2`,
+          [nextChips, c.userId]
+        );
+        await client.query(
+          `INSERT INTO rummy_chip_ledger (user_id, room_id, hand_number, delta, balance_after, reason)
+           VALUES ($1, $2, NULL, $3, $4, $5)`,
+          [c.userId, roomId, c.amount, nextChips, reason || `Tournament Pot refund (Table ${roomId})`]
+        );
+      }
+      await client.query('COMMIT');
+      return { refundedTotal, balancesByUserId };
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  return {
+    isPersisted() {
+      return Boolean(pool);
+    },
+    async warmup() {
+      if (!pool) return;
+      try {
+        await ensureSchema();
+      } catch (err) {
+        console.error('[auth-db] Schema warmup failed:', err?.message || 'Unknown error');
+      }
+    },
+    registerEmailUser,
+    loginEmailUser,
+    upsertGoogleUser,
+    createSession,
+    getUserBySessionToken,
+    deleteSession,
+    getUserById,
+    updateDisplayName,
+    getChipHistory,
+    settleChipsHand,
+    collectTournamentPot,
+    awardTournamentPot,
+    refundTournamentPot,
     async close() {
       if (pool && typeof pool.end === 'function') {
         await pool.end();
