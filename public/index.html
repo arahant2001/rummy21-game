@@ -3697,6 +3697,45 @@ input.input-highlight-warning {
   cursor: pointer;
 }
 .rules-check-item input { accent-color: #d9b65c; width: 15px; height: 15px; }
+.rules-section {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 10px;
+  margin-top: 12px;
+}
+.rules-section--first {
+  border-top: none;
+  padding-top: 2px;
+  margin-top: 0;
+}
+.rules-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.75px;
+  color: #f1d27a;
+  margin-bottom: 7px;
+}
+.rules-section-sub {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #94a3b8;
+}
+.rules-field.is-dimmed {
+  opacity: 0.55;
+}
+.rules-section .rules-check-row {
+  margin-top: 0;
+}
+.rules-section .rules-check-row + .rules-custom-grid,
+.rules-section .rules-custom-grid + .rules-check-row {
+  margin-top: 8px;
+}
 .custom-rules-badge {
   display: inline-block;
   padding: 1px 6px;
@@ -6985,6 +7024,8 @@ input.input-highlight-warning {
       Object.keys(DEFAULT_RULES).every(f => f === 'presetName' || CHIPS_RULE_KEYS.has(f) || RULE_PRESETS[k][f] === r[f])
     ) || 'custom';
     const doublesLocked = r.cardsPerPlayer < 21;
+    const chipsDimClass = r.isChipsTable ? '' : 'is-dimmed';
+    const elimDimClass = r.eliminationEnabled ? '' : 'is-dimmed';
     panel.innerHTML = `
       <button type="button" class="lobby-rules-toggle" onclick="toggleLobbyRulesEditor()">
         <span>⚙️ House Rules &amp; Scoring: <strong>${escapeHtml(r.presetName)}</strong>${r.isChipsTable ? `<span class="custom-rules-badge">🪙 ${r.pointsPerChip}P / ${r.honorsPerChip}H</span>` : ''}${r.eliminationEnabled ? `<span class="custom-rules-badge">TOURNAMENT ≤${r.scoreLimit}</span>` : (isCust ? '<span class="custom-rules-badge">CUSTOM</span>' : '')}</span>
@@ -6998,29 +7039,78 @@ input.input-highlight-warning {
           <button type="button" class="rules-preset-chip ${activeKey === 'tournament' || r.eliminationEnabled ? 'active' : ''}" onclick="applyPresetToLobby('tournament')">🏆 Tournament</button>
           <button type="button" class="rules-preset-chip" onclick="resetLobbyRulesToDefault()">Reset Default</button>
         </div>
-        <div class="rules-custom-grid">
-          <label class="rules-field">Table Type<select onchange="updateLobbyRuleField('isChipsTable', this.value === 'true')"><option value="false" ${!r.isChipsTable ? 'selected' : ''}>Friendly (No Chips)</option><option value="true" ${r.isChipsTable ? 'selected' : ''}>🪙 Chips Table</option></select></label>
-          <label class="rules-field" title="How many penalty points equal 1 Chip on a Chips Table">Points per 1 Chip<input type="number" min="1" max="100" value="${r.pointsPerChip}" onchange="updateLobbyRuleField('pointsPerChip', this.value)"></label>
-          <label class="rules-field" title="How many Honors points equal 1 Chip on a Chips Table">Honors per 1 Chip<input type="number" min="1" max="100" value="${r.honorsPerChip}" onchange="updateLobbyRuleField('honorsPerChip', this.value)"></label>
-          <label class="rules-field" title="Number of cards dealt to each player (13 to 28, default 21)">Cards Dealt (13–28)<input type="number" min="13" max="28" value="${r.cardsPerPlayer}" onchange="updateLobbyRuleField('cardsPerPlayer', this.value)"></label>
-          <label class="rules-field">Packs (52-Card Decks)<select onchange="updateLobbyRuleField('decks', this.value)">${[3, 4, 5, 6].map(n => `<option value="${n}" ${r.decks === n ? 'selected' : ''}>${n} Packs (${n * (52 + r.poochiesPerDeck)} cards • max ${getPackMaxPlayers(n, r.poochiesPerDeck, r.cardsPerPlayer)}p)</option>`).join('')}</select></label>
-          <label class="rules-field">Poochies Per Deck<select onchange="updateLobbyRuleField('poochiesPerDeck', this.value)"><option value="0" ${r.poochiesPerDeck === 0 ? 'selected' : ''}>0 per deck (0 total)</option><option value="1" ${r.poochiesPerDeck === 1 ? 'selected' : ''}>1 per deck (${r.decks} total)</option><option value="2" ${r.poochiesPerDeck === 2 ? 'selected' : ''}>2 per deck (${r.decks * 2} total)</option></select></label>
-          <label class="rules-field">Min Pure Groups${r.cardsPerPlayer < 18 ? ' (2 rec.)' : ''}<input type="number" min="1" max="4" value="${r.minPureSequences}" onchange="updateLobbyRuleField('minPureSequences', this.value)"></label>
-          <label class="rules-field">First / Middle Drop<div style="display:flex;gap:4px;"><input type="number" min="0" max="120" value="${r.firstDrop}" style="width:50%;" onchange="updateLobbyRuleField('firstDrop', this.value)"><input type="number" min="0" max="200" value="${r.middleDrop}" style="width:50%;" onchange="updateLobbyRuleField('middleDrop', this.value)"></div></label>
-          <label class="rules-field" title="${noCapDeadwood} = No Deadwood Cap">Max Deadwood (${noCapDeadwood} = No Cap)<input type="number" min="40" max="300" value="${r.maxDeadwood}" onchange="updateLobbyRuleField('maxDeadwood', this.value)"></label>
-          <label class="rules-field">Marriage Honors<input type="number" min="0" max="250" value="${r.marriagePts}" onchange="updateLobbyRuleField('marriagePts', this.value)"></label>
-          <label class="rules-field">Pukka Joker (1 / 2)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.tiplu1}" style="width:50%;" onchange="updateLobbyRuleField('tiplu1', this.value)"><input type="number" min="0" max="300" value="${r.tiplu2}" style="width:50%;" onchange="updateLobbyRuleField('tiplu2', this.value)"></div></label>
-          <label class="rules-field">Poochie (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.poochie1}" style="width:33%;" onchange="updateLobbyRuleField('poochie1', this.value)"><input type="number" min="0" max="250" value="${r.poochie2}" style="width:33%;" onchange="updateLobbyRuleField('poochie2', this.value)"><input type="number" min="0" max="350" value="${r.poochie3}" style="width:34%;" onchange="updateLobbyRuleField('poochie3', this.value)"></div></label>
-          <label class="rules-field">Paplu/Taplu (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="100" value="${r.papluTaplu1}" style="width:33%;" onchange="updateLobbyRuleField('papluTaplu1', this.value)"><input type="number" min="0" max="200" value="${r.papluTaplu2}" style="width:33%;" onchange="updateLobbyRuleField('papluTaplu2', this.value)"><input type="number" min="0" max="300" value="${r.papluTaplu3}" style="width:34%;" onchange="updateLobbyRuleField('papluTaplu3', this.value)"></div></label>
-          <label class="rules-field">Grouping Timer (sec)<input type="number" min="60" max="600" step="30" value="${r.groupingTimeSec}" onchange="updateLobbyRuleField('groupingTimeSec', this.value)"></label>
-          <label class="rules-field" title="Exceeding this points total (excluding Honors) eliminates the player in Tournament mode">Tournament Score Limit<input type="number" min="100" max="5000" step="50" value="${r.scoreLimit}" onchange="updateLobbyRuleField('scoreLimit', this.value)"></label>
+
+        <div class="rules-section rules-section--first">
+          <div class="rules-section-header">
+            <span>Table Mode &amp; Chips Economy</span>
+            <span class="rules-section-sub">${r.isChipsTable ? 'Chips settlement active' : 'Friendly mode (no chip deductions)'}</span>
+          </div>
+          <div class="rules-custom-grid">
+            <label class="rules-field">Table Type<select onchange="updateLobbyRuleField('isChipsTable', this.value === 'true')"><option value="false" ${!r.isChipsTable ? 'selected' : ''}>Friendly (No Chips)</option><option value="true" ${r.isChipsTable ? 'selected' : ''}>🪙 Chips Table</option></select></label>
+            <label class="rules-field ${chipsDimClass}" title="How many penalty points equal 1 Chip on a Chips Table">Points per 1 Chip<input type="number" min="1" max="100" value="${r.pointsPerChip}" onchange="updateLobbyRuleField('pointsPerChip', this.value)"></label>
+            <label class="rules-field ${chipsDimClass}" title="How many Honors points equal 1 Chip on a Chips Table">Honors per 1 Chip<input type="number" min="1" max="100" value="${r.honorsPerChip}" onchange="updateLobbyRuleField('honorsPerChip', this.value)"></label>
+          </div>
         </div>
-        <div class="rules-check-row">
-          <label class="rules-check-item"><input type="checkbox" ${r.eliminationEnabled ? 'checked' : ''} onchange="updateLobbyRuleField('eliminationEnabled', this.checked)"> Tournament Elimination (exceeding <strong>${r.scoreLimit}</strong> pts excl. Honors eliminates player)</label>
-          <label class="rules-check-item"><input type="checkbox" ${r.count3CardPureAsDeadwood ? 'checked' : ''} onchange="updateLobbyRuleField('count3CardPureAsDeadwood', this.checked)"> Count 3-card Pure Sequences as deadwood unless ${r.minPureSequences}+ Pure Groups are formed</label>
-          <label class="rules-check-item"><input type="checkbox" ${r.blockDiscardedJokerPickup ? 'checked' : ''} onchange="updateLobbyRuleField('blockDiscardedJokerPickup', this.checked)"> Block picking up discarded Jokers from open pile</label>
-          <label class="rules-check-item" style="${doublesLocked ? 'opacity:0.55;' : ''}"><input type="checkbox" ${r.allowDoublesShow ? 'checked' : ''} ${doublesLocked ? 'disabled' : ''} onchange="updateLobbyRuleField('allowDoublesShow', this.checked)"> ${doublesLocked ? 'Allow Doubles Show &amp; Free Scoot (Disabled below 21 cards)' : `Allow Doubles Show (${r.dealtDoublesForShow} dealt / ${r.drawnDoublesForShow} drawn) &amp; Free Scoot (${r.freeScootDealtDoubles}/${r.freeGameDrawnDoubles})`}</label>
-          <label class="rules-check-item"><input type="checkbox" ${r.allow3TunellasShow ? 'checked' : ''} onchange="updateLobbyRuleField('allow3TunellasShow', this.checked)"> Allow 3 Tunellas Instant Show</label>
+
+        <div class="rules-section">
+          <div class="rules-section-header">
+            <span>Deck, Deal &amp; Pace</span>
+            <span class="rules-section-sub">${totalCards} cards • max ${maxAtTable} players</span>
+          </div>
+          <div class="rules-custom-grid">
+            <label class="rules-field" title="Number of cards dealt to each player (13 to 28, default 21)">Cards Dealt (13–28)<input type="number" min="13" max="28" value="${r.cardsPerPlayer}" onchange="updateLobbyRuleField('cardsPerPlayer', this.value)"></label>
+            <label class="rules-field">Packs (52-Card Decks)<select onchange="updateLobbyRuleField('decks', this.value)">${[3, 4, 5, 6].map(n => `<option value="${n}" ${r.decks === n ? 'selected' : ''}>${n} Packs (${n * (52 + r.poochiesPerDeck)} cards • max ${getPackMaxPlayers(n, r.poochiesPerDeck, r.cardsPerPlayer)}p)</option>`).join('')}</select></label>
+            <label class="rules-field">Poochies Per Deck<select onchange="updateLobbyRuleField('poochiesPerDeck', this.value)"><option value="0" ${r.poochiesPerDeck === 0 ? 'selected' : ''}>0 per deck (0 total)</option><option value="1" ${r.poochiesPerDeck === 1 ? 'selected' : ''}>1 per deck (${r.decks} total)</option><option value="2" ${r.poochiesPerDeck === 2 ? 'selected' : ''}>2 per deck (${r.decks * 2} total)</option></select></label>
+            <label class="rules-field">Min Pure Groups${r.cardsPerPlayer < 18 ? ' (2 rec.)' : ''}<input type="number" min="1" max="4" value="${r.minPureSequences}" onchange="updateLobbyRuleField('minPureSequences', this.value)"></label>
+            <label class="rules-field">Grouping Timer (sec)<input type="number" min="60" max="600" step="30" value="${r.groupingTimeSec}" onchange="updateLobbyRuleField('groupingTimeSec', this.value)"></label>
+          </div>
+        </div>
+
+        <div class="rules-section">
+          <div class="rules-section-header">
+            <span>Drop Penalties &amp; Deadwood Cap</span>
+          </div>
+          <div class="rules-custom-grid">
+            <label class="rules-field">First / Middle Drop<div style="display:flex;gap:4px;"><input type="number" min="0" max="120" value="${r.firstDrop}" style="width:50%;" onchange="updateLobbyRuleField('firstDrop', this.value)"><input type="number" min="0" max="200" value="${r.middleDrop}" style="width:50%;" onchange="updateLobbyRuleField('middleDrop', this.value)"></div></label>
+            <label class="rules-field" title="${noCapDeadwood} = No Deadwood Cap">Max Deadwood (${noCapDeadwood} = No Cap)<input type="number" min="40" max="300" value="${r.maxDeadwood}" onchange="updateLobbyRuleField('maxDeadwood', this.value)"></label>
+          </div>
+        </div>
+
+        <div class="rules-section">
+          <div class="rules-section-header">
+            <span>Honors (Maal) Scoring</span>
+          </div>
+          <div class="rules-custom-grid">
+            <label class="rules-field">Marriage Honors<input type="number" min="0" max="250" value="${r.marriagePts}" onchange="updateLobbyRuleField('marriagePts', this.value)"></label>
+            <label class="rules-field">Pukka Joker (1 / 2)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.tiplu1}" style="width:50%;" onchange="updateLobbyRuleField('tiplu1', this.value)"><input type="number" min="0" max="300" value="${r.tiplu2}" style="width:50%;" onchange="updateLobbyRuleField('tiplu2', this.value)"></div></label>
+            <label class="rules-field">Poochie (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.poochie1}" style="width:33%;" onchange="updateLobbyRuleField('poochie1', this.value)"><input type="number" min="0" max="250" value="${r.poochie2}" style="width:33%;" onchange="updateLobbyRuleField('poochie2', this.value)"><input type="number" min="0" max="350" value="${r.poochie3}" style="width:34%;" onchange="updateLobbyRuleField('poochie3', this.value)"></div></label>
+            <label class="rules-field">Paplu/Taplu (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="100" value="${r.papluTaplu1}" style="width:33%;" onchange="updateLobbyRuleField('papluTaplu1', this.value)"><input type="number" min="0" max="200" value="${r.papluTaplu2}" style="width:33%;" onchange="updateLobbyRuleField('papluTaplu2', this.value)"><input type="number" min="0" max="300" value="${r.papluTaplu3}" style="width:34%;" onchange="updateLobbyRuleField('papluTaplu3', this.value)"></div></label>
+          </div>
+        </div>
+
+        <div class="rules-section">
+          <div class="rules-section-header">
+            <span>Tournament Mode</span>
+            <span class="rules-section-sub">${r.eliminationEnabled ? `Active (cutoff ${r.scoreLimit} pts)` : 'Off (continuous table)'}</span>
+          </div>
+          <div class="rules-check-row">
+            <label class="rules-check-item"><input type="checkbox" ${r.eliminationEnabled ? 'checked' : ''} onchange="updateLobbyRuleField('eliminationEnabled', this.checked)"> Tournament Elimination (exceeding <strong>${r.scoreLimit}</strong> pts excl. Honors eliminates player)</label>
+          </div>
+          <div class="rules-custom-grid" style="margin-top:8px;">
+            <label class="rules-field ${elimDimClass}" title="Exceeding this points total (excluding Honors) eliminates the player in Tournament mode">Tournament Score Limit<input type="number" min="100" max="5000" step="50" value="${r.scoreLimit}" onchange="updateLobbyRuleField('scoreLimit', this.value)"></label>
+          </div>
+        </div>
+
+        <div class="rules-section">
+          <div class="rules-section-header">
+            <span>Show &amp; Special House Rules</span>
+          </div>
+          <div class="rules-check-row">
+            <label class="rules-check-item"><input type="checkbox" ${r.count3CardPureAsDeadwood ? 'checked' : ''} onchange="updateLobbyRuleField('count3CardPureAsDeadwood', this.checked)"> Count 3-card Pure Sequences as deadwood unless ${r.minPureSequences}+ Pure Groups are formed</label>
+            <label class="rules-check-item"><input type="checkbox" ${r.blockDiscardedJokerPickup ? 'checked' : ''} onchange="updateLobbyRuleField('blockDiscardedJokerPickup', this.checked)"> Block picking up discarded Jokers from open pile</label>
+            <label class="rules-check-item" style="${doublesLocked ? 'opacity:0.55;' : ''}"><input type="checkbox" ${r.allowDoublesShow ? 'checked' : ''} ${doublesLocked ? 'disabled' : ''} onchange="updateLobbyRuleField('allowDoublesShow', this.checked)"> ${doublesLocked ? 'Allow Doubles Show &amp; Free Scoot (Disabled below 21 cards)' : `Allow Doubles Show (${r.dealtDoublesForShow} dealt / ${r.drawnDoublesForShow} drawn) &amp; Free Scoot (${r.freeScootDealtDoubles}/${r.freeGameDrawnDoubles})`}</label>
+            <label class="rules-check-item"><input type="checkbox" ${r.allow3TunellasShow ? 'checked' : ''} onchange="updateLobbyRuleField('allow3TunellasShow', this.checked)"> Allow 3 Tunellas Instant Show</label>
+          </div>
         </div>
       </div>`;
   }
@@ -17505,6 +17595,11 @@ input.input-highlight-warning {
       Object.keys(DEFAULT_RULES).every(f => f === 'presetName' || CHIPS_RULE_KEYS.has(f) || RULE_PRESETS[k][f] === r[f])
     ) || 'custom';
 
+    const chipsDimClass = r.isChipsTable ? '' : 'is-dimmed';
+    const elimDimClass = r.eliminationEnabled ? '' : 'is-dimmed';
+    const totalCardsModal = (r.decks * 52) + (r.decks * r.poochiesPerDeck);
+    const maxAtTableModal = getPackMaxPlayers(r.decks, r.poochiesPerDeck, r.cardsPerPlayer);
+
     container.innerHTML = `
       <div class="rules-card-box">
         <h4><span>⚙️</span> Table Rules &amp; Scoring Customizer</h4>
@@ -17516,34 +17611,87 @@ input.input-highlight-warning {
           <button type="button" class="rules-preset-chip ${activeKey === 'highStakes' ? 'active' : ''}" ${disAttr} onclick="applyModalPreset('highStakes')">High Stakes</button>
           <button type="button" class="rules-preset-chip ${activeKey === 'tournament' || r.eliminationEnabled ? 'active' : ''}" ${disAttr} onclick="applyModalPreset('tournament')">🏆 Tournament</button>
         </div>
-        <div class="rules-custom-grid" style="${canEdit ? '' : 'opacity:0.65;'}">
-          <label class="rules-field">Table Type<select ${disAttr} onchange="updateModalRuleField('isChipsTable', this.value === 'true')"><option value="false" ${!r.isChipsTable ? 'selected' : ''}>Friendly (No Chips)</option><option value="true" ${r.isChipsTable ? 'selected' : ''}>🪙 Chips Table (Sign-In)</option></select></label>
-          <label class="rules-field" title="How many penalty points equal 1 Chip">Points per 1 Chip<input type="number" min="1" max="100" value="${r.pointsPerChip}" ${disAttr} onchange="updateModalRuleField('pointsPerChip', this.value)"></label>
-          <label class="rules-field" title="How many Honors points equal 1 Chip">Honors per 1 Chip<input type="number" min="1" max="100" value="${r.honorsPerChip}" ${disAttr} onchange="updateModalRuleField('honorsPerChip', this.value)"></label>
-          <label class="rules-field" title="${canEdit ? 'Number of cards dealt to each player (13 to 28, default 21)' : escapeHtml(access.detail)}">Cards Dealt (13–28)<input type="number" min="13" max="28" value="${r.cardsPerPlayer}" ${disAttr} onchange="updateModalRuleField('cardsPerPlayer', this.value)"></label>
-          <label class="rules-field" title="${canEdit ? 'Number of 52-card decks' : escapeHtml(access.detail)}">Packs (52-Card Decks)<select ${disAttr} onchange="updateModalRuleField('decks', this.value)">${[3, 4, 5, 6].map(n => `<option value="${n}" ${r.decks === n ? 'selected' : ''}>${n} Packs (${n * (52 + r.poochiesPerDeck)} cards • max ${getPackMaxPlayers(n, r.poochiesPerDeck, r.cardsPerPlayer)}p)</option>`).join('')}</select></label>
-          <label class="rules-field" title="${canEdit ? 'Printed Jokers per deck (0 to 2)' : escapeHtml(access.detail)}">Poochies Per Deck<select ${disAttr} onchange="updateModalRuleField('poochiesPerDeck', this.value)"><option value="0" ${r.poochiesPerDeck === 0 ? 'selected' : ''}>0 / deck (0 total)</option><option value="1" ${r.poochiesPerDeck === 1 ? 'selected' : ''}>1 / deck (${r.decks} total)</option><option value="2" ${r.poochiesPerDeck === 2 ? 'selected' : ''}>2 / deck (${r.decks * 2} total)</option></select></label>
-          <label class="rules-field">Min Pure Groups${r.cardsPerPlayer < 18 ? ' (2 rec.)' : ''}<input type="number" min="1" max="4" value="${r.minPureSequences}" ${disAttr} onchange="updateModalRuleField('minPureSequences', this.value)"></label>
-          <label class="rules-field">First Drop Penalty<input type="number" min="0" max="120" value="${r.firstDrop}" ${disAttr} onchange="updateModalRuleField('firstDrop', this.value)"></label>
-          <label class="rules-field">Middle Drop Penalty<input type="number" min="0" max="200" value="${r.middleDrop}" ${disAttr} onchange="updateModalRuleField('middleDrop', this.value)"></label>
-          <label class="rules-field" title="${noCapDeadwood} = No Deadwood Cap">Max Deadwood Cap (${noCapDeadwood} = No Cap)<input type="number" min="40" max="300" value="${r.maxDeadwood}" ${disAttr} onchange="updateModalRuleField('maxDeadwood', this.value)"></label>
-          <label class="rules-field">Marriage Honors<input type="number" min="0" max="250" value="${r.marriagePts}" ${disAttr} onchange="updateModalRuleField('marriagePts', this.value)"></label>
-          <label class="rules-field">Pukka Joker (1 / 2)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.tiplu1}" style="width:50%;" ${disAttr} onchange="updateModalRuleField('tiplu1', this.value)"><input type="number" min="0" max="300" value="${r.tiplu2}" style="width:50%;" ${disAttr} onchange="updateModalRuleField('tiplu2', this.value)"></div></label>
-          <label class="rules-field">Poochie (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.poochie1}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('poochie1', this.value)"><input type="number" min="0" max="250" value="${r.poochie2}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('poochie2', this.value)"><input type="number" min="0" max="350" value="${r.poochie3}" style="width:34%;" ${disAttr} onchange="updateModalRuleField('poochie3', this.value)"></div></label>
-          <label class="rules-field">Paplu/Taplu (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="100" value="${r.papluTaplu1}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('papluTaplu1', this.value)"><input type="number" min="0" max="200" value="${r.papluTaplu2}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('papluTaplu2', this.value)"><input type="number" min="0" max="300" value="${r.papluTaplu3}" style="width:34%;" ${disAttr} onchange="updateModalRuleField('papluTaplu3', this.value)"></div></label>
-          <label class="rules-field" style="${doublesLocked ? 'opacity:0.55;' : ''}">Dealt / Drawn Doubles Show<div style="display:flex;gap:4px;"><input type="number" min="5" max="10" value="${r.dealtDoublesForShow}" style="width:50%;" ${doublesDisAttr} onchange="updateModalRuleField('dealtDoublesForShow', this.value)"><input type="number" min="6" max="10" value="${r.drawnDoublesForShow}" style="width:50%;" ${doublesDisAttr} onchange="updateModalRuleField('drawnDoublesForShow', this.value)"></div></label>
-          <label class="rules-field" style="${doublesLocked ? 'opacity:0.55;' : ''}">Free Scoot (Dealt / Drawn)<div style="display:flex;gap:4px;"><input type="number" min="4" max="9" value="${r.freeScootDealtDoubles}" style="width:50%;" ${doublesDisAttr} onchange="updateModalRuleField('freeScootDealtDoubles', this.value)"><input type="number" min="5" max="10" value="${r.freeGameDrawnDoubles}" style="width:50%;" ${doublesDisAttr} onchange="updateModalRuleField('freeGameDrawnDoubles', this.value)"></div></label>
-          <label class="rules-field">Grouping Timer (sec)<input type="number" min="60" max="600" step="30" value="${r.groupingTimeSec}" ${disAttr} onchange="updateModalRuleField('groupingTimeSec', this.value)"></label>
-          <label class="rules-field" title="Exceeding this points total (excluding Honors) eliminates the player in Tournament mode">Tournament Score Limit<input type="number" min="100" max="5000" step="50" value="${r.scoreLimit}" ${disAttr} onchange="updateModalRuleField('scoreLimit', this.value)"></label>
-        </div>
-        <div class="rules-check-row" style="${canEdit ? '' : 'opacity:0.65;'}">
-          <label class="rules-check-item"><input type="checkbox" ${r.eliminationEnabled ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('eliminationEnabled', this.checked)"> Tournament Elimination (exceeding <strong>${r.scoreLimit}</strong> pts excl. Honors eliminates player)</label>
-          <label class="rules-check-item"><input type="checkbox" ${r.count3CardPureAsDeadwood ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('count3CardPureAsDeadwood', this.checked)"> Count 3-card Pure Sequences as deadwood unless ${r.minPureSequences}+ Pure Groups are formed</label>
-          <label class="rules-check-item"><input type="checkbox" ${r.blockDiscardedJokerPickup ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('blockDiscardedJokerPickup', this.checked)"> Block picking up discarded Jokers from open pile</label>
-          <label class="rules-check-item" style="${doublesLocked ? 'opacity:0.55;' : ''}"><input type="checkbox" ${r.allowDoublesShow ? 'checked' : ''} ${doublesDisAttr} onchange="updateModalRuleField('allowDoublesShow', this.checked)"> ${doublesLocked ? 'Allow Doubles Show &amp; Free Scoot (Disabled below 21 cards)' : 'Allow Doubles Show &amp; Free Scoot / Free Game'}</label>
-          <label class="rules-check-item"><input type="checkbox" ${r.allow3TunellasShow ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('allow3TunellasShow', this.checked)"> Allow 3 Tunellas Instant Show</label>
-          <label class="rules-check-item"><input type="checkbox" ${r.allow3PoochiesAsPure ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('allow3PoochiesAsPure', this.checked)"> 3 Poochies group counts as Pure Group</label>
-          <label class="rules-check-item"><input type="checkbox" ${r.allowMarriageAsPure ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('allowMarriageAsPure', this.checked)"> Marriage trio counts as Pure Group</label>
+
+        <div style="${canEdit ? '' : 'opacity:0.65;'}">
+          <div class="rules-section rules-section--first">
+            <div class="rules-section-header">
+              <span>Table Mode &amp; Chips Economy</span>
+              <span class="rules-section-sub">${r.isChipsTable ? 'Chips settlement active' : 'Friendly mode (no chip deductions)'}</span>
+            </div>
+            <div class="rules-custom-grid">
+              <label class="rules-field">Table Type<select ${disAttr} onchange="updateModalRuleField('isChipsTable', this.value === 'true')"><option value="false" ${!r.isChipsTable ? 'selected' : ''}>Friendly (No Chips)</option><option value="true" ${r.isChipsTable ? 'selected' : ''}>🪙 Chips Table (Sign-In)</option></select></label>
+              <label class="rules-field ${chipsDimClass}" title="How many penalty points equal 1 Chip">Points per 1 Chip<input type="number" min="1" max="100" value="${r.pointsPerChip}" ${disAttr} onchange="updateModalRuleField('pointsPerChip', this.value)"></label>
+              <label class="rules-field ${chipsDimClass}" title="How many Honors points equal 1 Chip">Honors per 1 Chip<input type="number" min="1" max="100" value="${r.honorsPerChip}" ${disAttr} onchange="updateModalRuleField('honorsPerChip', this.value)"></label>
+            </div>
+          </div>
+
+          <div class="rules-section">
+            <div class="rules-section-header">
+              <span>Deck, Deal &amp; Pace</span>
+              <span class="rules-section-sub">${totalCardsModal} cards • max ${maxAtTableModal} players</span>
+            </div>
+            <div class="rules-custom-grid">
+              <label class="rules-field" title="${canEdit ? 'Number of cards dealt to each player (13 to 28, default 21)' : escapeHtml(access.detail)}">Cards Dealt (13–28)<input type="number" min="13" max="28" value="${r.cardsPerPlayer}" ${disAttr} onchange="updateModalRuleField('cardsPerPlayer', this.value)"></label>
+              <label class="rules-field" title="${canEdit ? 'Number of 52-card decks' : escapeHtml(access.detail)}">Packs (52-Card Decks)<select ${disAttr} onchange="updateModalRuleField('decks', this.value)">${[3, 4, 5, 6].map(n => `<option value="${n}" ${r.decks === n ? 'selected' : ''}>${n} Packs (${n * (52 + r.poochiesPerDeck)} cards • max ${getPackMaxPlayers(n, r.poochiesPerDeck, r.cardsPerPlayer)}p)</option>`).join('')}</select></label>
+              <label class="rules-field" title="${canEdit ? 'Printed Jokers per deck (0 to 2)' : escapeHtml(access.detail)}">Poochies Per Deck<select ${disAttr} onchange="updateModalRuleField('poochiesPerDeck', this.value)"><option value="0" ${r.poochiesPerDeck === 0 ? 'selected' : ''}>0 / deck (0 total)</option><option value="1" ${r.poochiesPerDeck === 1 ? 'selected' : ''}>1 / deck (${r.decks} total)</option><option value="2" ${r.poochiesPerDeck === 2 ? 'selected' : ''}>2 / deck (${r.decks * 2} total)</option></select></label>
+              <label class="rules-field">Min Pure Groups${r.cardsPerPlayer < 18 ? ' (2 rec.)' : ''}<input type="number" min="1" max="4" value="${r.minPureSequences}" ${disAttr} onchange="updateModalRuleField('minPureSequences', this.value)"></label>
+              <label class="rules-field">Grouping Timer (sec)<input type="number" min="60" max="600" step="30" value="${r.groupingTimeSec}" ${disAttr} onchange="updateModalRuleField('groupingTimeSec', this.value)"></label>
+            </div>
+          </div>
+
+          <div class="rules-section">
+            <div class="rules-section-header">
+              <span>Drop Penalties &amp; Deadwood Cap</span>
+            </div>
+            <div class="rules-custom-grid">
+              <label class="rules-field">First Drop Penalty<input type="number" min="0" max="120" value="${r.firstDrop}" ${disAttr} onchange="updateModalRuleField('firstDrop', this.value)"></label>
+              <label class="rules-field">Middle Drop Penalty<input type="number" min="0" max="200" value="${r.middleDrop}" ${disAttr} onchange="updateModalRuleField('middleDrop', this.value)"></label>
+              <label class="rules-field" title="${noCapDeadwood} = No Deadwood Cap">Max Deadwood Cap (${noCapDeadwood} = No Cap)<input type="number" min="40" max="300" value="${r.maxDeadwood}" ${disAttr} onchange="updateModalRuleField('maxDeadwood', this.value)"></label>
+            </div>
+          </div>
+
+          <div class="rules-section">
+            <div class="rules-section-header">
+              <span>Honors (Maal) Scoring</span>
+            </div>
+            <div class="rules-custom-grid">
+              <label class="rules-field">Marriage Honors<input type="number" min="0" max="250" value="${r.marriagePts}" ${disAttr} onchange="updateModalRuleField('marriagePts', this.value)"></label>
+              <label class="rules-field">Pukka Joker (1 / 2)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.tiplu1}" style="width:50%;" ${disAttr} onchange="updateModalRuleField('tiplu1', this.value)"><input type="number" min="0" max="300" value="${r.tiplu2}" style="width:50%;" ${disAttr} onchange="updateModalRuleField('tiplu2', this.value)"></div></label>
+              <label class="rules-field">Poochie (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.poochie1}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('poochie1', this.value)"><input type="number" min="0" max="250" value="${r.poochie2}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('poochie2', this.value)"><input type="number" min="0" max="350" value="${r.poochie3}" style="width:34%;" ${disAttr} onchange="updateModalRuleField('poochie3', this.value)"></div></label>
+              <label class="rules-field">Paplu/Taplu (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="100" value="${r.papluTaplu1}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('papluTaplu1', this.value)"><input type="number" min="0" max="200" value="${r.papluTaplu2}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('papluTaplu2', this.value)"><input type="number" min="0" max="300" value="${r.papluTaplu3}" style="width:34%;" ${disAttr} onchange="updateModalRuleField('papluTaplu3', this.value)"></div></label>
+            </div>
+          </div>
+
+          <div class="rules-section">
+            <div class="rules-section-header">
+              <span>Tournament Mode</span>
+              <span class="rules-section-sub">${r.eliminationEnabled ? `Active (cutoff ${r.scoreLimit} pts)` : 'Off (continuous table)'}</span>
+            </div>
+            <div class="rules-check-row">
+              <label class="rules-check-item"><input type="checkbox" ${r.eliminationEnabled ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('eliminationEnabled', this.checked)"> Tournament Elimination (exceeding <strong>${r.scoreLimit}</strong> pts excl. Honors eliminates player)</label>
+            </div>
+            <div class="rules-custom-grid" style="margin-top:8px;">
+              <label class="rules-field ${elimDimClass}" title="Exceeding this points total (excluding Honors) eliminates the player in Tournament mode">Tournament Score Limit<input type="number" min="100" max="5000" step="50" value="${r.scoreLimit}" ${disAttr} onchange="updateModalRuleField('scoreLimit', this.value)"></label>
+            </div>
+          </div>
+
+          <div class="rules-section">
+            <div class="rules-section-header">
+              <span>Show &amp; Special House Rules</span>
+            </div>
+            <div class="rules-custom-grid">
+              <label class="rules-field" style="${doublesLocked ? 'opacity:0.55;' : ''}">Dealt / Drawn Doubles Show<div style="display:flex;gap:4px;"><input type="number" min="5" max="10" value="${r.dealtDoublesForShow}" style="width:50%;" ${doublesDisAttr} onchange="updateModalRuleField('dealtDoublesForShow', this.value)"><input type="number" min="6" max="10" value="${r.drawnDoublesForShow}" style="width:50%;" ${doublesDisAttr} onchange="updateModalRuleField('drawnDoublesForShow', this.value)"></div></label>
+              <label class="rules-field" style="${doublesLocked ? 'opacity:0.55;' : ''}">Free Scoot (Dealt / Drawn)<div style="display:flex;gap:4px;"><input type="number" min="4" max="9" value="${r.freeScootDealtDoubles}" style="width:50%;" ${doublesDisAttr} onchange="updateModalRuleField('freeScootDealtDoubles', this.value)"><input type="number" min="5" max="10" value="${r.freeGameDrawnDoubles}" style="width:50%;" ${doublesDisAttr} onchange="updateModalRuleField('freeGameDrawnDoubles', this.value)"></div></label>
+            </div>
+            <div class="rules-check-row">
+              <label class="rules-check-item"><input type="checkbox" ${r.count3CardPureAsDeadwood ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('count3CardPureAsDeadwood', this.checked)"> Count 3-card Pure Sequences as deadwood unless ${r.minPureSequences}+ Pure Groups are formed</label>
+              <label class="rules-check-item"><input type="checkbox" ${r.blockDiscardedJokerPickup ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('blockDiscardedJokerPickup', this.checked)"> Block picking up discarded Jokers from open pile</label>
+              <label class="rules-check-item" style="${doublesLocked ? 'opacity:0.55;' : ''}"><input type="checkbox" ${r.allowDoublesShow ? 'checked' : ''} ${doublesDisAttr} onchange="updateModalRuleField('allowDoublesShow', this.checked)"> ${doublesLocked ? 'Allow Doubles Show &amp; Free Scoot (Disabled below 21 cards)' : 'Allow Doubles Show &amp; Free Scoot / Free Game'}</label>
+              <label class="rules-check-item"><input type="checkbox" ${r.allow3TunellasShow ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('allow3TunellasShow', this.checked)"> Allow 3 Tunellas Instant Show</label>
+              <label class="rules-check-item"><input type="checkbox" ${r.allow3PoochiesAsPure ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('allow3PoochiesAsPure', this.checked)"> 3 Poochies group counts as Pure Group</label>
+              <label class="rules-check-item"><input type="checkbox" ${r.allowMarriageAsPure ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('allowMarriageAsPure', this.checked)"> Marriage trio counts as Pure Group</label>
+            </div>
+          </div>
         </div>
         <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px; flex-wrap:wrap;">
           <button type="button" class="tool-btn" ${disAttr} style="${canEdit ? '' : 'opacity:0.45; cursor:not-allowed;'}" onclick="applyModalPreset('classic')">Reset Classic</button>
