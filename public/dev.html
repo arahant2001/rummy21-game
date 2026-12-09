@@ -196,6 +196,14 @@
       font-size: 11px;
       color: var(--text-dim);
     }
+    .kpi-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+      margin: 0 0 8px;
+    }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -597,6 +605,11 @@
             <div class="kpi-sub" id="kpiOnlineSub">0 connected</div>
           </div>
           <div class="kpi-card">
+            <div class="kpi-label">Guests Joined</div>
+            <div class="kpi-value" id="kpiRoomGuestsTotal">0</div>
+            <div class="kpi-sub" id="kpiRoomGuestsSub">Today 0 • 7d 0 • 30d 0 • Live 0</div>
+          </div>
+          <div class="kpi-card">
             <div class="kpi-label">Server Uptime</div>
             <div class="kpi-value" id="kpiUptime">0s</div>
             <div class="kpi-sub" id="kpiLastSync">Last sync: —</div>
@@ -618,6 +631,31 @@
       </section>
 
       <section class="hidden" id="usersView">
+        <div class="kpi-section-title">Guest Players (No Account)</div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Guests Today (UTC)</div>
+            <div class="kpi-value" id="kpiGuestToday">0</div>
+            <div class="kpi-sub">Joined today</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Guests Last 7 Days</div>
+            <div class="kpi-value" id="kpiGuestWeek">0</div>
+            <div class="kpi-sub">Rolling last week</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Guests Last 30 Days</div>
+            <div class="kpi-value" id="kpiGuestMonth">0</div>
+            <div class="kpi-sub">Rolling last month</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Guests Total</div>
+            <div class="kpi-value" id="kpiGuestTotal">0</div>
+            <div class="kpi-sub" id="kpiGuestLiveSub">0 seated • 0 online now</div>
+          </div>
+        </div>
+
+        <div class="kpi-section-title">Registered Accounts</div>
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-label">Registered Users</div>
@@ -800,6 +838,24 @@
         return el;
       }
 
+      function renderGuestStats(guests) {
+        const g = guests || {};
+        const today = Number(g.today) || 0;
+        const week = Number(g.lastWeek) || 0;
+        const month = Number(g.lastMonth) || 0;
+        const total = Number(g.total) || 0;
+        const seatedNow = Number(g.seatedNow) || 0;
+        const onlineNow = Number(g.onlineNow) || 0;
+
+        document.getElementById('kpiRoomGuestsTotal').textContent = total.toLocaleString();
+        document.getElementById('kpiRoomGuestsSub').textContent = `Today ${today.toLocaleString()} • 7d ${week.toLocaleString()} • 30d ${month.toLocaleString()} • Live ${onlineNow.toLocaleString()}`;
+        document.getElementById('kpiGuestToday').textContent = today.toLocaleString();
+        document.getElementById('kpiGuestWeek').textContent = week.toLocaleString();
+        document.getElementById('kpiGuestMonth').textContent = month.toLocaleString();
+        document.getElementById('kpiGuestTotal').textContent = total.toLocaleString();
+        document.getElementById('kpiGuestLiveSub').textContent = `${seatedNow.toLocaleString()} seated • ${onlineNow.toLocaleString()} online now`;
+      }
+
       function renderSnapshot(data) {
         const driftMs = Math.max(0, Date.now() - snapshotFetchedAt);
         const totals = data.totals || {};
@@ -811,6 +867,7 @@
         document.getElementById('kpiPlaying').textContent = String(totals.playingRooms || 0);
         document.getElementById('kpiPlayers').textContent = String(totals.playersSeated || 0);
         document.getElementById('kpiOnlineSub').textContent = `${totals.playersConnected || 0} connected`;
+        renderGuestStats(totals.guests);
         document.getElementById('kpiUptime').textContent = formatDuration((data.serverUptimeMs || 0) + driftMs);
         document.getElementById('kpiLastSync').textContent = `Last sync: ${new Date(snapshotFetchedAt || Date.now()).toLocaleTimeString()}`;
 
@@ -939,6 +996,7 @@
         const totalCount = totals.totalUsers || allUsers.length || 0;
         const avgChips = totalCount > 0 ? Math.round((totals.totalChips || 0) / totalCount) : 0;
 
+        renderGuestStats(data.guests);
         document.getElementById('kpiUsersTotal').textContent = totalCount.toLocaleString();
         document.getElementById('kpiUsersOnlineSub').textContent = `${totals.onlineUsers || 0} online at tables`;
         document.getElementById('kpiUsersChips').textContent = (totals.totalChips || 0).toLocaleString();

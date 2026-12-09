@@ -72,7 +72,13 @@ export function createStatsStore({
     totalTablesOpened: 0,
     totalTablesStarted: 0,
     totalHandsDealt: 0,
-    peakConcurrentTables: 0
+    peakConcurrentTables: 0,
+    guests: {
+      today: 0,
+      lastWeek: 0,
+      lastMonth: 0,
+      total: 0
+    }
   };
 
   const pendingDelta = {
@@ -81,9 +87,33 @@ export function createStatsStore({
     handsDealt: 0,
     maxConcurrent: 0
   };
+  let pendingGuestRooms = [];
+  const memGuestEvents = []; // timestamps (ms) when DATABASE_URL is unset
 
   let schemaInitialized = false;
   let opChain = Promise.resolve();
+
+  function recomputeMemGuestStats() {
+    const now = Date.now();
+    const d = new Date(now);
+    const startOfUtcDay = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const weekCutoff = now - 7 * 24 * 60 * 60 * 1000;
+    const monthCutoff = now - 30 * 24 * 60 * 60 * 1000;
+    let today = 0;
+    let lastWeek = 0;
+    let lastMonth = 0;
+    for (const ts of memGuestEvents) {
+      if (ts >= startOfUtcDay) today += 1;
+      if (ts >= weekCutoff) lastWeek += 1;
+      if (ts >= monthCutoff) lastMonth += 1;
+    }
+    liveStats.guests = {
+      today,
+      lastWeek,
+      lastMonth,
+      total: memGuestEvents.length
+    };
+  }
 
   function applyRowWithPending(row) {
     const baseOpened = Math.max(0, Number(row?.total_tables_opened) || 0);
@@ -95,6 +125,16 @@ export function createStatsStore({
     liveStats.totalTablesStarted = baseStarted + pendingDelta.tablesStarted;
     liveStats.totalHandsDealt = baseDealt + pendingDelta.handsDealt;
     liveStats.peakConcurrentTables = Math.max(basePeak, pendingDelta.maxConcurrent);
+  }
+
+  function applyGuestRowWithPending(row) {
+    const q = pendingGuestRooms.length;
+    liveStats.guests = {
+      today: Math.max(0, Number(row?.guests_today) || 0) + q,
+      lastWeek: Math.max(0, Number(row?.guests_week) || 0) + q,
+      lastMonth: Math.max(0, Number(row?.guests_month) || 0) + q,
+      total: Math.max(0, Number(row?.guests_total) || 0) + q
+    };
   }
 
   async function runSchemaSql(executor) {
@@ -115,6 +155,16 @@ export function createStatsStore({
        ON CONFLICT (id) DO NOTHING`,
       [1, 0, 0, 0, 0]
     );
+    await executor.query(`
+      CREATE TABLE IF NOT EXISTS rummy_guest_events (
+        id SERIAL PRIMARY KEY,
+        room_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await executor.query(`
+      CREATE INDEX IF NOT EXISTS idx_rummy_guest_events_created ON rummy_guest_events(created_at DESC)
+    `);
   }
 
   async function ensureSchema() {
@@ -205,16 +255,47 @@ export function createStatsStore({
         }
       }
 
+      if (pendingGuestRooms.length > 0) {
+        const guestBatch = pendingGuestRooms.slice();
+        pendingGuestRooms = [];
+        try {
+          await pool.query(
+            `INSERT INTO rummy_guest_events (room_id)
+             SELECT r FROM UNNEST($1::text[]) AS t(r)`,
+            [guestBatch]
+          );
+        } catch (err) {
+          pendingGuestRooms = [...guestBatch, ...pendingGuestRooms];
+          throw err;
+        }
+      }
+
+      if (readIfClean || pendingGuestRooms.length === 0) {
+        const gRes = await pool.query(
+          `SELECT
+             COUNT(*) FILTER (WHERE created_at >= date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::int AS guests_today,
+             COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '7 days')::int AS guests_week,
+             COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days')::int AS guests_month,
+             COUNT(*)::int AS guests_total
+           FROM rummy_guest_events`
+        );
+        if (gRes?.rows?.[0]) {
+          applyGuestRowWithPending(gRes.rows[0]);
+        }
+      }
+
       return getLocalCopy();
     });
   }
 
   function getLocalCopy() {
+    if (!pool) recomputeMemGuestStats();
     return {
       totalTablesOpened: liveStats.totalTablesOpened,
       totalTablesStarted: liveStats.totalTablesStarted,
       totalHandsDealt: liveStats.totalHandsDealt,
-      peakConcurrentTables: liveStats.peakConcurrentTables
+      peakConcurrentTables: liveStats.peakConcurrentTables,
+      guests: { ...liveStats.guests }
     };
   }
 
@@ -247,6 +328,24 @@ export function createStatsStore({
 
       syncWithDb({ readIfClean: false }).catch((err) => {
         console.error('[db] Failed to persist server stats:', err?.message || 'Unknown error');
+      });
+    },
+
+    recordGuestJoin({ roomId = null } = {}) {
+      const cleanRoomId = roomId ? String(roomId).slice(0, 64) : null;
+      if (!pool) {
+        memGuestEvents.push(Date.now());
+        recomputeMemGuestStats();
+        return;
+      }
+      liveStats.guests.today += 1;
+      liveStats.guests.lastWeek += 1;
+      liveStats.guests.lastMonth += 1;
+      liveStats.guests.total += 1;
+      pendingGuestRooms.push(cleanRoomId);
+
+      syncWithDb({ readIfClean: false }).catch((err) => {
+        console.error('[db] Failed to persist guest join event:', err?.message || 'Unknown error');
       });
     },
 
