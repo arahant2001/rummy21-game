@@ -573,9 +573,27 @@ function buildTableConfigSummary(rules) {
   return `${modeStr} • ${r.cardsPerPlayer} cards • ${r.decks} decks (${r.poochiesPerDeck} Poochie/deck) • ${r.minPureSequences} Pure min • Max DW ${r.maxDeadwood} • Drops ${r.firstDrop}/${r.middleDrop}/${r.forfeitPenalty}${extrasText}`;
 }
 
+function getLiveGuestCounts() {
+  let seatedNow = 0;
+  let onlineNow = 0;
+  for (const room of rooms.values()) {
+    for (const p of room.players || []) {
+      if (!p || p.hasLeft) continue;
+      if (p.isGuest || !p.userId) {
+        seatedNow += 1;
+        if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+          onlineNow += 1;
+        }
+      }
+    }
+  }
+  return { seatedNow, onlineNow };
+}
+
 async function buildDevRoomsSnapshot() {
   const now = Date.now();
   const persistedStats = await statsStore.getSnapshot();
+  const liveGuests = getLiveGuestCounts();
   const list = [];
   for (const room of rooms.values()) {
     const r = sanitizeRules(room.rules || DEFAULT_RULES);
@@ -681,7 +699,15 @@ async function buildDevRoomsSnapshot() {
       totalTablesOpened: persistedStats.totalTablesOpened,
       totalTablesStarted: persistedStats.totalTablesStarted,
       totalHandsDealt: persistedStats.totalHandsDealt,
-      peakConcurrentTables: persistedStats.peakConcurrentTables
+      peakConcurrentTables: persistedStats.peakConcurrentTables,
+      guests: {
+        today: persistedStats.guests?.today || 0,
+        lastWeek: persistedStats.guests?.lastWeek || 0,
+        lastMonth: persistedStats.guests?.lastMonth || 0,
+        total: persistedStats.guests?.total || 0,
+        seatedNow: liveGuests.seatedNow,
+        onlineNow: liveGuests.onlineNow
+      }
     },
     rooms: list
   };
@@ -689,7 +715,11 @@ async function buildDevRoomsSnapshot() {
 
 async function buildDevUsersSnapshot() {
   const now = Date.now();
-  const dbUsers = await authStore.listAllUsersForDev();
+  const [dbUsers, statsSnapshot] = await Promise.all([
+    authStore.listAllUsersForDev(),
+    statsStore.getSnapshot()
+  ]);
+  const liveGuests = getLiveGuestCounts();
   const livePresenceByUserId = new Map();
 
   for (const room of rooms.values()) {
@@ -739,6 +769,14 @@ async function buildDevUsersSnapshot() {
       totalSessionsPlayed,
       totalGamesPlayed,
       totalGamesWon
+    },
+    guests: {
+      today: statsSnapshot.guests?.today || 0,
+      lastWeek: statsSnapshot.guests?.lastWeek || 0,
+      lastMonth: statsSnapshot.guests?.lastMonth || 0,
+      total: statsSnapshot.guests?.total || 0,
+      seatedNow: liveGuests.seatedNow,
+      onlineNow: liveGuests.onlineNow
     },
     users
   };
@@ -1843,7 +1881,8 @@ wss.on('connection', (ws, req) => {
             handNumber: 1,
             starterIndex: 0,
             sessionScores: {},
-            _countedSessionUserIds: new Set()
+            _countedSessionUserIds: new Set(),
+            _countedGuestNames: new Set()
           });
           statsStore.record({ tablesOpened: 1, concurrentTables: rooms.size });
         }
@@ -2067,6 +2106,14 @@ wss.on('connection', (ws, req) => {
         }
         if (isReturningSeat) {
           userRoom.lastAction = `${newPlayer.name} rejoined the table.`;
+        } else if (!authUser) {
+          if (!(userRoom._countedGuestNames instanceof Set)) {
+            userRoom._countedGuestNames = new Set();
+          }
+          if (!userRoom._countedGuestNames.has(scoreKey)) {
+            userRoom._countedGuestNames.add(scoreKey);
+            statsStore.recordGuestJoin({ roomId });
+          }
         }
         touchRoomActivity(userRoom);
         broadcastRoom(userRoom);
@@ -2246,6 +2293,15 @@ wss.on('connection', (ws, req) => {
       }
 
       if (data.type === 'START_GAME' && userRoom.status === 'LOBBY') {
+        if (userRoom.creatorId && userRoom.creatorId !== playerId) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+              type: 'INVALID_MOVE',
+              message: `Only ${userRoom.creatorName || 'the table creator'} (who created this table) can start the game.`
+            }));
+          }
+          return;
+        }
         if (userRoom.players.length < 2) {
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({

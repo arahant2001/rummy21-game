@@ -7427,7 +7427,16 @@ input.input-highlight-warning {
     if (!cfg || !cfg.googleEnabled || !cfg.apiKey || !cfg.authDomain || !cfg.projectId) {
       throw new Error('Google Sign-In is not configured on this server.');
     }
-    const [{ initializeApp, getApps }, { getAuth, GoogleAuthProvider, signInWithPopup }] = await Promise.all([
+    const [{ initializeApp, getApps }, {
+      getAuth,
+      initializeAuth,
+      indexedDBLocalPersistence,
+      browserLocalPersistence,
+      inMemoryPersistence,
+      browserPopupRedirectResolver,
+      GoogleAuthProvider,
+      signInWithPopup
+    }] = await Promise.all([
       import('https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js'),
       import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js')
     ]);
@@ -7438,7 +7447,15 @@ input.input-highlight-warning {
       projectId: cfg.projectId,
       appId: cfg.appId
     });
-    const auth = getAuth(app);
+    let auth;
+    try {
+      auth = initializeAuth(app, {
+        persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence],
+        popupRedirectResolver: browserPopupRedirectResolver
+      });
+    } catch (_) {
+      auth = getAuth(app);
+    }
     firebaseAuthRuntime = { auth, GoogleAuthProvider, signInWithPopup };
     return firebaseAuthRuntime;
   }
@@ -7470,12 +7487,25 @@ input.input-highlight-warning {
       onAuthSuccess(data.user, data.token);
     } catch (err) {
       const code = err?.code || '';
-      if (code === 'auth/popup-closed-by-user') {
+      const host = window.location?.hostname || 'this domain';
+      const proj = authClientConfig?.projectId || 'your Firebase project';
+      if (code === 'auth/unauthorized-domain') {
+        showAuthModalError(
+          `Google Sign-In blocked: "${host}" is not in Firebase Authorized Domains for project "${proj}". ` +
+          `Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains, or sign in with Email below.`
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        showAuthModalError(`Google Sign-In is not enabled in Firebase Authentication for project "${proj}". Please enable Google provider or use Email below.`);
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         showAuthModalError('Google sign-in popup was closed before completing.');
       } else if (code === 'auth/popup-blocked') {
         showAuthModalError('Popups are blocked by this browser/frame. Allow popups or sign in with Email below.');
+      } else if (code === 'auth/web-storage-unsupported') {
+        showAuthModalError('Browser storage/cookies are blocked for Google Sign-In. Enable storage or sign in with Email below.');
+      } else if (code === 'auth/network-request-failed') {
+        showAuthModalError('Network error connecting to Google/Firebase Auth. Check your connection and try again.');
       } else {
-        showAuthModalError(err?.message || 'Unable to sign in with Google.');
+        showAuthModalError(code ? `${err?.message || 'Unable to sign in with Google.'} (${code})` : (err?.message || 'Unable to sign in with Google.'));
       }
     } finally {
       if (btn) btn.disabled = !authClientConfig?.googleEnabled;
@@ -7594,7 +7624,7 @@ input.input-highlight-warning {
         const me = (roomState.players || []).find(p => p.id === myId || p.userId === currentAuthUser.id);
         if (me) me.name = currentAuthUser.displayName;
         if (roomState.creatorId === myId) roomState.creatorName = currentAuthUser.displayName;
-        if (typeof renderPlayerStrip === 'function') renderPlayerStrip();
+        if (typeof renderAll === 'function') renderAll(null);
       }
       if (status) { status.style.color = '#7eedba'; status.innerText = 'Display name updated everywhere!'; }
     } catch (_) {
@@ -7785,12 +7815,16 @@ input.input-highlight-warning {
     modal.style.display = 'flex';
   }
 
-  function canCloseCurrentRoom() {
+  function isCurrentUserRoomCreator() {
     if (isDemo || !roomState) return true;
     const creatorId = roomState.creatorId || roomState.players?.[0]?.id || null;
     const myId = getMyPlayerId();
-    if (!creatorId || !myId) return true;
+    if (!creatorId || !myId) return false;
     return creatorId === myId;
+  }
+
+  function canCloseCurrentRoom() {
+    return isCurrentUserRoomCreator();
   }
 
   function promptCloseRoom() {
@@ -10572,7 +10606,11 @@ input.input-highlight-warning {
         bannerMsg = roomState.players.length > maxCap
           ? `Waiting in lobby (${roomState.players.length} seated • current packs fit ${maxCap})`
           : `Waiting in lobby (${roomState.players.length} of max ${maxCap} seated)`;
-        if (turnNotice) turnNotice.innerText = 'Lobby';
+        if (typeof renderLobbyTurnNotice === 'function') {
+          renderLobbyTurnNotice();
+        } else if (turnNotice) {
+          turnNotice.innerText = 'Lobby';
+        }
         if (turnDot) turnDot.className = 'turn-indicator-dot';
       } else if (isMyTurn) {
         if (roomState.turnStage === 'DRAW' && myCount < (getConfiguredHandSize() + 1)) {
@@ -10671,7 +10709,7 @@ input.input-highlight-warning {
                   ${isDealer ? '<div class="seat-dealer-badge" title="Dealer">D</div>' : ''}
                   <div class="seat-action-pill ${stateClass}">${stateText}</div>
                 </div>
-                <div class="seat-player-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+                <div class="seat-player-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}${roomState.creatorId && p.id === roomState.creatorId ? ' <span title="Table Host (can customize rules, start, & close room)">👑</span>' : ''}</div>
                 ${oppChipsHtml}
               </div>
               <div class="seat-card-fan" title="${isElim ? 'Eliminated from Tournament' : `${count} cards in hand`}">
@@ -10728,7 +10766,7 @@ input.input-highlight-warning {
           <div class="bottom-user-details">
             <div class="bottom-user-name">
               <span>${escapeHtml(me?.name || 'You')}</span>
-              <span class="bottom-you-tag" style="${isMeWinner ? 'background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-weight:900;' : ''}">${isMeWinner ? '👑 WINNER' : (myEliminated ? 'OUT' : 'YOU')}</span>
+              <span class="bottom-you-tag" style="${isMeWinner ? 'background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-weight:900;' : ''}">${isMeWinner ? '👑 WINNER' : (myEliminated ? 'OUT' : (isCurrentUserRoomCreator() && !isDemo ? '👑 HOST • YOU' : 'YOU'))}</span>
             </div>
             <div class="bottom-user-stats">
               ${myChipsSpan}
@@ -10750,6 +10788,34 @@ input.input-highlight-warning {
           <span>${escapeHtml(p.name)}</span>
         </div>
       `).join('');
+    }
+  }
+
+  function renderLobbyTurnNotice() {
+    const notice = document.getElementById('turnNotice');
+    if (!notice || (roomState && roomState.status !== 'LOBBY')) return;
+    const count = roomState ? (roomState.players?.length || 0) : 1;
+    const handSize = getConfiguredHandSize();
+    const rNow = getActiveRules();
+    const maxCap = getPackMaxPlayers(rNow.decks, rNow.poochiesPerDeck, handSize);
+    const totalDeckCards = rNow.decks * (52 + rNow.poochiesPerDeck);
+    const needsMorePacks = (count * handSize + MIN_NON_HAND_CARDS) > totalDeckCards;
+    const neededPacks = Math.min(6, Math.ceil((count * handSize + MIN_NON_HAND_CARDS) / (52 + rNow.poochiesPerDeck)));
+    const isHost = isCurrentUserRoomCreator();
+    const hostLbl = escapeHtml(roomState?.creatorName || roomState?.players?.[0]?.name || 'Table Host');
+
+    if (count < 2) {
+      notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; opacity:0.6; cursor:not-allowed;" title="Waiting for at least 2 players to join">Waiting for players (${count}/2 min &bull; max ${maxCap})</button>`;
+    } else if (needsMorePacks) {
+      if (isHost) {
+        notice.innerHTML = `<button onclick="openRulesModal(); switchRulesTab('customize');" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#b45309,#d97706);" title="${count} players at ${handSize} cards require ${neededPacks} packs (${rNow.decks} selected)">Set ${neededPacks} Packs to Start (${count} seated &bull; packs fit ${maxCap})</button>`;
+      } else {
+        notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#92400e,#b45309); opacity:0.8; cursor:not-allowed;" title="Only ${hostLbl} can increase Packs before Start">Ask ${hostLbl} to set ${neededPacks} Packs (${count} seated &bull; packs fit ${maxCap})</button>`;
+      }
+    } else if (isHost) {
+      notice.innerHTML = `<button onclick="startGame()" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0;">Start Game (${count} of max ${maxCap} seated)</button>`;
+    } else {
+      notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; opacity:0.75; cursor:not-allowed;" title="Only ${hostLbl} (who created this table) can start or close the table">Waiting for ${hostLbl} to start (${count} of max ${maxCap} seated)</button>`;
     }
   }
 
@@ -10944,7 +11010,10 @@ input.input-highlight-warning {
     const isGroupingNow = roomState?.status === 'GROUPING';
     if (guide) {
       if (!roomState || roomState.status === 'LOBBY') {
-        guide.innerHTML = '<strong>Table ready:</strong> start the game when everyone is seated.';
+        const hostLbl = escapeHtml(roomState?.creatorName || roomState?.players?.[0]?.name || 'the table host');
+        guide.innerHTML = isCurrentUserRoomCreator()
+          ? '<strong>Table ready (Host):</strong> tap Start Game when everyone is seated.'
+          : `<strong>Table ready:</strong> waiting for ${hostLbl} to start the game.`;
       } else if (isRoundOverPhase) {
         const wName = escapeHtml(roomState.winnerName || currentRoundWinnerName || 'Winner');
         guide.innerHTML = `<strong>Round Complete:</strong> 🏆 ${wName} won this hand.`;
@@ -10977,25 +11046,7 @@ input.input-highlight-warning {
     const dot = document.getElementById('turnDot');
 
     if (!roomState || roomState.status === 'LOBBY') {
-      const count = roomState ? roomState.players.length : 1;
-      const rNow = getActiveRules();
-      const maxCap = getPackMaxPlayers(rNow.decks, rNow.poochiesPerDeck, handSize);
-      const totalDeckCards = rNow.decks * (52 + rNow.poochiesPerDeck);
-      const needsMorePacks = (count * handSize + MIN_NON_HAND_CARDS) > totalDeckCards;
-      const neededPacks = Math.min(6, Math.ceil((count * handSize + MIN_NON_HAND_CARDS) / (52 + rNow.poochiesPerDeck)));
-      if (count < 2) {
-        notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; opacity:0.6; cursor:not-allowed;" title="Waiting for at least 2 players to join">Waiting for players (${count}/2 min &bull; max ${maxCap})</button>`;
-      } else if (needsMorePacks) {
-        const custAccess = typeof getTableCustomizeAccess === 'function' ? getTableCustomizeAccess() : { allowed: true };
-        if (custAccess.allowed) {
-          notice.innerHTML = `<button onclick="openRulesModal(); switchRulesTab('customize');" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#b45309,#d97706);" title="${count} players at ${handSize} cards require ${neededPacks} packs (${rNow.decks} selected)">Set ${neededPacks} Packs to Start (${count} seated &bull; packs fit ${maxCap})</button>`;
-        } else {
-          const hostLbl = escapeHtml(roomState?.creatorName || 'Table Creator');
-          notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#92400e,#b45309); opacity:0.8; cursor:not-allowed;" title="Only ${hostLbl} can increase Packs before Start">Ask ${hostLbl} to set ${neededPacks} Packs (${count} seated &bull; packs fit ${maxCap})</button>`;
-        }
-      } else {
-        notice.innerHTML = `<button onclick="startGame()" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0;">Start Game (${count} of max ${maxCap} seated)</button>`;
-      }
+      renderLobbyTurnNotice();
       dot.classList.remove('active');
     } else if (isRoundOverPhase) {
       dot.classList.remove('active');
@@ -16236,6 +16287,11 @@ input.input-highlight-warning {
 
   function startGame() { 
     if (isDemo) return;
+    if (!isCurrentUserRoomCreator()) {
+      const hostName = roomState?.creatorName || roomState?.players?.[0]?.name || 'the table creator';
+      window.alert(`Only ${hostName} (who created this table) can start the game.`);
+      return;
+    }
     const count = roomState ? (roomState.players?.length || 0) : 0;
     if (count < 2) {
       alert("At least 2 players are required to start the game. Share the room code so another player can join!");
@@ -19918,15 +19974,19 @@ input.input-highlight-warning {
 
     if (!roomState || roomState.status === 'LOBBY') {
       const seated = (roomState?.players || []).filter(p => !p.hasLeft).length;
+      const isHost = isCurrentUserRoomCreator();
+      const hostLbl = escapeHtml(roomState?.creatorName || roomState?.players?.[0]?.name || 'the table host');
       return {
         badge: '💡 Table Guide',
         title: 'Waiting in Lobby',
         compact: seated < 2
           ? `Share Room Code ${roomState?.id || 'FAMILY'} (need 2+ players to start)`
-          : 'Tap Start Game to deal the first hand',
+          : (isHost ? 'Tap Start Game to deal the first hand' : `Waiting for ${hostLbl} to start the table`),
         msg: seated < 2
           ? `Share Room Code <strong>${escapeHtml(roomState?.id || 'FAMILY')}</strong> so family members join the same private table — Rummy requires <strong>at least 2 players</strong> before dealing cards.`
-          : `${seated} players seated! Tap <strong>Start Game</strong> to deal ${handSize} cards each and reveal the Cut Joker.`,
+          : (isHost
+            ? `${seated} players seated! Tap <strong>Start Game</strong> to deal ${handSize} cards each and reveal the Cut Joker.`
+            : `${seated} players seated! Waiting for table host <strong>${hostLbl}</strong> to tap <strong>Start Game</strong> and deal ${handSize} cards each.`),
         targets: ['#turnNotice button']
       };
     }
