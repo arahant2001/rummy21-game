@@ -566,11 +566,13 @@ function buildTableConfigSummary(rules) {
   const preset = r.presetName || 'Custom';
   const modeStr = r.eliminationEnabled ? `Tournament (${r.scoreLimit} cap)` : preset;
   const extras = [];
+  if (!r.honorsEnabled) extras.push('No Honors');
   if (r.allowDoublesShow) extras.push(`Doubles ${r.dealtDoublesForShow}/${r.drawnDoublesForShow}`);
   if (r.allow3TunellasShow) extras.push('3-Tunellas');
   if (r.count3CardPureAsDeadwood) extras.push('3-Pure DW');
   const extrasText = extras.length > 0 ? ` • ${extras.join(', ')}` : '';
-  return `${modeStr} • ${r.cardsPerPlayer} cards • ${r.decks} decks (${r.poochiesPerDeck} Poochie/deck) • ${r.minPureSequences} Pure min • Max DW ${r.maxDeadwood} • Drops ${r.firstDrop}/${r.middleDrop}/${r.forfeitPenalty}${extrasText}`;
+  const maxDwLabel = r.maxDeadwood ? `${r.maxDeadwood}` : 'No Cap';
+  return `${modeStr} • ${r.cardsPerPlayer} cards • ${r.decks} decks (${r.poochiesPerDeck} Poochie/deck) • ${r.minPureSequences} Pure min • Max DW ${maxDwLabel} • Drops ${r.firstDrop}/${r.middleDrop}/${r.forfeitPenalty}${extrasText}`;
 }
 
 function getLiveGuestCounts() {
@@ -650,6 +652,7 @@ async function buildDevRoomsSnapshot() {
         allow3TunellasShow: r.allow3TunellasShow,
         count3CardPureAsDeadwood: r.count3CardPureAsDeadwood,
         blockDiscardedJokerPickup: r.blockDiscardedJokerPickup,
+        honorsEnabled: r.honorsEnabled,
         honors: {
           marriagePts: r.marriagePts,
           tiplu1: r.tiplu1,
@@ -1334,9 +1337,11 @@ async function finalizeRound(userRoom) {
           honorsCollected: netMaalDisplay,
           chipsDelta: 0,
           potWon: 0,
-          net: payingLosersCount > 0
-            ? `Won + collects ${winnerMaal.total} Honors from each paying loser (+${netMaalDisplay} pts)`
-            : `Won (all opponents Free Scooted, 0 Honors collected)`
+          net: !rConfig.honorsEnabled
+            ? 'Won hand (0 penalty pts • Honors off)'
+            : (payingLosersCount > 0
+              ? `Won + collects ${winnerMaal.total} Honors from each paying loser (+${netMaalDisplay} pts)`
+              : `Won (all opponents Free Scooted, 0 Honors collected)`)
         };
       }
       if (p.hasDropped) {
@@ -1393,9 +1398,11 @@ async function finalizeRound(userRoom) {
           honorsOwed: winnerMaal.total,
           chipsDelta: -owedChips,
           potWon: 0,
-          net: isChipsTournament
-            ? `Pays ${drop} ${p.hasForfeited ? 'forfeit' : 'drop'} pts to limit + ${winnerMaal.total} Honors`
-            : `Pays ${totalPay} pts (${drop} ${p.hasForfeited ? 'forfeit' : 'drop'} + ${winnerMaal.total} winner Honors)`
+          net: !rConfig.honorsEnabled
+            ? `Pays ${drop} ${p.hasForfeited ? 'forfeit' : 'drop'} pts`
+            : (isChipsTournament
+              ? `Pays ${drop} ${p.hasForfeited ? 'forfeit' : 'drop'} pts to limit + ${winnerMaal.total} Honors`
+              : `Pays ${totalPay} pts (${drop} ${p.hasForfeited ? 'forfeit' : 'drop'} + ${winnerMaal.total} winner Honors)`)
         };
       }
 
@@ -1436,9 +1443,11 @@ async function finalizeRound(userRoom) {
         honorsOwed: winnerMaal.total,
         chipsDelta: -owedChips,
         potWon: 0,
-        net: isChipsTournament
-          ? `Pays ${deadwood} deadwood pts to limit + ${winnerMaal.total} Honors`
-          : `Pays ${totalPay} pts (${deadwood} deadwood + ${winnerMaal.total} winner Honors)`
+        net: !rConfig.honorsEnabled
+          ? `Pays ${deadwood} deadwood pts`
+          : (isChipsTournament
+            ? `Pays ${deadwood} deadwood pts to limit + ${winnerMaal.total} Honors`
+            : `Pays ${totalPay} pts (${deadwood} deadwood + ${winnerMaal.total} winner Honors)`)
       };
     });
 
@@ -1478,7 +1487,9 @@ async function finalizeRound(userRoom) {
                   : `Won hand (+0 Honors Chips)`);
             } else {
               r.net = delta > 0
-                ? `Won +${delta} Chips (${payingLosersCount} opponent${payingLosersCount === 1 ? '' : 's'}, ${winnerMaal.total} Honors each)`
+                ? (!rConfig.honorsEnabled
+                  ? `Won +${delta} Chips (${payingLosersCount} opponent${payingLosersCount === 1 ? '' : 's'})`
+                  : `Won +${delta} Chips (${payingLosersCount} opponent${payingLosersCount === 1 ? '' : 's'}, ${winnerMaal.total} Honors each)`)
                 : `Won hand (+0 Chips collected)`;
             }
           } else if (r.status === 'LOST' || r.status === 'DROPPED' || r.status === 'FORFEITED') {

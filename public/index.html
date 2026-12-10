@@ -5586,7 +5586,7 @@ input.input-highlight-warning {
                 <li><strong>Natural Suited Run:</strong> 3+ consecutive cards in one suit. <em>Note: A natural sequence can include a joker card, as long as it is played in its natural suit and number (e.g. if 5♠ is the Pukka Joker, 5♠ - 6♠ - 7♠ is a pure sequence; 5♥ - 6♥ - 7♥ is also a pure sequence).</em></li>
                 <li><strong>Marriage Trio:</strong> Holding <strong>Taplu + Pukka Joker + Paplu</strong> in the cut suit (e.g. <strong>6♦ - 7♦ - 8♦</strong>) qualifies as a Pure Sequence!</li>
                 <li><strong>Three Poochies:</strong> 3 Printed Jokers (<strong>PJ★</strong>) grouped together qualifies as a Pure Sequence!</li>
-                <li><strong>Tunnela:</strong> Exactly 3 identical cards of the same rank and same suit (e.g. <strong>K♥ - K♥ - K♥</strong>) qualifies as a Pure Sequence!</li>
+                <li><strong>Tunnela (also called Tenalla):</strong> Exactly 3 identical cards of the same rank and same suit (e.g. <strong>K♥ - K♥ - K♥</strong>) qualifies as a Pure Sequence!</li>
               </ul>
             </li>
             <li><strong>Remaining Groups:</strong> All other cards must be arranged into valid Sequences (pure or using Jokers), Sets (3 or 4 cards of same rank in distinct suits), or Tunnelas.</li>
@@ -5602,7 +5602,7 @@ input.input-highlight-warning {
             </thead>
             <tbody>
               <tr>
-                <td><strong>3 Tunnelas</strong></td>
+                <td><strong>3 Tunnelas (Tenallas)</strong></td>
                 <td>3 separate Tunnelas in your hand (e.g. 3× 9♠ + 3× Q♥ + 3× 4♣)</td>
                 <td><span class="rules-pill rules-pill-gold">Instant Win</span></td>
               </tr>
@@ -5739,7 +5739,7 @@ input.input-highlight-warning {
           </ul>
         </div>
 
-        <div class="rules-card-box" style="margin-top:10px;">
+        <div id="rulesScoringHonorsBox" class="rules-card-box" style="margin-top:10px;">
           <h4><span>💰</span> Winner Takes Honors Settlement</h4>
           <p>Under our table rules, <strong>Winner Takes Honors</strong>:</p>
           <ul style="margin: 4px 0 0 18px; padding: 0;">
@@ -5844,8 +5844,8 @@ input.input-highlight-warning {
               <p class="rules-glossary-def">The card in the Cut Card's exact suit one rank lower (-1 rank, wrapping A → K). Shares the Paplu/Taplu Honors pool and completes a Marriage with Pukka Joker + Paplu.</p>
             </div>
             <div class="rules-glossary-item">
-              <div class="rules-glossary-term">Tunnela</div>
-              <p class="rules-glossary-def">Three identical cards of the exact same rank and suit across the decks (e.g., three 9♠s). Always protected from Deadwood, counts as a Pure Sequence, and 3 Tunnelas wins instantly.</p>
+              <div class="rules-glossary-term">Tunnela (Tenalla)</div>
+              <p class="rules-glossary-def">Three identical cards of the exact same rank and suit across the decks (e.g., three 9♠s) — also sometimes called <strong>Tenalla</strong>. Always protected from Deadwood, counts as a Pure Sequence, and 3 Tunnelas wins instantly (when enabled).</p>
             </div>
           </div>
         </div>
@@ -6777,8 +6777,6 @@ input.input-highlight-warning {
     count3CardPureAsDeadwood: true,
     allowTunnelaAsPure: true,
     allow3TunellasShow: true,
-    allow3PoochiesAsPure: true,
-    allowMarriageAsPure: true,
     allowDoublesShow: true,
     dealtDoublesForShow: 7,
     drawnDoublesForShow: 8,
@@ -6786,6 +6784,7 @@ input.input-highlight-warning {
     freeGameDrawnDoubles: 7,
     blockDiscardedJokerPickup: true,
     groupingTimeSec: 300,
+    honorsEnabled: true,
     eliminationEnabled: false,
     scoreLimit: 500,
     isChipsTable: false,
@@ -6797,12 +6796,16 @@ input.input-highlight-warning {
     casual: {
       ...DEFAULT_RULES,
       presetName: 'Casual Family',
-      firstDrop: 20,
+      firstDrop: 30,
       middleDrop: 50,
-      maxDeadwood: 100,
-      minPureSequences: 2,
+      maxDeadwood: null,
+      minPureSequences: 3,
+      count3CardPureAsDeadwood: false,
+      allow3TunellasShow: false,
+      allowDoublesShow: false,
       blockDiscardedJokerPickup: false,
-      groupingTimeSec: 360
+      groupingTimeSec: 600,
+      honorsEnabled: false
     },
     highStakes: {
       ...DEFAULT_RULES,
@@ -6855,6 +6858,15 @@ input.input-highlight-warning {
     );
     const poochiesPerDeck = clampRuleInt(src.poochiesPerDeck, 0, 2, DEFAULT_RULES.poochiesPerDeck);
     const allowDoublesShow = cardsPerPlayer >= 21 && (src.allowDoublesShow !== false);
+    let maxDeadwood;
+    if (src.maxDeadwood === null || src.maxDeadwood === '' || src.maxDeadwood === false) {
+      maxDeadwood = null;
+    } else if (src.maxDeadwood === undefined) {
+      maxDeadwood = DEFAULT_RULES.maxDeadwood;
+    } else {
+      const trimmedDw = typeof src.maxDeadwood === 'string' ? src.maxDeadwood.trim() : src.maxDeadwood;
+      maxDeadwood = trimmedDw === '' ? null : clampRuleInt(trimmedDw, 40, 500, DEFAULT_RULES.maxDeadwood);
+    }
     return {
       presetName,
       decks: clampRuleInt(src.decks, 3, 6, DEFAULT_RULES.decks),
@@ -6873,13 +6885,11 @@ input.input-highlight-warning {
       firstDrop: clampRuleInt(src.firstDrop, 0, 120, DEFAULT_RULES.firstDrop),
       middleDrop: clampRuleInt(src.middleDrop, 0, 200, DEFAULT_RULES.middleDrop),
       forfeitPenalty: DEFAULT_RULES.forfeitPenalty,
-      maxDeadwood: clampRuleInt(src.maxDeadwood, 40, 300, DEFAULT_RULES.maxDeadwood),
+      maxDeadwood,
       minPureSequences: clampRuleInt(src.minPureSequences, 1, 4, DEFAULT_RULES.minPureSequences),
       count3CardPureAsDeadwood: src.count3CardPureAsDeadwood !== false,
       allowTunnelaAsPure: true,
       allow3TunellasShow: src.allow3TunellasShow !== false,
-      allow3PoochiesAsPure: src.allow3PoochiesAsPure !== false,
-      allowMarriageAsPure: src.allowMarriageAsPure !== false,
       allowDoublesShow,
       dealtDoublesForShow,
       drawnDoublesForShow: Math.max(dealtDoublesForShow, drawnDoublesForShow),
@@ -6887,6 +6897,7 @@ input.input-highlight-warning {
       freeGameDrawnDoubles: Math.max(freeScootDealtDoubles, freeGameDrawnDoubles),
       blockDiscardedJokerPickup: src.blockDiscardedJokerPickup !== false,
       groupingTimeSec: clampRuleInt(src.groupingTimeSec, 60, 600, DEFAULT_RULES.groupingTimeSec),
+      honorsEnabled: src.honorsEnabled !== false,
       eliminationEnabled: Boolean(src.eliminationEnabled),
       scoreLimit: clampRuleInt(src.scoreLimit, 100, 5000, DEFAULT_RULES.scoreLimit),
       isChipsTable: Boolean(src.isChipsTable),
@@ -6919,6 +6930,13 @@ input.input-highlight-warning {
         : clampRuleInt(val, 1, 100, DEFAULT_RULES[key]);
       return sanitizeClientRules({ ...base, [key]: normalized });
     }
+    if (key === 'maxDeadwood') {
+      const trimmed = typeof val === 'string' ? val.trim() : val;
+      val = (trimmed === '' || trimmed === null || trimmed === undefined) ? null : trimmed;
+    }
+    if (key === 'honorsEnabled') {
+      val = Boolean(val === true || val === 'true');
+    }
     const nextPresetName = ((key === 'scoreLimit' || key === 'decks' || key === 'maxDeadwood' || key === 'cardsPerPlayer') && base.eliminationEnabled)
       ? 'Tournament'
       : (key === 'eliminationEnabled' && val)
@@ -6941,10 +6959,10 @@ input.input-highlight-warning {
       } else if (prevCards < 18 && nextCards >= 18 && base.minPureSequences === 2 && base.presetName !== 'Casual Family') {
         extraPatch.minPureSequences = 3;
       }
-      if (prevCards < 21 && nextCards >= 21) {
+      if (prevCards < 21 && nextCards >= 21 && base.presetName !== 'Casual Family') {
         extraPatch.allowDoublesShow = true;
       }
-      if (base.maxDeadwood === prevCards * 10) {
+      if (base.maxDeadwood !== null && base.maxDeadwood === prevCards * 10) {
         extraPatch.maxDeadwood = Math.min(300, nextCards * 10);
       }
     }
@@ -7025,6 +7043,7 @@ input.input-highlight-warning {
     ) || 'custom';
     const doublesLocked = r.cardsPerPlayer < 21;
     const chipsDimClass = r.isChipsTable ? '' : 'is-dimmed';
+    const honorsDimClass = r.honorsEnabled ? '' : 'is-dimmed';
     const elimDimClass = r.eliminationEnabled ? '' : 'is-dimmed';
     panel.innerHTML = `
       <button type="button" class="lobby-rules-toggle" onclick="toggleLobbyRulesEditor()">
@@ -7072,19 +7091,23 @@ input.input-highlight-warning {
           </div>
           <div class="rules-custom-grid">
             <label class="rules-field">First / Middle Drop<div style="display:flex;gap:4px;"><input type="number" min="0" max="120" value="${r.firstDrop}" style="width:50%;" onchange="updateLobbyRuleField('firstDrop', this.value)"><input type="number" min="0" max="200" value="${r.middleDrop}" style="width:50%;" onchange="updateLobbyRuleField('middleDrop', this.value)"></div></label>
-            <label class="rules-field" title="${noCapDeadwood} = No Deadwood Cap">Max Deadwood (${noCapDeadwood} = No Cap)<input type="number" min="40" max="300" value="${r.maxDeadwood}" onchange="updateLobbyRuleField('maxDeadwood', this.value)"></label>
+            <label class="rules-field" title="Leave blank for No Deadwood Cap">Max Deadwood (Blank = No Cap)<input type="number" min="40" max="500" placeholder="No Cap" value="${r.maxDeadwood ?? ''}" onchange="updateLobbyRuleField('maxDeadwood', this.value)"></label>
           </div>
         </div>
 
         <div class="rules-section">
           <div class="rules-section-header">
             <span>Honors (Maal) Scoring</span>
+            <span class="rules-section-sub">${r.honorsEnabled ? 'Active (Taplu &amp; Paplu score + wild)' : 'Off (0 Honor pts • Taplu/Paplu still wild)'}</span>
+          </div>
+          <div class="rules-check-row" style="margin-bottom:8px;">
+            <label class="rules-check-item"><input type="checkbox" ${r.honorsEnabled ? 'checked' : ''} onchange="updateLobbyRuleField('honorsEnabled', this.checked)"> Consider Honor Points (Maal) &mdash; when unchecked, Taplu &amp; Paplu remain active as wild Jokers with 0 Honor pts</label>
           </div>
           <div class="rules-custom-grid">
-            <label class="rules-field">Marriage Honors<input type="number" min="0" max="250" value="${r.marriagePts}" onchange="updateLobbyRuleField('marriagePts', this.value)"></label>
-            <label class="rules-field">Pukka Joker (1 / 2)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.tiplu1}" style="width:50%;" onchange="updateLobbyRuleField('tiplu1', this.value)"><input type="number" min="0" max="300" value="${r.tiplu2}" style="width:50%;" onchange="updateLobbyRuleField('tiplu2', this.value)"></div></label>
-            <label class="rules-field">Poochie (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.poochie1}" style="width:33%;" onchange="updateLobbyRuleField('poochie1', this.value)"><input type="number" min="0" max="250" value="${r.poochie2}" style="width:33%;" onchange="updateLobbyRuleField('poochie2', this.value)"><input type="number" min="0" max="350" value="${r.poochie3}" style="width:34%;" onchange="updateLobbyRuleField('poochie3', this.value)"></div></label>
-            <label class="rules-field">Paplu/Taplu (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="100" value="${r.papluTaplu1}" style="width:33%;" onchange="updateLobbyRuleField('papluTaplu1', this.value)"><input type="number" min="0" max="200" value="${r.papluTaplu2}" style="width:33%;" onchange="updateLobbyRuleField('papluTaplu2', this.value)"><input type="number" min="0" max="300" value="${r.papluTaplu3}" style="width:34%;" onchange="updateLobbyRuleField('papluTaplu3', this.value)"></div></label>
+            <label class="rules-field ${honorsDimClass}">Marriage Honors<input type="number" min="0" max="250" value="${r.marriagePts}" onchange="updateLobbyRuleField('marriagePts', this.value)"></label>
+            <label class="rules-field ${honorsDimClass}">Pukka Joker (1 / 2)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.tiplu1}" style="width:50%;" onchange="updateLobbyRuleField('tiplu1', this.value)"><input type="number" min="0" max="300" value="${r.tiplu2}" style="width:50%;" onchange="updateLobbyRuleField('tiplu2', this.value)"></div></label>
+            <label class="rules-field ${honorsDimClass}">Poochie (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.poochie1}" style="width:33%;" onchange="updateLobbyRuleField('poochie1', this.value)"><input type="number" min="0" max="250" value="${r.poochie2}" style="width:33%;" onchange="updateLobbyRuleField('poochie2', this.value)"><input type="number" min="0" max="350" value="${r.poochie3}" style="width:34%;" onchange="updateLobbyRuleField('poochie3', this.value)"></div></label>
+            <label class="rules-field ${honorsDimClass}">Paplu/Taplu (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="100" value="${r.papluTaplu1}" style="width:33%;" onchange="updateLobbyRuleField('papluTaplu1', this.value)"><input type="number" min="0" max="200" value="${r.papluTaplu2}" style="width:33%;" onchange="updateLobbyRuleField('papluTaplu2', this.value)"><input type="number" min="0" max="300" value="${r.papluTaplu3}" style="width:34%;" onchange="updateLobbyRuleField('papluTaplu3', this.value)"></div></label>
           </div>
         </div>
 
@@ -7335,11 +7358,17 @@ input.input-highlight-warning {
         const potPart = potAmt > 0 && roomState?.tournamentPotActive
           ? `Pot: <strong>🪙 ${potAmt.toLocaleString()} Chips</strong>`
           : `Buy-in: <strong>${buyIn} Chips</strong>`;
-        heroSub.innerHTML = `🏆 Chips Tournament (${potPart} • ${r.honorsPerChip} honors = 1 Chip rounded down) • <span class="winner-honors-tag">Winner Takes Pot &amp; Honors</span>`;
+        heroSub.innerHTML = r.honorsEnabled
+          ? `🏆 Chips Tournament (${potPart} • ${r.honorsPerChip} honors = 1 Chip rounded down) • <span class="winner-honors-tag">Winner Takes Pot &amp; Honors</span>`
+          : `🏆 Chips Tournament (${potPart} • Honors Off) • <span class="winner-honors-tag">Winner Takes Pot</span>`;
       } else if (r.isChipsTable) {
-        heroSub.innerHTML = `🪙 Chips Table (${r.pointsPerChip} pts = 1 Chip • ${r.honorsPerChip} honors = 1 Chip) • <span class="winner-honors-tag">Winner Takes Honors</span>`;
+        heroSub.innerHTML = r.honorsEnabled
+          ? `🪙 Chips Table (${r.pointsPerChip} pts = 1 Chip • ${r.honorsPerChip} honors = 1 Chip) • <span class="winner-honors-tag">Winner Takes Honors</span>`
+          : `🪙 Chips Table (${r.pointsPerChip} pts = 1 Chip • Honors Off) • <span class="winner-honors-tag">Taplu/Paplu Wild</span>`;
       } else {
-        heroSub.innerHTML = 'Open Joker • <span class="winner-honors-tag">Winner Takes Honors</span>';
+        heroSub.innerHTML = r.honorsEnabled
+          ? 'Open Joker • <span class="winner-honors-tag">Winner Takes Honors</span>'
+          : 'Open Joker • <span class="winner-honors-tag">Honors Off (Taplu/Paplu Wild)</span>';
       }
     }
     renderTournamentPotDisplay();
@@ -7359,9 +7388,12 @@ input.input-highlight-warning {
       note.classList.toggle('is-chips', isChips);
       if (isChips) {
         const buyIn = getClientTournamentBuyIn(r);
+        const honorsBit = r.honorsEnabled
+          ? `${r.honorsPerChip} honors = 1 Chip (rounded down)`
+          : 'Honors Off';
         const rateTxt = r.eliminationEnabled
-          ? `Tournament Buy-in: ${buyIn} Chips • Honors: ${r.honorsPerChip} pts = 1 Chip (rounded down)`
-          : `${r.pointsPerChip} pts = 1 Chip • ${r.honorsPerChip} honors = 1 Chip (rounded down)`;
+          ? `Tournament Buy-in: ${buyIn} Chips • Honors: ${honorsBit}`
+          : `${r.pointsPerChip} pts = 1 Chip • ${honorsBit}`;
         note.innerHTML = currentAuthUser
           ? `🪙 <strong>${escapeHtml(rateTxt)}</strong> &bull; Your balance: <strong>${Number(currentAuthUser.chips || 0).toLocaleString()} Chips</strong>`
           : `🪙 <strong>${escapeHtml(rateTxt)}</strong> &bull; Sign-in required (new accounts start with 5,000 Chips).`;
@@ -9747,7 +9779,7 @@ input.input-highlight-warning {
     }
 
     // Tier 1b: Marriage, Tunella, 3 Poochies
-    if (roles && rCfg.allowMarriageAsPure !== false) {
+    if (roles) {
       const findSuitRank = (suit, rank) => (prefId ? cards.find(c => c.id === prefId && c.suit === suit && c.rank === rank) : null) || cards.find(c => c.suit === suit && c.rank === rank);
       const taplu = findSuitRank(roles.tipluSuit, roles.nichluRank);
       const tiplu = findSuitRank(roles.tipluSuit, roles.tipluRank);
@@ -9790,7 +9822,7 @@ input.input-highlight-warning {
         }
       }
     }
-    if (rCfg.allow3PoochiesAsPure !== false) {
+    {
       const poochies = cards.filter(c => c.isPoochie || c.suit === '★' || c.rank === 'PJ');
       if (poochies.length >= 3) {
         const orderedPoochies = prefId ? [...poochies.filter(c => c.id === prefId), ...poochies.filter(c => c.id !== prefId)] : poochies;
@@ -11047,16 +11079,16 @@ input.input-highlight-warning {
       });
     }
 
-    // Maal Header Badge (always exclude finish card when declarer is in declarationMode)
+    const rMaalBadge = getActiveRules();
     const excludeFinishForLiveMaal = declarationMode && !isGroupingPhase && Boolean(getActiveDeclarationFinishCardId());
     const data = (!excludeFinishForLiveMaal && maalData?.details) ? maalData : calculateLocalMaal();
-    const total = data ? data.total : 0;
+    const total = rMaalBadge.honorsEnabled ? (data ? data.total : 0) : 0;
     const maalText = document.getElementById('maalPtsText');
     if (maalText) {
-      maalText.innerText = `Honors: ${total} pts`;
+      maalText.innerText = rMaalBadge.honorsEnabled ? `Honors: ${total} pts` : 'Honors: Off';
     }
     const mini = document.getElementById('maalMiniTotal');
-    if (mini) mini.innerText = `${total} pts`;
+    if (mini) mini.innerText = rMaalBadge.honorsEnabled ? `${total} pts` : 'Off';
 
     // Turn indicator & button state enforcement
     const myId = isDemo ? 'p_demo' : getMyPlayerId();
@@ -11338,7 +11370,7 @@ input.input-highlight-warning {
   }
 
   function isCardHonorValuable(card) {
-    if (!card) return false;
+    if (!card || !getActiveRules().honorsEnabled) return false;
     if (card.isPoochie || card.suit === '★' || card.rank === 'PJ') return true;
     const roles = roomState?.roles;
     if (!roles) return false;
@@ -11373,6 +11405,19 @@ input.input-highlight-warning {
     const cut = roomState?.cutCard, roles = roomState?.roles;
     if (!cut || !roles) return null;
     const r = getActiveRules();
+    if (!r.honorsEnabled) {
+      return {
+        total: 0,
+        disabled: true,
+        details: {
+          marriages: 0, marriagePts: 0,
+          tiplus: 0, tipluPts: 0,
+          poochies: 0, poochiePts: 0,
+          paplus: 0, papluPts: 0,
+          tuplus: 0, tupluPts: 0
+        }
+      };
+    }
     const cards = getMaalEligibleCards(cardsOverride);
     let poochies = 0, tiplus = 0, paplus = 0, nichlus = 0;
     for (const card of cards) {
@@ -11444,6 +11489,8 @@ input.input-highlight-warning {
   function openMaalModal() {
     const roles = roomState?.roles || {};
     const cut = roomState?.cutCard;
+    const rRule = getActiveRules();
+    const honorsOn = Boolean(rRule.honorsEnabled);
     const data = calculateLocalMaal();
     const d = data?.details || {
       marriages: 0,
@@ -11457,15 +11504,17 @@ input.input-highlight-warning {
       tuplus: 0,
       tupluPts: 0
     };
-    const total = data ? data.total : 0;
+    const total = honorsOn ? (data ? data.total : 0) : 0;
 
     const totalEl = document.getElementById('maalModalTotalPoints');
-    if (totalEl) totalEl.innerText = `${total} pts`;
+    if (totalEl) totalEl.innerText = honorsOn ? `${total} pts` : 'Off (0 pts)';
 
     // Formula summary
     const formulaEl = document.getElementById('maalFormulaBar');
     if (formulaEl) {
-      formulaEl.innerText = `${d.marriagePts || 0} pts (Marriage) + ${d.tipluPts || 0} pts (Pukka Joker) + ${d.poochiePts || 0} pts (Poochie) + ${d.papluPts || 0} pts (Paplu Pool) + ${d.tupluPts || 0} pts (Taplu Pool) = ${total} pts Total`;
+      formulaEl.innerText = honorsOn
+        ? `${d.marriagePts || 0} pts (Marriage) + ${d.tipluPts || 0} pts (Pukka Joker) + ${d.poochiePts || 0} pts (Poochie) + ${d.papluPts || 0} pts (Paplu Pool) + ${d.tupluPts || 0} pts (Taplu Pool) = ${total} pts Total`
+        : 'Honor points (Maal) are turned OFF for this table — Taplu & Paplu still remain active as wild Jokers.';
     }
 
     const cutName = cut ? (cut.isPoochie ? '★ PJ (Printed Joker)' : `${cut.rank}${cut.suit}`) : 'Not cut yet';
@@ -11486,7 +11535,6 @@ input.input-highlight-warning {
     }
 
     // Grid breakdown
-    const rRule = getActiveRules();
     const grid = document.getElementById('maalModalCardsBreakdown');
     if (grid) {
       grid.innerHTML = `
@@ -11582,23 +11630,27 @@ input.input-highlight-warning {
 
     const heldListEl = document.getElementById('maalHeldCardsList');
     if (heldListEl) {
-      const finishExclusionNote = (excludedFinishCard && isCardHonorValuable(excludedFinishCard))
-        ? `<div style="width:100%; font-size:11px; color:#fde68a; margin-top:4px;">🎴 Finish card (${excludedFinishCard.isPoochie ? '★ PJ' : `${excludedFinishCard.rank}${excludedFinishCard.suit}`}) is excluded — no honor points count on the finish discard.</div>`
-        : '';
-      if (contributing.length === 0) {
-        heldListEl.innerHTML = '<span style="font-size:11px; color:#64748b; font-style:italic;">No Honors cards in your hand currently. Draw Jokers, Poochies, or ' + tipluName + ', ' + papluName + ', ' + tupluName + ' to score Honors!</span>' + finishExclusionNote;
+      if (!honorsOn) {
+        heldListEl.innerHTML = '<span style="font-size:11px; color:#94a3b8; font-style:italic;">Honor scoring is turned OFF for this table. <strong>' + tipluName + '</strong> (Pukka Joker), <strong>' + papluName + '</strong> (Paplu), <strong>' + tupluName + '</strong> (Taplu), and ★ PJ still work as wild Jokers in sequences &amp; sets (0 Honor pts).</span>';
       } else {
-        heldListEl.innerHTML = contributing.map(({card, role}) => {
-          const isRed = card.suit === '♥' || card.suit === '♦';
-          const color = card.isPoochie ? '#fbbf24' : (isRed ? '#f87171' : '#f8fafc');
-          const label = card.isPoochie ? '★ PJ' : `${card.rank}${card.suit}`;
-          return `
-            <span class="maal-held-chip">
-              <span style="color:${color}; font-size:13px;">${label}</span>
-              <span style="font-size:10px; color:#94a3b8; font-weight:normal;">(${role})</span>
-            </span>
-          `;
-        }).join('') + finishExclusionNote;
+        const finishExclusionNote = (excludedFinishCard && isCardHonorValuable(excludedFinishCard))
+          ? `<div style="width:100%; font-size:11px; color:#fde68a; margin-top:4px;">🎴 Finish card (${excludedFinishCard.isPoochie ? '★ PJ' : `${excludedFinishCard.rank}${excludedFinishCard.suit}`}) is excluded — no honor points count on the finish discard.</div>`
+          : '';
+        if (contributing.length === 0) {
+          heldListEl.innerHTML = '<span style="font-size:11px; color:#64748b; font-style:italic;">No Honors cards in your hand currently. Draw Jokers, Poochies, or ' + tipluName + ', ' + papluName + ', ' + tupluName + ' to score Honors!</span>' + finishExclusionNote;
+        } else {
+          heldListEl.innerHTML = contributing.map(({card, role}) => {
+            const isRed = card.suit === '♥' || card.suit === '♦';
+            const color = card.isPoochie ? '#fbbf24' : (isRed ? '#f87171' : '#f8fafc');
+            const label = card.isPoochie ? '★ PJ' : `${card.rank}${card.suit}`;
+            return `
+              <span class="maal-held-chip">
+                <span style="color:${color}; font-size:13px;">${label}</span>
+                <span style="font-size:10px; color:#94a3b8; font-weight:normal;">(${role})</span>
+              </span>
+            `;
+          }).join('') + finishExclusionNote;
+        }
       }
     }
 
@@ -11624,13 +11676,14 @@ input.input-highlight-warning {
 
   let lastMaalTotal = null;
   function renderMaalDetails(maalData) {
+    const rMaal = getActiveRules();
     const excludeFinish = declarationMode && roomState?.status !== 'GROUPING' && Boolean(getActiveDeclarationFinishCardId());
     const data = (!excludeFinish && maalData && typeof maalData.total === 'number' && maalData.details) ? maalData : calculateLocalMaal();
-    const total = data ? data.total : 0;
+    const total = rMaal.honorsEnabled ? (data ? data.total : 0) : 0;
     const maalText = document.getElementById('maalPtsText');
     if (maalText) {
-      maalText.innerText = `Honors: ${total} pts`;
-      if (lastMaalTotal !== null && lastMaalTotal !== total) {
+      maalText.innerText = rMaal.honorsEnabled ? `Honors: ${total} pts` : 'Honors: Off';
+      if (rMaal.honorsEnabled && lastMaalTotal !== null && lastMaalTotal !== total) {
         maalText.classList.remove('maal-pulse');
         void maalText.offsetWidth; // trigger reflow
         maalText.classList.add('maal-pulse');
@@ -11638,7 +11691,7 @@ input.input-highlight-warning {
       }
     }
     const mini = document.getElementById('maalMiniTotal');
-    if (mini) mini.innerText = `${total} pts`;
+    if (mini) mini.innerText = rMaal.honorsEnabled ? `${total} pts` : 'Off';
     lastMaalTotal = total;
 
     const modal = document.getElementById('maalModal');
@@ -12533,9 +12586,8 @@ input.input-highlight-warning {
   window.countTunellas = countTunellas;
   function declarationPure(cards) {
     if(!Array.isArray(cards) || cards.length<3) return false;
-    const r = getActiveRules();
-    if(r.allowMarriageAsPure !== false && declarationIsMarriage(cards)) return true;
-    if(r.allow3PoochiesAsPure !== false && declarationIsThreePoochies(cards)) return true;
+    if(declarationIsMarriage(cards)) return true;
+    if(declarationIsThreePoochies(cards)) return true;
     if(declarationIsTunella(cards)) return true;
     // A natural pure sequence cannot contain printed jokers, but CAN include a cut joker / wild card
     // as long as it is in its natural suit and number (e.g. 5♠-6♠-7♠ when 5♠ is pukka joker).
@@ -12631,7 +12683,7 @@ input.input-highlight-warning {
     }
 
     return {
-      points: Math.min(points, r.maxDeadwood),
+      points: (r.maxDeadwood !== null && r.maxDeadwood > 0) ? Math.min(points, r.maxDeadwood) : points,
       pureSequences,
       hasRequiredPure: pureSequences >= r.minPureSequences,
       exemptIds,
@@ -12690,19 +12742,17 @@ input.input-highlight-warning {
       return null;
     }
     if (declarationIsMarriage(cards)) {
-      const rCfg = getActiveRules();
       return {
-        type: rCfg.allowMarriageAsPure !== false ? 'PURE_SEQUENCE' : 'SEQUENCE',
-        label: rCfg.allowMarriageAsPure !== false ? 'Marriage Pure Group' : 'Marriage Joker Group',
-        verb: rCfg.allowMarriageAsPure !== false ? 'Marriage Pure Group' : 'Marriage Joker Group',
+        type: 'PURE_SEQUENCE',
+        label: 'Marriage Pure Group',
+        verb: 'Marriage Pure Group',
         badge: 'Taplu + Pukka Joker + Paplu',
         icon: '💍'
       };
     }
     if (declarationIsThreePoochies(cards)) {
-      const rCfg = getActiveRules();
       return {
-        type: rCfg.allow3PoochiesAsPure !== false ? 'PURE_SEQUENCE' : 'SEQUENCE',
+        type: 'PURE_SEQUENCE',
         label: '3 Poochies Group',
         verb: '3 Poochies Group',
         badge: '3 Printed Jokers',
@@ -12779,7 +12829,7 @@ input.input-highlight-warning {
       const suitNaturals = availCards.filter(c => c && c.suit === suit && !c.isPoochie && c.rank !== 'PJ' && c.suit !== '★');
       if (suitNaturals.length < 3) continue;
       const isMarriageWrap = Boolean(
-        roles && rRule.allowMarriageAsPure !== false &&
+        roles &&
         suit === roles.tipluSuit && roles.tipluRank === 'A'
       );
       const optGroups = solveOptimalSuitPurePatternsClient(suitNaturals, cut, roles, {
@@ -12795,7 +12845,7 @@ input.input-highlight-warning {
           addCandidate(cards, 'PURE_SEQUENCE', `Tunella (${cards[0].rank}${cards[0].suit} x3)`,
             `Tunella: ${cards[0].rank}${cards[0].suit} ×3`,
             'Counts as a Pure Group and stays protected even if you finish under 3 Pure Groups.');
-        } else if (declarationIsMarriage(cards) && rRule.allowMarriageAsPure !== false) {
+        } else if (declarationIsMarriage(cards)) {
           addCandidate(cards, 'PURE_SEQUENCE', `Marriage Pure Group (${rRule.marriagePts} pts)`,
             'Marriage Pure Group',
             `Counts as a Pure Group toward 3/3 and scores +${rRule.marriagePts} Honors pts.`);
@@ -12811,7 +12861,7 @@ input.input-highlight-warning {
     // 2. 3 Poochies
     const poochies = availCards.filter(c => c.isPoochie || c.suit === '★' || c.rank === 'PJ');
     if (poochies.length >= 3) {
-      addCandidate(poochies.slice(0, 3), rRule.allow3PoochiesAsPure !== false ? 'PURE_SEQUENCE' : 'SEQUENCE', '3 Poochies Group',
+      addCandidate(poochies.slice(0, 3), 'PURE_SEQUENCE', '3 Poochies Group',
         '3 Poochies Pure Group',
         'Counts as a Pure Group & Tunella (protected even with fewer than 3 Pure Groups).');
     }
@@ -12822,7 +12872,7 @@ input.input-highlight-warning {
       const tiplu = availCards.find(c => c.suit === roles.tipluSuit && c.rank === roles.tipluRank);
       const paplu = availCards.find(c => c.suit === roles.tipluSuit && c.rank === roles.papluRank);
       if (taplu && tiplu && paplu && taplu.id !== tiplu.id && tiplu.id !== paplu.id && taplu.id !== paplu.id) {
-        addCandidate([taplu, tiplu, paplu], rRule.allowMarriageAsPure !== false ? 'PURE_SEQUENCE' : 'SEQUENCE',
+        addCandidate([taplu, tiplu, paplu], 'PURE_SEQUENCE',
           `Marriage Pure Group (${rRule.marriagePts} pts)`,
           'Marriage Pure Group',
           `Counts as a Pure Group toward 3/3 and scores +${rRule.marriagePts} Honors pts.`);
@@ -13221,10 +13271,10 @@ input.input-highlight-warning {
     if (declarationPure(slice)) {
       let shortLabel = `💎 Pure (${slice.length})`;
       let typeLabel = `Pure Group (${slice.length})`;
-      if (declarationIsMarriage(slice) && r.allowMarriageAsPure !== false) {
+      if (declarationIsMarriage(slice)) {
         shortLabel = '💍 Marriage';
         typeLabel = `Marriage Pure Group (${r.marriagePts} pts)`;
-      } else if (declarationIsThreePoochies(slice) && r.allow3PoochiesAsPure !== false) {
+      } else if (declarationIsThreePoochies(slice)) {
         shortLabel = '🃏 3 Poochies';
         typeLabel = '3 Poochies (Tunella)';
       } else if (declarationIsTunella(slice)) {
@@ -13618,7 +13668,7 @@ input.input-highlight-warning {
       const availNaturals = getAvailable().filter(c => c && c.suit === suit && !c.isPoochie && c.rank !== 'PJ' && c.suit !== '★');
       if (availNaturals.length < 3) continue;
       const isMarriageWrap = Boolean(
-        roles && rRule.allowMarriageAsPure !== false &&
+        roles &&
         suit === roles.tipluSuit && roles.tipluRank === 'A'
       );
       const optGroups = solveOptimalSuitPurePatternsClient(availNaturals, cut, roles, {
@@ -13631,7 +13681,7 @@ input.input-highlight-warning {
         let typeLabel = `Pure Group (${g.cards.length})`;
         if (g.kind === 'TUNELLA') {
           typeLabel = `Tunella (${g.cards[0].rank}${g.cards[0].suit} x3)`;
-        } else if (declarationIsMarriage(g.cards) && rRule.allowMarriageAsPure !== false) {
+        } else if (declarationIsMarriage(g.cards)) {
           typeLabel = `Marriage Pure Group (${rRule.marriagePts} pts)`;
         }
         newGroups.push({
@@ -13643,8 +13693,8 @@ input.input-highlight-warning {
       }
     }
 
-    // 2. 3 Poochies -> Pure Group (Tunella) when allowed
-    if (rRule.allow3PoochiesAsPure !== false) {
+    // 2. 3 Poochies -> always counts as Pure Group (Tunella)
+    {
       let searchingPoochies = true;
       while (searchingPoochies) {
         const avail = getAvailable();
@@ -14361,7 +14411,7 @@ input.input-highlight-warning {
   function formatDeclarationGroupLabel(detected, cards) {
     if (!detected) return '';
     const r = getActiveRules();
-    if (declarationIsMarriage(cards) && r.allowMarriageAsPure !== false) {
+    if (declarationIsMarriage(cards)) {
       return `Marriage Pure Group (${r.marriagePts} pts)`;
     }
     if (declarationIsThreePoochies(cards)) {
@@ -16435,7 +16485,8 @@ input.input-highlight-warning {
 
     if (isDemo && typeof guidedPractice !== 'undefined' && guidedPractice.active && getCurrentGuidedStep?.()?.id === 'EVALUATE') {
       const freeNote = r.allowDoublesShow ? ` (or 0 pts Free Scoot with ${r.freeScootDealtDoubles}+ dealt Doubles)` : '';
-      window.alert(`💡 Scoot (First Drop) Explained:\nIn a real match, tapping Scoot before drawing folds your hand for a fixed ${r.firstDrop} pts penalty${freeNote} instead of risking up to ${r.maxDeadwood} pts deadwood.\n\nWe'll keep your practice hand open so you can continue the guided lesson — tap Next ▶ to draw and play!`);
+      const dwRiskNote = (r.maxDeadwood !== null && r.maxDeadwood > 0) ? `up to ${r.maxDeadwood} pts` : 'uncapped';
+      window.alert(`💡 Scoot (First Drop) Explained:\nIn a real match, tapping Scoot before drawing folds your hand for a fixed ${r.firstDrop} pts penalty${freeNote} instead of risking ${dwRiskNote} deadwood.\n\nWe'll keep your practice hand open so you can continue the guided lesson — tap Next ▶ to draw and play!`);
       onGuidedPracticeAction('SCOOT_EVAL');
       return;
     }
@@ -16802,14 +16853,15 @@ input.input-highlight-warning {
         // pure sequences of 4+ cards, and tunellas are counted as deadwood!
         const kavitaDeadwood = calculateCurrentDeadwood(kavitaGroups, kavitaHand).points;
 
+        const demoHonorsOn = getActiveRules().honorsEnabled !== false;
         const demoData = {
           winnerName: roomState.turnPlayerName || 'You',
           winnerMaal,
           results: [
-            { name: roomState.turnPlayerName || 'You', status: 'WINNER', points: 0, net: `Won + collects ${winnerMaal.total} Honors from each paying loser` },
-            { name: 'Aarav', status: 'LOST', points: aaravDeadwood + winnerMaal.total, deadwood: aaravDeadwood, net: `Pays ${aaravDeadwood + winnerMaal.total} pts (${aaravDeadwood} deadwood + ${winnerMaal.total} winner Honors)` },
-            { name: 'Kavita', status: 'LOST', points: kavitaDeadwood + winnerMaal.total, deadwood: kavitaDeadwood, net: `Pays ${kavitaDeadwood + winnerMaal.total} pts (${kavitaDeadwood} deadwood + ${winnerMaal.total} winner Honors)` },
-            { name: 'Sonia', status: 'DROPPED', points: 30 + winnerMaal.total, dropPenalty: 30, deadwood: 0, net: `Pays ${30 + winnerMaal.total} pts (30 First Drop + ${winnerMaal.total} winner Honors)` }
+            { name: roomState.turnPlayerName || 'You', status: 'WINNER', points: 0, net: demoHonorsOn ? `Won + collects ${winnerMaal.total} Honors from each paying loser` : 'Won hand (0 penalty pts • Honors off)' },
+            { name: 'Aarav', status: 'LOST', points: aaravDeadwood + winnerMaal.total, deadwood: aaravDeadwood, net: demoHonorsOn ? `Pays ${aaravDeadwood + winnerMaal.total} pts (${aaravDeadwood} deadwood + ${winnerMaal.total} winner Honors)` : `Pays ${aaravDeadwood} deadwood pts` },
+            { name: 'Kavita', status: 'LOST', points: kavitaDeadwood + winnerMaal.total, deadwood: kavitaDeadwood, net: demoHonorsOn ? `Pays ${kavitaDeadwood + winnerMaal.total} pts (${kavitaDeadwood} deadwood + ${winnerMaal.total} winner Honors)` : `Pays ${kavitaDeadwood} deadwood pts` },
+            { name: 'Sonia', status: 'DROPPED', points: 30 + winnerMaal.total, dropPenalty: 30, deadwood: 0, net: demoHonorsOn ? `Pays ${30 + winnerMaal.total} pts (30 First Drop + ${winnerMaal.total} winner Honors)` : 'Pays 30 drop pts' }
           ],
           revealedHands: [
             {
@@ -16898,11 +16950,14 @@ input.input-highlight-warning {
     currentRoundWinnerId = data.winnerId || null;
 
     const winnerMaalTotal = data.winnerMaal?.total || 0;
+    const fanfareHonorsOn = (data.rules ? sanitizeClientRules(data.rules) : getActiveRules()).honorsEnabled !== false;
 
     // 1. Update Game Hero Subtitle with animated Winner Takes Honors pill
     const heroSub = document.getElementById('gameHeroSubtitle');
     if (heroSub) {
-      heroSub.innerHTML = `🏆 <strong>${escapeHtml(winnerName)} Wins!</strong> • <span class="winner-honors-pill active">Winner Takes Honors: <b>+${winnerMaalTotal} pts</b></span>`;
+      heroSub.innerHTML = fanfareHonorsOn
+        ? `🏆 <strong>${escapeHtml(winnerName)} Wins!</strong> • <span class="winner-honors-pill active">Winner Takes Honors: <b>+${winnerMaalTotal} pts</b></span>`
+        : `🏆 <strong>${escapeHtml(winnerName)} Wins!</strong> • <span class="winner-honors-pill active">Honors Off</span>`;
     }
 
     // 2. Update Live Table Felt Banner
@@ -16910,7 +16965,9 @@ input.input-highlight-warning {
     const tableTurnBannerText = document.getElementById('tableTurnBannerText');
     if (tableTurnBanner) tableTurnBanner.classList.add('is-winner-banner');
     if (tableTurnBannerText) {
-      tableTurnBannerText.innerHTML = `🏆 <b>${escapeHtml(winnerName)} Wins Round!</b> • Winner Takes Honors (+${winnerMaalTotal} pts)`;
+      tableTurnBannerText.innerHTML = fanfareHonorsOn
+        ? `🏆 <b>${escapeHtml(winnerName)} Wins Round!</b> • Winner Takes Honors (+${winnerMaalTotal} pts)`
+        : `🏆 <b>${escapeHtml(winnerName)} Wins Round!</b>`;
     }
 
     // 3. Highlight Winner's Seat immediately with gold glow and crown
@@ -16931,6 +16988,7 @@ input.input-highlight-warning {
         <div class="fanfare-crown-badge">👑</div>
         <div class="fanfare-icon">🏆 ✨ 🎉</div>
         <div class="fanfare-title">${escapeHtml(winnerName)} Wins!</div>
+        ${fanfareHonorsOn ? `
         <div class="fanfare-honors-announcement">
           <span class="fanfare-sparkle">✨</span>
           <span class="fanfare-honors-label">Winner Takes Honors</span>
@@ -16938,6 +16996,7 @@ input.input-highlight-warning {
           <span class="fanfare-sparkle">✨</span>
         </div>
         <div class="fanfare-sub">Valid ${getConfiguredHandSize()}-card show • Collects Honors from all opponents</div>
+        ` : `<div class="fanfare-sub">Valid ${getConfiguredHandSize()}-card show • Opponents pay deadwood penalty pts (Honors off)</div>`}
         <div class="fanfare-sparkle-trail">
           <span class="sparkle-dot s1">✦</span>
           <span class="sparkle-dot s2">★</span>
@@ -16990,7 +17049,7 @@ input.input-highlight-warning {
       const suitNaturals = getAvailable().filter(c => c && c.suit === suit && !c.isPoochie && c.rank !== 'PJ' && c.suit !== '★');
       if (suitNaturals.length < 3) continue;
       const isMarriageWrap = Boolean(
-        effRoles && rRule.allowMarriageAsPure !== false &&
+        effRoles &&
         suit === effRoles.tipluSuit && effRoles.tipluRank === 'A'
       );
       const optimalSuitGroups = solveOptimalSuitPurePatternsClient(suitNaturals, effCut, effRoles, {
@@ -17003,7 +17062,7 @@ input.input-highlight-warning {
         let typeLabel = `Pure Run (${g.cards.length})`;
         if (g.kind === 'TUNELLA') {
           typeLabel = `Tunella (${g.cards[0].rank}${g.cards[0].suit} x3)`;
-        } else if (effRoles && g.cards.some(c => c.suit === effRoles.tipluSuit && c.rank === effRoles.nichluRank) && g.cards.some(c => c.suit === effRoles.tipluSuit && c.rank === effRoles.tipluRank) && g.cards.some(c => c.suit === effRoles.tipluSuit && c.rank === effRoles.papluRank) && rRule.allowMarriageAsPure !== false) {
+        } else if (effRoles && g.cards.some(c => c.suit === effRoles.tipluSuit && c.rank === effRoles.nichluRank) && g.cards.some(c => c.suit === effRoles.tipluSuit && c.rank === effRoles.tipluRank) && g.cards.some(c => c.suit === effRoles.tipluSuit && c.rank === effRoles.papluRank)) {
           typeLabel = `Marriage (${rRule.marriagePts} pts)`;
         }
         groups.push({
@@ -17015,8 +17074,8 @@ input.input-highlight-warning {
       }
     }
 
-    // 2. 3 Poochies -> Pure Sequence (Tunella) when allowed
-    if (rRule.allow3PoochiesAsPure !== false) {
+    // 2. 3 Poochies -> always counts as Pure Sequence (Tunella)
+    {
       let searchingPoochies = true;
       while (searchingPoochies) {
         const avail = getAvailable();
@@ -17436,7 +17495,10 @@ input.input-highlight-warning {
         const lessPureProtectedText = r.count3CardPureAsDeadwood
           ? 'only Jokers, 4+ card Pure Runs, and Tunnelas are protected'
           : 'Jokers, all Pure Sequences (including 3-card pure runs), and Tunnelas are protected';
-        ptsList.children[3].innerHTML = `<strong>If another player Declares first (Deadwood Calculation):</strong> Any cards not in protected groups are added together up to the <strong>${r.maxDeadwood}-point</strong> cap${r.maxDeadwood >= noCapThreshold ? ' (No Cap)' : ''}. If you formed <strong>${r.minPureSequences}+ Pure Sequences</strong>${r.allowDoublesShow ? ` (or ${r.dealtDoublesForShow}+ Doubles)` : ''}, all valid groups are protected (only loose cards count); otherwise, ${lessPureProtectedText}.`;
+        const dwCapPhrase = (r.maxDeadwood === null || r.maxDeadwood === 0)
+          ? 'with <strong>No Deadwood Cap</strong>'
+          : `up to the <strong>${r.maxDeadwood}-point</strong> cap${r.maxDeadwood >= noCapThreshold ? ' (No Cap)' : ''}`;
+        ptsList.children[3].innerHTML = `<strong>If another player Declares first (Deadwood Calculation):</strong> Any cards not in protected groups are added together ${dwCapPhrase}. If you formed <strong>${r.minPureSequences}+ Pure Sequences</strong>${r.allowDoublesShow ? ` (or ${r.dealtDoublesForShow}+ Doubles)` : ''}, all valid groups are protected (only loose cards count); otherwise, ${lessPureProtectedText}.`;
       }
       const lockTitle = document.getElementById('rulesOverviewJokerLockTitle');
       if (lockTitle) {
@@ -17487,19 +17549,24 @@ input.input-highlight-warning {
     const jokersTab = document.getElementById('rulesTabJokers');
     if (jokersTab) {
       const rows = jokersTab.querySelectorAll('.rules-table tbody tr');
-      if (rows[0]) rows[0].children[2].innerHTML = `<strong>${r.marriagePts} pts</strong> per Marriage`;
+      const offNote = '<strong>0 pts (Honors Off)</strong> — still wild';
+      if (rows[0]) rows[0].children[2].innerHTML = r.honorsEnabled ? `<strong>${r.marriagePts} pts</strong> per Marriage` : '<strong>0 pts (Honors Off)</strong>';
       if (rows[1]) {
         const tipluExtra = Math.max(0, r.tiplu2 - r.tiplu1) || r.tiplu1;
-        rows[1].children[2].innerHTML = `<strong>Tiered:</strong> 1 = <strong>${r.tiplu1} pts</strong> &bull; 2 = <strong>${r.tiplu2} pts</strong> (+${tipluExtra} each after)`;
+        rows[1].children[2].innerHTML = r.honorsEnabled
+          ? `<strong>Tiered:</strong> 1 = <strong>${r.tiplu1} pts</strong> &bull; 2 = <strong>${r.tiplu2} pts</strong> (+${tipluExtra} each after)`
+          : offNote;
       }
       if (rows[2]) {
         rows[2].children[1].innerHTML = `Printed Jokers (PJ★) — ${totalPoochies} total in the deck`;
         rows[2].children[2].innerHTML = totalPoochies === 0
           ? '<strong>None</strong> (0 Poochies per deck)'
-          : `<strong>Tiered:</strong> 1 = <strong>${r.poochie1} pts</strong> &bull; 2 = <strong>${r.poochie2} pts</strong> &bull; 3 = <strong>${r.poochie3} pts</strong>`;
+          : (r.honorsEnabled
+            ? `<strong>Tiered:</strong> 1 = <strong>${r.poochie1} pts</strong> &bull; 2 = <strong>${r.poochie2} pts</strong> &bull; 3 = <strong>${r.poochie3} pts</strong>`
+            : offNote);
       }
-      if (rows[3]) rows[3].children[2].innerHTML = `<strong>Tiered Pool:</strong> 1 = <strong>${r.papluTaplu1} pts</strong> &bull; 2 = <strong>${r.papluTaplu2} pts</strong> &bull; 3 = <strong>${r.papluTaplu3} pts</strong>`;
-      if (rows[4]) rows[4].children[2].innerHTML = `<strong>Tiered Pool:</strong> 1 = <strong>${r.papluTaplu1} pts</strong> &bull; 2 = <strong>${r.papluTaplu2} pts</strong> &bull; 3 = <strong>${r.papluTaplu3} pts</strong>`;
+      if (rows[3]) rows[3].children[2].innerHTML = r.honorsEnabled ? `<strong>Tiered Pool:</strong> 1 = <strong>${r.papluTaplu1} pts</strong> &bull; 2 = <strong>${r.papluTaplu2} pts</strong> &bull; 3 = <strong>${r.papluTaplu3} pts</strong>` : offNote;
+      if (rows[4]) rows[4].children[2].innerHTML = r.honorsEnabled ? `<strong>Tiered Pool:</strong> 1 = <strong>${r.papluTaplu1} pts</strong> &bull; 2 = <strong>${r.papluTaplu2} pts</strong> &bull; 3 = <strong>${r.papluTaplu3} pts</strong>` : offNote;
     }
     const scoringTab = document.getElementById('rulesTabScoring');
     if (scoringTab) {
@@ -17513,16 +17580,41 @@ input.input-highlight-warning {
       if (rows[2]) rows[2].children[2].innerHTML = `<strong>${r.firstDrop} points</strong>`;
       if (rows[3]) rows[3].children[2].innerHTML = `<strong>${r.middleDrop} points</strong>`;
       if (rows[4]) rows[4].children[2].innerHTML = `<strong>${r.forfeitPenalty} points</strong>`;
-      if (rows[5]) rows[5].children[2].innerHTML = r.maxDeadwood >= noCapThreshold ? `<strong>${r.maxDeadwood} points (No Cap)</strong>` : `<strong>${r.maxDeadwood} points</strong>`;
+      if (rows[5]) rows[5].children[2].innerHTML = (r.maxDeadwood === null || r.maxDeadwood === 0)
+        ? '<strong>No Cap (uncapped)</strong>'
+        : (r.maxDeadwood >= noCapThreshold ? `<strong>${r.maxDeadwood} points (No Cap)</strong>` : `<strong>${r.maxDeadwood} points</strong>`);
       const enoughPureEl = document.getElementById('rulesScoringDeadwoodEnoughPure');
       if (enoughPureEl) {
         enoughPureEl.innerHTML = `<strong>If you have &ge; ${r.minPureSequences} Pure Sequences${r.allowDoublesShow ? ` or &ge; ${r.freeGameDrawnDoubles} Doubles` : ''}:</strong> All valid grouped cards (pure sequences, impure sequences, sets, tunnelas${r.allowDoublesShow ? ', and double pairs' : ''}) are protected (0 deadwood). Only loose cards count as deadwood.`;
       }
       const lessPureEl = document.getElementById('rulesScoringDeadwoodLessPure');
       if (lessPureEl) {
+        const dwMaxText = (r.maxDeadwood === null || r.maxDeadwood === 0) ? 'with no deadwood cap' : `up to the ${r.maxDeadwood}-point maximum`;
         lessPureEl.innerHTML = r.count3CardPureAsDeadwood
-          ? `<strong>If you have &lt; ${r.minPureSequences} Pure Sequences:</strong> ONLY <strong>Jokers</strong>, <strong>Pure Sequences of 4 or more cards</strong>, and <strong>Tunnelas</strong> are protected! All other cards (including 3-card pure runs, sets, impure runs, and loose cards) count as deadwood up to the ${r.maxDeadwood}-point maximum.`
-          : `<strong>If you have &lt; ${r.minPureSequences} Pure Sequences:</strong> <strong>Jokers</strong>, <strong>all Pure Sequences (including 3-card pure runs)</strong>, and <strong>Tunnelas</strong> are protected! Sets, impure runs, and loose cards count as deadwood up to the ${r.maxDeadwood}-point maximum.`;
+          ? `<strong>If you have &lt; ${r.minPureSequences} Pure Sequences:</strong> ONLY <strong>Jokers</strong>, <strong>Pure Sequences of 4 or more cards</strong>, and <strong>Tunnelas</strong> are protected! All other cards (including 3-card pure runs, sets, impure runs, and loose cards) count as deadwood ${dwMaxText}.`
+          : `<strong>If you have &lt; ${r.minPureSequences} Pure Sequences:</strong> <strong>Jokers</strong>, <strong>all Pure Sequences (including 3-card pure runs)</strong>, and <strong>Tunnelas</strong> are protected! Sets, impure runs, and loose cards count as deadwood ${dwMaxText}.`;
+      }
+      const honorsBox = document.getElementById('rulesScoringHonorsBox');
+      if (honorsBox) {
+        if (r.honorsEnabled) {
+          const dwCapStr = (r.maxDeadwood === null || r.maxDeadwood === 0) ? 'No Cap' : `up to <strong>${r.maxDeadwood} pts</strong>`;
+          honorsBox.innerHTML = `
+            <h4><span>💰</span> Winner Takes Honors Settlement</h4>
+            <p>Under our table rules, <strong>Winner Takes Honors</strong>:</p>
+            <ul style="margin: 4px 0 0 18px; padding: 0;">
+              <li>The winning player collects their full accumulated Honors (Maal) points from <strong>paying losing players</strong> at the table.</li>
+              <li><strong>Free Scoot / Free Game players:</strong> Owe <strong>0 penalty points and 0 honors</strong>.</li>
+              <li><strong>Dropped / Scooted players pay:</strong> Drop penalty (<strong>${r.firstDrop} pts</strong> for Scoot or <strong>${r.middleDrop} pts</strong> for Middle Drop) + <strong>Winner's Honors points</strong>.</li>
+              <li><strong>Non-dropped losing players pay:</strong> Deadwood score (${dwCapStr}) + <strong>Winner's Honors points</strong>.</li>
+              <li><strong>The winner receives:</strong> (Number of paying losers) &times; (Winner's Honors points).</li>
+            </ul>
+          `;
+        } else {
+          honorsBox.innerHTML = `
+            <h4><span>💰</span> Honors (Maal) Turned Off for This Table</h4>
+            <p><strong>No Honor points are awarded or deducted</strong> on this table (0 Honors settlement). <strong>Taplu &amp; Paplu</strong> still remain full wild Jokers in sequences and sets.</p>
+          `;
+        }
       }
       const tourneyBox = document.getElementById('rulesTournamentInfoBox');
       if (tourneyBox) {
@@ -17596,6 +17688,7 @@ input.input-highlight-warning {
     ) || 'custom';
 
     const chipsDimClass = r.isChipsTable ? '' : 'is-dimmed';
+    const honorsDimClass = r.honorsEnabled ? '' : 'is-dimmed';
     const elimDimClass = r.eliminationEnabled ? '' : 'is-dimmed';
     const totalCardsModal = (r.decks * 52) + (r.decks * r.poochiesPerDeck);
     const maxAtTableModal = getPackMaxPlayers(r.decks, r.poochiesPerDeck, r.cardsPerPlayer);
@@ -17646,19 +17739,23 @@ input.input-highlight-warning {
             <div class="rules-custom-grid">
               <label class="rules-field">First Drop Penalty<input type="number" min="0" max="120" value="${r.firstDrop}" ${disAttr} onchange="updateModalRuleField('firstDrop', this.value)"></label>
               <label class="rules-field">Middle Drop Penalty<input type="number" min="0" max="200" value="${r.middleDrop}" ${disAttr} onchange="updateModalRuleField('middleDrop', this.value)"></label>
-              <label class="rules-field" title="${noCapDeadwood} = No Deadwood Cap">Max Deadwood Cap (${noCapDeadwood} = No Cap)<input type="number" min="40" max="300" value="${r.maxDeadwood}" ${disAttr} onchange="updateModalRuleField('maxDeadwood', this.value)"></label>
+              <label class="rules-field" title="Leave blank for No Deadwood Cap">Max Deadwood Cap (Blank = No Cap)<input type="number" min="40" max="500" placeholder="No Cap" value="${r.maxDeadwood ?? ''}" ${disAttr} onchange="updateModalRuleField('maxDeadwood', this.value)"></label>
             </div>
           </div>
 
           <div class="rules-section">
             <div class="rules-section-header">
               <span>Honors (Maal) Scoring</span>
+              <span class="rules-section-sub">${r.honorsEnabled ? 'Active (Taplu &amp; Paplu score + wild)' : 'Off (0 Honor pts • Taplu/Paplu still wild)'}</span>
+            </div>
+            <div class="rules-check-row" style="margin-bottom:8px;">
+              <label class="rules-check-item"><input type="checkbox" ${r.honorsEnabled ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('honorsEnabled', this.checked)"> Consider Honor Points (Maal) &mdash; when unchecked, Taplu &amp; Paplu remain active as wild Jokers with 0 Honor pts</label>
             </div>
             <div class="rules-custom-grid">
-              <label class="rules-field">Marriage Honors<input type="number" min="0" max="250" value="${r.marriagePts}" ${disAttr} onchange="updateModalRuleField('marriagePts', this.value)"></label>
-              <label class="rules-field">Pukka Joker (1 / 2)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.tiplu1}" style="width:50%;" ${disAttr} onchange="updateModalRuleField('tiplu1', this.value)"><input type="number" min="0" max="300" value="${r.tiplu2}" style="width:50%;" ${disAttr} onchange="updateModalRuleField('tiplu2', this.value)"></div></label>
-              <label class="rules-field">Poochie (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.poochie1}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('poochie1', this.value)"><input type="number" min="0" max="250" value="${r.poochie2}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('poochie2', this.value)"><input type="number" min="0" max="350" value="${r.poochie3}" style="width:34%;" ${disAttr} onchange="updateModalRuleField('poochie3', this.value)"></div></label>
-              <label class="rules-field">Paplu/Taplu (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="100" value="${r.papluTaplu1}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('papluTaplu1', this.value)"><input type="number" min="0" max="200" value="${r.papluTaplu2}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('papluTaplu2', this.value)"><input type="number" min="0" max="300" value="${r.papluTaplu3}" style="width:34%;" ${disAttr} onchange="updateModalRuleField('papluTaplu3', this.value)"></div></label>
+              <label class="rules-field ${honorsDimClass}">Marriage Honors<input type="number" min="0" max="250" value="${r.marriagePts}" ${disAttr} onchange="updateModalRuleField('marriagePts', this.value)"></label>
+              <label class="rules-field ${honorsDimClass}">Pukka Joker (1 / 2)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.tiplu1}" style="width:50%;" ${disAttr} onchange="updateModalRuleField('tiplu1', this.value)"><input type="number" min="0" max="300" value="${r.tiplu2}" style="width:50%;" ${disAttr} onchange="updateModalRuleField('tiplu2', this.value)"></div></label>
+              <label class="rules-field ${honorsDimClass}">Poochie (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.poochie1}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('poochie1', this.value)"><input type="number" min="0" max="250" value="${r.poochie2}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('poochie2', this.value)"><input type="number" min="0" max="350" value="${r.poochie3}" style="width:34%;" ${disAttr} onchange="updateModalRuleField('poochie3', this.value)"></div></label>
+              <label class="rules-field ${honorsDimClass}">Paplu/Taplu (1 / 2 / 3)<div style="display:flex;gap:4px;"><input type="number" min="0" max="100" value="${r.papluTaplu1}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('papluTaplu1', this.value)"><input type="number" min="0" max="200" value="${r.papluTaplu2}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('papluTaplu2', this.value)"><input type="number" min="0" max="300" value="${r.papluTaplu3}" style="width:34%;" ${disAttr} onchange="updateModalRuleField('papluTaplu3', this.value)"></div></label>
             </div>
           </div>
 
@@ -17688,8 +17785,6 @@ input.input-highlight-warning {
               <label class="rules-check-item"><input type="checkbox" ${r.blockDiscardedJokerPickup ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('blockDiscardedJokerPickup', this.checked)"> Block picking up discarded Jokers from open pile</label>
               <label class="rules-check-item" style="${doublesLocked ? 'opacity:0.55;' : ''}"><input type="checkbox" ${r.allowDoublesShow ? 'checked' : ''} ${doublesDisAttr} onchange="updateModalRuleField('allowDoublesShow', this.checked)"> ${doublesLocked ? 'Allow Doubles Show &amp; Free Scoot (Disabled below 21 cards)' : 'Allow Doubles Show &amp; Free Scoot / Free Game'}</label>
               <label class="rules-check-item"><input type="checkbox" ${r.allow3TunellasShow ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('allow3TunellasShow', this.checked)"> Allow 3 Tunellas Instant Show</label>
-              <label class="rules-check-item"><input type="checkbox" ${r.allow3PoochiesAsPure ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('allow3PoochiesAsPure', this.checked)"> 3 Poochies group counts as Pure Group</label>
-              <label class="rules-check-item"><input type="checkbox" ${r.allowMarriageAsPure ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('allowMarriageAsPure', this.checked)"> Marriage trio counts as Pure Group</label>
             </div>
           </div>
         </div>
@@ -18131,17 +18226,23 @@ input.input-highlight-warning {
     const chipsConvHtml = data.chipsSettled
       ? (data.honorsOnlyChips || rCfgRes.eliminationEnabled
         ? `<div style="margin-top:4px; font-size:11.5px; color:#fde68a; font-weight:700;">🪙 Chips Tournament: Honors only settled per hand (${rCfgRes.honorsPerChip} honors = 1 Chip, rounded down) &bull; Penalty pts track toward ${rCfgRes.scoreLimit} limit for 🏆 Pot</div>`
-        : `<div style="margin-top:4px; font-size:11.5px; color:#fde68a; font-weight:700;">🪙 Chips Table Conversion: ${rCfgRes.pointsPerChip} penalty pts = 1 Chip &bull; ${rCfgRes.honorsPerChip} honors = 1 Chip (rounded down)</div>`)
+        : `<div style="margin-top:4px; font-size:11.5px; color:#fde68a; font-weight:700;">🪙 Chips Table Conversion: ${rCfgRes.pointsPerChip} penalty pts = 1 Chip${rCfgRes.honorsEnabled ? ` &bull; ${rCfgRes.honorsPerChip} honors = 1 Chip (rounded down)` : ' &bull; Honors Off'}</div>`)
       : '';
-    document.getElementById('maalDetails').innerHTML = `
-      <strong style="color: var(--accent-gold-soft); font-size: 15px;">Winner Honors: ${data.winnerMaal?.total || 0} pts</strong>
-      ${chipsConvHtml}<br>
-      • Marriages: ${m.marriages || 0} (${m.marriagePts || 0} pts)<br>
-      • Pukka Joker: ${m.tiplus || 0} (${m.tipluPts || 0} pts)<br>
-      • Poochies: ${m.poochies || 0} (${m.poochiePts || 0} pts)<br>
-      • Paplu Pool: ${m.paplus || 0} (${m.papluPts || 0} pts)<br>
-      • Taplu Pool: ${m.tuplus || 0} (${m.tupluPts || 0} pts)
-    `;
+    document.getElementById('maalDetails').innerHTML = rCfgRes.honorsEnabled
+      ? `
+        <strong style="color: var(--accent-gold-soft); font-size: 15px;">Winner Honors: ${data.winnerMaal?.total || 0} pts</strong>
+        ${chipsConvHtml}<br>
+        • Marriages: ${m.marriages || 0} (${m.marriagePts || 0} pts)<br>
+        • Pukka Joker: ${m.tiplus || 0} (${m.tipluPts || 0} pts)<br>
+        • Poochies: ${m.poochies || 0} (${m.poochiePts || 0} pts)<br>
+        • Paplu Pool: ${m.paplus || 0} (${m.papluPts || 0} pts)<br>
+        • Taplu Pool: ${m.tuplus || 0} (${m.tupluPts || 0} pts)
+      `
+      : `
+        <strong style="color: var(--accent-gold-soft); font-size: 15px;">Honors (Maal): Off for this table (0 pts)</strong>
+        ${chipsConvHtml}
+        <div style="margin-top:4px; font-size:12px; color:#9db0a7;">Taplu &amp; Paplu remain active as wild Jokers in groups.</div>
+      `;
 
     document.getElementById('settlementList').innerHTML = (data.results || []).map(r => {
       const hasChipDelta = data.chipsSettled && typeof r.chipsDelta === 'number';
@@ -18866,24 +18967,26 @@ input.input-highlight-warning {
     const activeRemaining = roomState.players.filter(p => !p.hasDropped && !p.isEliminated);
     if (activeRemaining.length <= 1) {
       const winner = activeRemaining[0] || roomState.players.find(p => !p.isEliminated) || roomState.players[0];
-      const wMaalTotal = 50;
+      const rPass = getActiveRules();
+      const wMaalTotal = rPass.honorsEnabled ? 50 : 0;
       const handParticipants = roomState.players.filter(p => !p.isEliminated);
       const demoData = {
         winnerName: winner.name,
-        winnerMaal: { total: wMaalTotal, details: { marriages: 1, marriagePts: 50, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 } },
+        winnerMaal: rPass.honorsEnabled
+          ? { total: wMaalTotal, details: { marriages: 1, marriagePts: 50, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 } }
+          : { total: 0, disabled: true, details: { marriages: 0, marriagePts: 0, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 } },
         results: roomState.players.map(p => {
           if (p.isEliminated) {
             return { name: p.name, status: 'ELIMINATED', points: 0, net: 'Eliminated (sitting out)' };
           }
           if (p.id === winner.id) {
-            return { name: p.name, status: 'WINNER', points: 0, net: `Won (opponents folded) + collects ${wMaalTotal} Honors from each paying loser` };
+            return { name: p.name, status: 'WINNER', points: 0, net: rPass.honorsEnabled ? `Won (opponents folded) + collects ${wMaalTotal} Honors from each paying loser` : 'Won (opponents folded • Honors off)' };
           }
           if (p.isFreeScoot || p.dropType === 'FREE_SCOOT') {
             return { name: p.name, status: 'DROPPED', isFreeScoot: true, dropPenalty: 0, points: 0, net: 'Pays 0 pts (Free Scoot: 7+ Doubles)' };
           }
-          const rCfg = getActiveRules();
-          const pen = p.hasForfeited ? rCfg.forfeitPenalty : (p.dropPenalty !== undefined ? p.dropPenalty : rCfg.firstDrop);
-          return { name: p.name, status: p.hasForfeited ? 'FORFEITED' : 'DROPPED', dropPenalty: pen, points: pen + wMaalTotal, net: `Pays ${pen + wMaalTotal} pts (${pen} ${p.hasForfeited ? 'forfeit' : 'drop'} + ${wMaalTotal} winner Honors)` };
+          const pen = p.hasForfeited ? rPass.forfeitPenalty : (p.dropPenalty !== undefined ? p.dropPenalty : rPass.firstDrop);
+          return { name: p.name, status: p.hasForfeited ? 'FORFEITED' : 'DROPPED', dropPenalty: pen, points: pen + wMaalTotal, net: rPass.honorsEnabled ? `Pays ${pen + wMaalTotal} pts (${pen} ${p.hasForfeited ? 'forfeit' : 'drop'} + ${wMaalTotal} winner Honors)` : `Pays ${pen} ${p.hasForfeited ? 'forfeit' : 'drop'} pts` };
         }),
         revealedHands: handParticipants.map(p => ({ name: p.name, isWinner: p.id === winner.id, hand: p.id === 'p_demo' ? myHand : [] }))
       };
@@ -19551,7 +19654,8 @@ input.input-highlight-warning {
         const ev = summarizeGuidedHandForEvaluation();
         const r = ev.rules;
         if (!isGuidedStepCompleted('EVALUATE')) {
-          return `Before drawing on your first turn, <strong>arrange your cards</strong> to evaluate your chances of winning. Tap <strong>↕ Sort Suit/Rank</strong>, <strong>👯 Pairs</strong>, or organize your stands. Strong Jokers &amp; Pure Runs mean <strong>Play</strong>; a weak hand means <strong>Scoot</strong> early for a fixed <strong>${r.firstDrop} pt</strong> First Drop instead of risking up to ${r.maxDeadwood} pts deadwood.`;
+          const dwEvalText = (r.maxDeadwood !== null && r.maxDeadwood > 0) ? `up to ${r.maxDeadwood} pts` : 'uncapped';
+          return `Before drawing on your first turn, <strong>arrange your cards</strong> to evaluate your chances of winning. Tap <strong>↕ Sort Suit/Rank</strong>, <strong>👯 Pairs</strong>, or organize your stands. Strong Jokers &amp; Pure Runs mean <strong>Play</strong>; a weak hand means <strong>Scoot</strong> early for a fixed <strong>${r.firstDrop} pt</strong> First Drop instead of risking ${dwEvalText} deadwood.`;
         }
         const freeScootNote = r.allowDoublesShow ? ` (or 0 pts with ${r.freeScootDealtDoubles}+ Doubles)` : '';
         return `<strong>Hand snapshot:</strong> ${ev.pureCount} Pure Run(s), ${ev.wildCount} Joker(s), ${ev.doublesCount} Pair(s), ${ev.maalPts} Honors pts — <em>${ev.verdict}</em>. In a real game, tap <strong>Scoot</strong> before drawing to fold for ${r.firstDrop} pts${freeScootNote}. Tap <strong>Next ▶</strong> to play this hand and draw!`;
@@ -20149,7 +20253,7 @@ input.input-highlight-warning {
           badge: '💡 Declaration Guide',
           title: `Pure Sequences: ${pure} / ${reqPure}`,
           compact: `Need ${reqPure - pure} more pure sequence(s) — 3+ consecutive same-suit cards, no Joker`,
-          msg: `You need at least <strong>${reqPure} pure sequences</strong> — consecutive cards of the same suit with <strong>no Joker</strong>${r.allowMarriageAsPure ? ' (or a Cut-Suit Marriage)' : ''}. Because Jokers cannot substitute in pure groups, form those first using <strong>🧭 Guide Me</strong> or <strong>⚡ Auto-Group</strong>.`,
+          msg: `You need at least <strong>${reqPure} pure sequences</strong> — consecutive cards of the same suit with <strong>no Joker</strong> (or a Cut-Suit Marriage / 3 Poochies). Because Jokers cannot substitute in pure groups, form those first using <strong>🧭 Guide Me</strong> or <strong>⚡ Auto-Group</strong>.`,
           targets: ['.guide-me-btn-trigger', 'button[onclick*="autoGroupFullHand"]']
         };
       }
