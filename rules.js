@@ -26,8 +26,6 @@ export const DEFAULT_RULES = {
   count3CardPureAsDeadwood: true,
   allowTunnelaAsPure: true,
   allow3TunellasShow: true,
-  allow3PoochiesAsPure: true,
-  allowMarriageAsPure: true,
   allowDoublesShow: true,
   dealtDoublesForShow: 7,
   drawnDoublesForShow: 8,
@@ -35,6 +33,7 @@ export const DEFAULT_RULES = {
   freeGameDrawnDoubles: 7,
   blockDiscardedJokerPickup: true,
   groupingTimeSec: 300,
+  honorsEnabled: true,
   eliminationEnabled: false,
   scoreLimit: 500,
   isChipsTable: false,
@@ -47,12 +46,16 @@ export const RULE_PRESETS = {
   casual: {
     ...DEFAULT_RULES,
     presetName: 'Casual Family',
-    firstDrop: 20,
+    firstDrop: 30,
     middleDrop: 50,
-    maxDeadwood: 100,
-    minPureSequences: 2,
+    maxDeadwood: null,
+    minPureSequences: 3,
+    count3CardPureAsDeadwood: false,
+    allow3TunellasShow: false,
+    allowDoublesShow: false,
     blockDiscardedJokerPickup: false,
-    groupingTimeSec: 360
+    groupingTimeSec: 600,
+    honorsEnabled: false
   },
   highStakes: {
     ...DEFAULT_RULES,
@@ -125,6 +128,15 @@ export function sanitizeRules(raw) {
   );
   const poochiesPerDeck = clampInt(src.poochiesPerDeck, 0, 2, DEFAULT_RULES.poochiesPerDeck);
   const allowDoublesShow = cardsPerPlayer >= 21 && (src.allowDoublesShow !== false);
+  let maxDeadwood;
+  if (src.maxDeadwood === null || src.maxDeadwood === '' || src.maxDeadwood === false) {
+    maxDeadwood = null;
+  } else if (src.maxDeadwood === undefined) {
+    maxDeadwood = DEFAULT_RULES.maxDeadwood;
+  } else {
+    const trimmedDw = typeof src.maxDeadwood === 'string' ? src.maxDeadwood.trim() : src.maxDeadwood;
+    maxDeadwood = trimmedDw === '' ? null : clampInt(trimmedDw, 40, 500, DEFAULT_RULES.maxDeadwood);
+  }
 
   return {
     presetName,
@@ -144,13 +156,11 @@ export function sanitizeRules(raw) {
     firstDrop: clampInt(src.firstDrop, 0, 120, DEFAULT_RULES.firstDrop),
     middleDrop: clampInt(src.middleDrop, 0, 200, DEFAULT_RULES.middleDrop),
     forfeitPenalty: DEFAULT_RULES.forfeitPenalty,
-    maxDeadwood: clampInt(src.maxDeadwood, 40, 300, DEFAULT_RULES.maxDeadwood),
+    maxDeadwood,
     minPureSequences: clampInt(src.minPureSequences, 1, 4, DEFAULT_RULES.minPureSequences),
     count3CardPureAsDeadwood: src.count3CardPureAsDeadwood !== false,
     allowTunnelaAsPure: true,
     allow3TunellasShow: src.allow3TunellasShow !== false,
-    allow3PoochiesAsPure: src.allow3PoochiesAsPure !== false,
-    allowMarriageAsPure: src.allowMarriageAsPure !== false,
     allowDoublesShow,
     dealtDoublesForShow,
     drawnDoublesForShow: Math.max(dealtDoublesForShow, drawnDoublesForShow),
@@ -158,6 +168,7 @@ export function sanitizeRules(raw) {
     freeGameDrawnDoubles: Math.max(freeScootDealtDoubles, freeGameDrawnDoubles),
     blockDiscardedJokerPickup: src.blockDiscardedJokerPickup !== false,
     groupingTimeSec: clampInt(src.groupingTimeSec, 60, 600, DEFAULT_RULES.groupingTimeSec),
+    honorsEnabled: src.honorsEnabled !== false,
     eliminationEnabled: Boolean(src.eliminationEnabled),
     scoreLimit: clampInt(src.scoreLimit, 100, 5000, DEFAULT_RULES.scoreLimit),
     isChipsTable: Boolean(src.isChipsTable),
@@ -239,6 +250,24 @@ export function resolveJokerRoles(cutCard) {
 
 export function calculateMaal(hand, cutCard, rules = DEFAULT_RULES) {
   const rConfig = sanitizeRules(rules);
+  if (!rConfig.honorsEnabled) {
+    return {
+      total: 0,
+      disabled: true,
+      details: {
+        marriages: 0,
+        marriagePts: 0,
+        tiplus: 0,
+        tipluPts: 0,
+        poochies: 0,
+        poochiePts: 0,
+        paplus: 0,
+        papluPts: 0,
+        tuplus: 0,
+        tupluPts: 0
+      }
+    };
+  }
   const roles = resolveJokerRoles(cutCard);
 
   let poochies = 0;
@@ -437,7 +466,9 @@ export function calculateGroupedDeadwood(groups, hand, cutCard, rules = DEFAULT_
     }
   }
 
-  return Math.min(points, rConfig.maxDeadwood);
+  return (rConfig.maxDeadwood !== null && rConfig.maxDeadwood > 0)
+    ? Math.min(points, rConfig.maxDeadwood)
+    : points;
 }
 
 export function getDeadwoodCards(groups, hand, cutCard, rules = DEFAULT_RULES) {
@@ -577,11 +608,10 @@ function rankValueForSequence(card) {
   return v > 0 ? [v] : [];
 }
 
-export function isPureSequence(cards, cutCard, rules = DEFAULT_RULES) {
-  const rConfig = sanitizeRules(rules);
+export function isPureSequence(cards, cutCard, _rules = DEFAULT_RULES) {
   if (!Array.isArray(cards) || cards.length < 3) return false;
-  if (rConfig.allowMarriageAsPure && isMarriageGroup(cards, cutCard)) return true;
-  if (rConfig.allow3PoochiesAsPure && isThreePoochies(cards)) return true;
+  if (isMarriageGroup(cards, cutCard)) return true;
+  if (isThreePoochies(cards)) return true;
   if (isTunella(cards)) return true;
   // A natural pure sequence cannot contain printed jokers, but CAN include a cut joker / wild card
   // as long as it is in its natural suit and number (e.g. 5♠-6♠-7♠ when 5♠ is pukka joker).
@@ -913,7 +943,7 @@ export function autoArrangeHandToGroups(cards, cutCard, rules = DEFAULT_RULES) {
     const suitNaturals = getAvailable().filter(c => c && c.suit === suit && !c.isPoochie && c.rank !== 'PJ' && c.suit !== '★');
     if (suitNaturals.length < 3) continue;
     const isMarriageWrap = Boolean(
-      effectiveRoles && rConfig.allowMarriageAsPure &&
+      effectiveRoles &&
       suit === effectiveRoles.tipluSuit && effectiveRoles.tipluRank === 'A'
     );
     const optimalSuitGroups = solveOptimalSuitPurePatterns(suitNaturals, cutCard, {
@@ -926,7 +956,7 @@ export function autoArrangeHandToGroups(cards, cutCard, rules = DEFAULT_RULES) {
       let typeLabel = `Pure Run (${g.cards.length})`;
       if (g.kind === 'TUNELLA') {
         typeLabel = `Tunella (${g.cards[0].rank}${g.cards[0].suit} x3)`;
-      } else if (isMarriageGroup(g.cards, cutCard) && rConfig.allowMarriageAsPure) {
+      } else if (isMarriageGroup(g.cards, cutCard)) {
         typeLabel = `Marriage Pure Run (${rConfig.marriagePts} pts)`;
       }
       groups.push({
@@ -939,8 +969,8 @@ export function autoArrangeHandToGroups(cards, cutCard, rules = DEFAULT_RULES) {
     }
   }
 
-  // 2. 3 Poochies -> Pure Sequence (Tunella) when allowed
-  if (rConfig.allow3PoochiesAsPure) {
+  // 2. 3 Poochies -> always counts as a Pure Sequence (Tunella)
+  {
     let searchingPoochies = true;
     while (searchingPoochies) {
       const avail = getAvailable();
