@@ -8703,9 +8703,12 @@ input.input-highlight-warning {
             declarationGroups = [];
             resetDeclarationAuxState();
             selectedCardId = null;
+            pendingDrawDropTarget = null;
+            lastConsumedDrawDropOriginRect = null;
           }
 
           // Capture visible pile/hand origins BEFORE re-rendering the board.
+          const standSnapBeforeSync = captureStandSnapshot();
           const previousIds = new Set((myHand || []).map(c => c.id));
           const previousElements = new Map();
           (myHand || []).forEach(c => {
@@ -8760,14 +8763,22 @@ input.input-highlight-warning {
             lastAnimatedMoveSeq = lastMove.seq;
           }
 
+          const dropOriginRectForSync = lastConsumedDrawDropOriginRect;
+          lastConsumedDrawDropOriginRect = null;
+
           requestAnimationFrame(() => {
             // 1. Your own draw from Stock or Discard
             if (drawnIds.length === 1 && !isNewHand && previousIds.size > 0) {
               const inferredType = (lastMove && (lastMove.type === 'DRAW_STOCK' || lastMove.type === 'DRAW_DISCARD'))
                 ? lastMove.type
                 : (msg.room?.lastAction === 'DRAW_DISCARD' ? 'DRAW_DISCARD' : 'DRAW_STOCK');
-              const srcRect = inferredType === 'DRAW_DISCARD' ? preDiscardRect : preStockRect;
+              const srcRect = inferredType === 'DRAW_DISCARD'
+                ? (dropOriginRectForSync || preDiscardRect)
+                : preStockRect;
               const srcClone = inferredType === 'DRAW_DISCARD' ? preDiscardClone : null;
+              if (inferredType === 'DRAW_DISCARD' && dropOriginRectForSync) {
+                animateStandSiblings(standSnapBeforeSync, drawnIds[0]);
+              }
               animateDrawCardFlight(inferredType, drawnIds[0], srcRect, srcClone);
             }
             // 2. Your own discard (if not already animated optimistically on click/drag)
@@ -8823,6 +8834,8 @@ input.input-highlight-warning {
         declarationGroups = [];
         resetDeclarationAuxState();
         selectedCardId = null;
+        pendingDrawDropTarget = null;
+        lastConsumedDrawDropOriginRect = null;
         hasInitializedGroupingPhase = false;
         lastRoundResultData = msg;
         if (msg.yourUser && currentAuthUser && msg.yourUser.id === currentAuthUser.id && Number.isFinite(Number(msg.yourUser.chips))) {
@@ -9500,9 +9513,37 @@ input.input-highlight-warning {
         const a = Math.ceil(unassignedCards.length / 3);
         const b = Math.ceil((unassignedCards.length - a) / 2);
         userStands = [unassignedCards.slice(0, a), unassignedCards.slice(a, a + b), unassignedCards.slice(a + b)];
+        pendingDrawDropTarget = null;
+        lastConsumedDrawDropOriginRect = null;
       } else {
-        // Drawn card(s) go to the end of Stand 1 and become selected
-        userStands[0].push(...unassignedCards);
+        let consumedDropTarget = null;
+        if (
+          pendingDrawDropTarget &&
+          pendingDrawDropTarget.pileType === 'discard' &&
+          (Date.now() - pendingDrawDropTarget.at) < 10000 &&
+          unassignedCards.length === 1 &&
+          (!pendingDrawDropTarget.expectedCardId || unassignedCards[0].id === pendingDrawDropTarget.expectedCardId) &&
+          Number.isInteger(pendingDrawDropTarget.standIdx) &&
+          pendingDrawDropTarget.standIdx >= 0 &&
+          pendingDrawDropTarget.standIdx < userStands.length
+        ) {
+          consumedDropTarget = pendingDrawDropTarget;
+        }
+        pendingDrawDropTarget = null;
+
+        if (consumedDropTarget) {
+          lastConsumedDrawDropOriginRect = consumedDropTarget.originRect || null;
+          const destStand = userStands[consumedDropTarget.standIdx];
+          const insertIdx = Math.max(0, Math.min(
+            destStand.length,
+            Number.isFinite(consumedDropTarget.insertIdx) ? consumedDropTarget.insertIdx : destStand.length
+          ));
+          destStand.splice(insertIdx, 0, ...unassignedCards);
+        } else {
+          lastConsumedDrawDropOriginRect = null;
+          // Drawn card(s) go to the end of Stand 1 and become selected
+          userStands[0].push(...unassignedCards);
+        }
         const drawnCard = unassignedCards[0];
         selectedCardId = drawnCard.id;
         setTimeout(() => {
@@ -15029,6 +15070,24 @@ input.input-highlight-warning {
 
   // --- Drag a Stock / Discard pile onto your board ---
   let draggedPileType = null;
+  let pendingDrawDropTarget = null;
+  let lastConsumedDrawDropOriginRect = null;
+
+  function buildPointerDropOriginRect(clientX, clientY) {
+    if (!Number.isFinite(clientX) || !Number.isFinite(clientY) || (clientX <= 0 && clientY <= 0)) {
+      return null;
+    }
+    const refEl = document.querySelector('#discardContainer .card') || document.getElementById('discardContainer') || document.querySelector('#standsContainer .card');
+    const w = refEl?.offsetWidth || 72;
+    const h = refEl?.offsetHeight || 104;
+    return {
+      left: clientX - w / 2,
+      top: clientY - h / 2,
+      width: w,
+      height: h
+    };
+  }
+
   function onPileDragStart(e, pileType) {
     if (!canPlayerDraw()) { e.preventDefault(); return; }
     if (pileType === 'discard' && !canPlayerDrawFromDiscard()) {
@@ -15038,6 +15097,7 @@ input.input-highlight-warning {
     }
     draggedPileType = pileType;
     draggedCardId = null;
+    pendingDrawDropTarget = null;
     if (e.dataTransfer) {
       e.dataTransfer.setData('text/plain', 'pile:' + pileType);
       e.dataTransfer.effectAllowed = 'move';
@@ -15069,11 +15129,14 @@ input.input-highlight-warning {
 
   function onPileDragEnd() {
     draggedPileType = null;
+    stopStandScroll();
     document.getElementById('discardContainer')?.classList.remove('is-dragging-pile');
-    document.querySelectorAll('.stand-rack').forEach(el => el.classList.remove('pile-drop-ready'));
+    document.querySelectorAll('.stand-rack').forEach(el => el.classList.remove('pile-drop-ready', 'drag-over-stand', 'stand-rack-drop-hover'));
+    document.querySelectorAll('.card.drag-over-left, .card.drag-over-right').forEach(el => el.classList.remove('drag-over-left', 'drag-over-right'));
+    document.querySelectorAll('.scroll-btn-drag-active, .scroll-btn-fast').forEach(b => b.classList.remove('scroll-btn-drag-active', 'scroll-btn-fast'));
   }
 
-  function completePileDrop(pileType) {
+  function completePileDrop(pileType, dropTarget = null) {
     if (!canPlayerDraw()) {
       onPileDragEnd();
       return;
@@ -15085,7 +15148,7 @@ input.input-highlight-warning {
         onPileDragEnd();
         return;
       }
-      drawDiscard();
+      drawDiscard(dropTarget);
     }
     onPileDragEnd();
   }
@@ -15228,25 +15291,28 @@ input.input-highlight-warning {
   }
 
   function onGroupDragOver(e, clusterEl) {
-    if (!draggedCardId && !(draggedGroupCardIds && draggedGroupCardIds.length > 0)) return;
+    const isDiscardPileDrag = draggedPileType === 'discard';
+    if (!draggedCardId && !(draggedGroupCardIds && draggedGroupCardIds.length > 0) && !isDiscardPileDrag) return;
     e.preventDefault();
     e.stopPropagation();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
     const rack = clusterEl?.closest?.('.stand-rack');
     if (rack && rack.id) {
+      document.querySelectorAll('.stand-rack.drag-over-stand').forEach(r => { if (r !== rack) r.classList.remove('drag-over-stand'); });
       rack.classList.add('drag-over-stand');
       handleStandEdgeDragScroll(rack.querySelector('.stand-cards'), e.clientX);
       const m = rack.id.match(/^stand-rack-(\d+)$/);
       if (m) {
         const sIdx = parseInt(m[1], 10);
-        const excl = draggedGroupCardIds ? new Set(draggedGroupCardIds) : new Set([draggedCardId]);
+        const excl = draggedGroupCardIds ? new Set(draggedGroupCardIds) : (draggedCardId ? new Set([draggedCardId]) : null);
         highlightStandDropEdge(sIdx, e.clientX, excl);
       }
     }
   }
 
   function onGroupDrop(e, clusterEl) {
-    if (!draggedCardId && !(draggedGroupCardIds && draggedGroupCardIds.length > 0)) return;
+    const isPileDrag = Boolean(draggedPileType);
+    if (!draggedCardId && !(draggedGroupCardIds && draggedGroupCardIds.length > 0) && !isPileDrag) return;
     e.preventDefault();
     e.stopPropagation();
     const rack = clusterEl?.closest?.('.stand-rack');
@@ -15294,10 +15360,16 @@ input.input-highlight-warning {
     e.preventDefault();
     e.stopPropagation();
     const el = document.getElementById('card-' + cardId);
-    if ((draggedCardId || draggedGroupCardIds) && el && el.closest) {
+    const isDiscardPileDrag = draggedPileType === 'discard';
+    if ((draggedCardId || draggedGroupCardIds || isDiscardPileDrag) && el && el.closest) {
       handleStandEdgeDragScroll(el.closest('.stand-cards'), e.clientX);
+      const rack = el.closest('.stand-rack');
+      if (rack) {
+        document.querySelectorAll('.stand-rack.drag-over-stand').forEach(r => { if (r !== rack) r.classList.remove('drag-over-stand'); });
+        rack.classList.add('drag-over-stand');
+      }
     }
-    if (!draggedCardId && !(draggedGroupCardIds && draggedGroupCardIds.length > 0)) return;
+    if (!draggedCardId && !(draggedGroupCardIds && draggedGroupCardIds.length > 0) && !isDiscardPileDrag) return;
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
     if (draggedCardId === cardId) return;
     if (draggedGroupCardIds && draggedGroupCardIds.includes(cardId)) return;
@@ -15328,6 +15400,26 @@ input.input-highlight-warning {
 
     const rect = targetEl ? targetEl.getBoundingClientRect() : null;
     const insertAfter = Boolean(rect && (e.clientX >= rect.left + rect.width / 2));
+
+    if (draggedPileType) {
+      const pileType = draggedPileType;
+      let dropTarget = null;
+      if (pileType === 'discard') {
+        const targetStandIdx = userStands.findIndex(s => (s || []).some(c => c && c.id === targetCardId));
+        if (targetStandIdx !== -1) {
+          const cardIdx = userStands[targetStandIdx].findIndex(c => c && c.id === targetCardId);
+          dropTarget = {
+            standIdx: targetStandIdx,
+            insertIdx: cardIdx + (insertAfter ? 1 : 0),
+            expectedCardId: roomState?.topDiscard?.id || null,
+            originRect: buildPointerDropOriginRect(e.clientX, e.clientY)
+          };
+        }
+      }
+      completePileDrop(pileType, dropTarget);
+      onCardDragEnd(e);
+      return;
+    }
 
     if (draggedGroupCardIds && draggedGroupCardIds.length > 0) {
       const targetStandIdx = userStands.findIndex(s => (s || []).some(c => c && c.id === targetCardId));
@@ -15973,12 +16065,27 @@ input.input-highlight-warning {
         touchPileGhost.style.transform = `translate(-50%, -50%) scale(1.09) rotate(${tilt.toFixed(1)}deg)`;
       }
 
+      document.querySelectorAll('.drag-over-left, .drag-over-right, .stand-rack-drop-hover')
+        .forEach(node => node.classList.remove('drag-over-left', 'drag-over-right', 'stand-rack-drop-hover'));
+
       const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
-      document.querySelectorAll('.stand-rack-drop-hover').forEach(node => node.classList.remove('stand-rack-drop-hover'));
-      if (targetEl) {
-        const standRackTarget = targetEl.closest('.stand-rack');
-        if (standRackTarget) {
-          standRackTarget.classList.add('stand-rack-drop-hover');
+      if (touchPileState.pileType === 'discard') {
+        const inStandZone = Boolean(targetEl && targetEl.closest && (targetEl.closest('.stand-rack') || targetEl.closest('#standsContainer')));
+        if (inStandZone) {
+          touchPileState.dropTarget = findTouchStandDropTarget(touch.clientX, touch.clientY, null);
+        } else {
+          stopStandScroll();
+          document.querySelectorAll('.scroll-btn-drag-active, .scroll-btn-fast').forEach(b => b.classList.remove('scroll-btn-drag-active', 'scroll-btn-fast'));
+          touchPileState.dropTarget = null;
+        }
+      } else {
+        touchPileState.dropTarget = null;
+        if (targetEl) {
+          const standRackTarget = targetEl.closest('.stand-rack');
+          if (standRackTarget) {
+            standRackTarget.classList.add('stand-rack-drop-hover');
+            touchPileState.dropTarget = { type: 'stand' };
+          }
         }
       }
     }
@@ -15988,7 +16095,12 @@ input.input-highlight-warning {
     document.body.classList.remove('is-dragging-card-mobile');
     if (!touchPileState) return;
 
+    let ghostRect = null;
     if (touchPileGhost) {
+      const gr = touchPileGhost.getBoundingClientRect();
+      if (gr && gr.width && gr.height) {
+        ghostRect = { left: gr.left, top: gr.top, width: gr.width, height: gr.height };
+      }
       touchPileGhost.remove();
       touchPileGhost = null;
     }
@@ -16004,10 +16116,30 @@ input.input-highlight-warning {
       const touch = e.changedTouches ? e.changedTouches[0] : null;
       const targetEl = touch ? document.elementFromPoint(touch.clientX, touch.clientY) : null;
 
-      document.querySelectorAll('.stand-rack-drop-hover').forEach(node => node.classList.remove('stand-rack-drop-hover'));
-      document.querySelectorAll('.stand-rack').forEach(el => el.classList.remove('pile-drop-ready'));
+      let resolvedDropTarget = touchPileState.dropTarget || null;
+      if (pileType === 'discard' && touch) {
+        const inStandZone = Boolean(targetEl && targetEl.closest && (targetEl.closest('.stand-rack') || targetEl.closest('#standsContainer')));
+        resolvedDropTarget = inStandZone ? findTouchStandDropTarget(touch.clientX, touch.clientY, null) : null;
+      }
 
-      if (targetEl) {
+      document.querySelectorAll('.drag-over-left, .drag-over-right, .stand-rack-drop-hover, .scroll-btn-drag-active, .scroll-btn-fast')
+        .forEach(node => node.classList.remove('drag-over-left', 'drag-over-right', 'stand-rack-drop-hover', 'scroll-btn-drag-active', 'scroll-btn-fast'));
+      document.querySelectorAll('.stand-rack').forEach(el => el.classList.remove('pile-drop-ready'));
+      stopStandScroll();
+
+      if (pileType === 'discard') {
+        if (resolvedDropTarget && resolvedDropTarget.type === 'stand' && Number.isInteger(resolvedDropTarget.targetStandIdx)) {
+          completePileDrop('discard', {
+            standIdx: resolvedDropTarget.targetStandIdx,
+            insertIdx: resolvedDropTarget.insertIdx,
+            expectedCardId: roomState?.topDiscard?.id || null,
+            originRect: ghostRect
+          });
+          touchPileState = null;
+          draggedPileType = null;
+          return;
+        }
+      } else if (targetEl) {
         const standRackTarget = targetEl.closest('.stand-rack');
         if (standRackTarget) {
           completePileDrop(pileType);
@@ -16039,8 +16171,10 @@ input.input-highlight-warning {
     if (touchPileState && touchPileState.sourceEl) {
       touchPileState.sourceEl.style.opacity = '';
     }
-    document.querySelectorAll('.stand-rack-drop-hover').forEach(node => node.classList.remove('stand-rack-drop-hover'));
+    document.querySelectorAll('.drag-over-left, .drag-over-right, .stand-rack-drop-hover, .scroll-btn-drag-active, .scroll-btn-fast')
+      .forEach(node => node.classList.remove('drag-over-left', 'drag-over-right', 'stand-rack-drop-hover', 'scroll-btn-drag-active', 'scroll-btn-fast'));
     document.querySelectorAll('.stand-rack').forEach(el => el.classList.remove('pile-drop-ready'));
+    stopStandScroll();
     touchPileState = null;
     draggedPileType = null;
   }
@@ -16247,11 +16381,13 @@ input.input-highlight-warning {
     e.preventDefault();
     const rack = document.getElementById('stand-rack-' + standIdx);
     if (rack) {
+      document.querySelectorAll('.stand-rack.drag-over-stand').forEach(r => { if (r !== rack) r.classList.remove('drag-over-stand'); });
       rack.classList.add('drag-over-stand');
-      if (draggedCardId || (draggedGroupCardIds && draggedGroupCardIds.length > 0)) {
+      const isDiscardPileDrag = draggedPileType === 'discard';
+      if (draggedCardId || (draggedGroupCardIds && draggedGroupCardIds.length > 0) || isDiscardPileDrag) {
         if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
         handleStandEdgeDragScroll(rack.querySelector('.stand-cards'), e.clientX);
-        const excl = draggedGroupCardIds ? new Set(draggedGroupCardIds) : new Set([draggedCardId]);
+        const excl = draggedGroupCardIds ? new Set(draggedGroupCardIds) : (draggedCardId ? new Set([draggedCardId]) : null);
         highlightStandDropEdge(standIdx, e.clientX, excl);
       }
     }
@@ -16277,8 +16413,19 @@ input.input-highlight-warning {
     const rack = document.getElementById('stand-rack-' + targetStandIdx);
     if (rack) rack.classList.remove('drag-over-stand','pile-drop-ready');
     if (draggedPileType) {
-      const pileType=draggedPileType;
-      completePileDrop(pileType);
+      const pileType = draggedPileType;
+      let dropTarget = null;
+      if (pileType === 'discard') {
+        const pos = resolveStandInsertPosition(targetStandIdx, e.clientX);
+        dropTarget = {
+          standIdx: targetStandIdx,
+          insertIdx: pos.insertIdx,
+          expectedCardId: roomState?.topDiscard?.id || null,
+          originRect: buildPointerDropOriginRect(e.clientX, e.clientY)
+        };
+      }
+      completePileDrop(pileType, dropTarget);
+      onCardDragEnd(e);
       return;
     }
 
@@ -16441,18 +16588,37 @@ input.input-highlight-warning {
   }
   function drawStock() { 
     if (!canPlayerDraw()) return;
+    pendingDrawDropTarget = null;
+    lastConsumedDrawDropOriginRect = null;
     soundSystem.playCardDraw();
     if (isDemo) { simulateDrawStock(); return; }
     ws.send(JSON.stringify({ type: 'DRAW_STOCK' })); 
   }
-  function drawDiscard() { 
+  function drawDiscard(dropTarget = null) { 
     if (!canPlayerDraw()) return;
     if (!canPlayerDrawFromDiscard()) {
       window.alert('A discarded Joker cannot be picked up from the discard pile. (Only the initial open card dealt at the start of the round can be picked up if it is a Joker). You must draw from the Stock deck.');
       return;
     }
+    if (dropTarget && Number.isInteger(dropTarget.standIdx)) {
+      pendingDrawDropTarget = {
+        pileType: 'discard',
+        standIdx: dropTarget.standIdx,
+        insertIdx: dropTarget.insertIdx,
+        expectedCardId: dropTarget.expectedCardId || roomState?.topDiscard?.id || null,
+        originRect: dropTarget.originRect || null,
+        at: Date.now()
+      };
+    } else {
+      pendingDrawDropTarget = null;
+      lastConsumedDrawDropOriginRect = null;
+    }
     soundSystem.playCardDraw();
-    if (isDemo) { simulateDrawDiscard(); return; }
+    if (isDemo) { simulateDrawDiscard(pendingDrawDropTarget); return; }
+    if (!ws || ws.readyState !== 1) {
+      pendingDrawDropTarget = null;
+      return;
+    }
     ws.send(JSON.stringify({ type: 'DRAW_DISCARD' })); 
   }
   let dropConfirming = false;
@@ -19131,25 +19297,45 @@ input.input-highlight-warning {
     requestAnimationFrame(() => animateDrawCardFlight('DRAW_STOCK', newCard.id, sourceRect, null));
   }
 
-  function simulateDrawDiscard() {
+  function simulateDrawDiscard(dropTarget = null) {
     if (!canPlayerDraw()) return;
     if (!canPlayerDrawFromDiscard()) {
       window.alert('A discarded Joker cannot be picked up from the discard pile. (Only the initial open card dealt at the start of the round can be picked up if it is a Joker). You must draw from the Stock deck.');
       return;
     }
     soundSystem.playCardDraw();
+    const standSnap = captureStandSnapshot();
     const preDcCard = document.querySelector('#discardContainer .card');
     const sourceRect = (preDcCard || document.getElementById('discardContainer'))?.getBoundingClientRect() || null;
     const sourceClone = preDcCard ? preDcCard.cloneNode(true) : null;
     if (!roomState.topDiscard) return;
     const drawn = roomState.topDiscard;
 
-    // Requirement: When drawing a card, the drawn card should go to the end of Stand 1
     while (!userStands || userStands.length < 3) {
       if (!userStands) userStands = [];
       userStands.push([]);
     }
-    userStands[0].push(drawn);
+    const activeTarget = dropTarget || pendingDrawDropTarget;
+    pendingDrawDropTarget = null;
+    lastConsumedDrawDropOriginRect = null;
+
+    let droppedCustomSpot = false;
+    if (
+      activeTarget &&
+      Number.isInteger(activeTarget.standIdx) &&
+      activeTarget.standIdx >= 0 &&
+      activeTarget.standIdx < userStands.length
+    ) {
+      const targetStand = userStands[activeTarget.standIdx];
+      const insertIdx = Math.max(0, Math.min(
+        targetStand.length,
+        Number.isFinite(activeTarget.insertIdx) ? activeTarget.insertIdx : targetStand.length
+      ));
+      targetStand.splice(insertIdx, 0, drawn);
+      droppedCustomSpot = true;
+    } else {
+      userStands[0].push(drawn);
+    }
     myHand = userStands.flat();
 
     const meP = roomState.players.find(p => p.id === 'p_demo');
@@ -19167,7 +19353,13 @@ input.input-highlight-warning {
       onGuidedPracticeAction('DRAW');
     }
     renderAll(calculateLocalMaal());
-    requestAnimationFrame(() => animateDrawCardFlight('DRAW_DISCARD', drawn.id, sourceRect, sourceClone));
+    const flightSourceRect = activeTarget?.originRect || sourceRect;
+    requestAnimationFrame(() => {
+      if (droppedCustomSpot) {
+        animateStandSiblings(standSnap, drawn.id);
+      }
+      animateDrawCardFlight('DRAW_DISCARD', drawn.id, flightSourceRect, sourceClone);
+    });
   }
 
   function simulateDiscard() {
