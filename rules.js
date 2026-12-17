@@ -56,32 +56,6 @@ export const RULE_PRESETS = {
     blockDiscardedJokerPickup: false,
     groupingTimeSec: 600,
     honorsEnabled: false
-  },
-  highStakes: {
-    ...DEFAULT_RULES,
-    presetName: 'High-Stakes Marriage',
-    poochiesPerDeck: 2,
-    marriagePts: 75,
-    tiplu1: 30,
-    tiplu2: 60,
-    tipluPts: 30,
-    poochie1: 30,
-    poochie2: 75,
-    poochie3: 110,
-    papluTaplu1: 15,
-    papluTaplu2: 40,
-    papluTaplu3: 70,
-    firstDrop: 40,
-    middleDrop: 80,
-    maxDeadwood: 150
-  },
-  tournament: {
-    ...DEFAULT_RULES,
-    presetName: 'Tournament',
-    maxDeadwood: 210,
-    count3CardPureAsDeadwood: false,
-    eliminationEnabled: true,
-    scoreLimit: 500
   }
 };
 

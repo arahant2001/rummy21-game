@@ -4732,6 +4732,236 @@ input.input-highlight-warning {
   line-height: 1.35;
 }
 .table-type-note.is-chips { color: #fde68a; }
+.lobby-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 11px;
+  background: rgba(3, 14, 10, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 10px;
+}
+.lobby-mode-tab {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9cb5a8;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all .15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.lobby-mode-tab:hover { color: #e2e8f0; background: rgba(255, 255, 255, 0.05); }
+.lobby-mode-tab.is-active {
+  background: linear-gradient(135deg, rgba(217, 182, 92, 0.24), rgba(22, 82, 56, 0.88));
+  border-color: rgba(241, 210, 122, 0.55);
+  color: #fef08a;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+.table-style-box {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(4, 16, 11, 0.55);
+}
+.table-style-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.table-style-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: #9cb5a8;
+}
+.table-style-custom-tag {
+  font-size: 10px;
+  font-weight: 800;
+  color: #fde68a;
+  background: rgba(217, 182, 92, 0.16);
+  border: 1px solid rgba(241, 210, 122, 0.4);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.table-style-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.table-style-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(3, 12, 8, 0.45);
+  color: #b7cbc1;
+  cursor: pointer;
+  transition: all .15s ease;
+  user-select: none;
+}
+.table-style-option:hover {
+  border-color: rgba(217, 182, 92, 0.38);
+  background: rgba(12, 38, 27, 0.65);
+}
+.table-style-option.is-active {
+  border-color: rgba(241, 210, 122, 0.52);
+  background: rgba(22, 62, 44, 0.55);
+  color: #f8fafc;
+}
+.table-style-option input[type="radio"] {
+  width: 14px;
+  height: 14px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: #f1d27a;
+  cursor: pointer;
+}
+.table-style-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.table-style-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.25;
+}
+.table-style-option.is-active .table-style-title { color: #fef08a; }
+.table-style-sub {
+  font-size: 10px;
+  line-height: 1.25;
+  opacity: 0.85;
+  font-weight: 600;
+}
+.lobby-tourney-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 9px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(4, 16, 11, 0.55);
+}
+.lobby-tourney-bar.is-active {
+  border-color: rgba(241, 210, 122, 0.52);
+  background: rgba(68, 52, 16, 0.32);
+}
+.lobby-tourney-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #e2e8f0;
+  cursor: pointer;
+  user-select: none;
+}
+.lobby-tourney-check input { width: 15px; height: 15px; accent-color: #f1d27a; cursor: pointer; margin: 0; }
+.lobby-tourney-limit {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde68a;
+}
+.lobby-tourney-bar.is-active .lobby-tourney-limit { display: inline-flex; }
+.lobby-tourney-limit input {
+  width: 68px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(241, 210, 122, 0.45);
+  background: rgba(3, 12, 8, 0.85);
+  color: #fef08a;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+.btn-rand-code {
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #cfdad4;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all .15s ease;
+}
+.btn-rand-code:hover {
+  border-color: rgba(217, 182, 92, 0.48);
+  background: rgba(217, 182, 92, 0.14);
+  color: #fef08a;
+}
+.join-room-preview {
+  margin-top: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(4, 16, 11, 0.62);
+  font-size: 11.5px;
+  color: #9db8ac;
+  line-height: 1.42;
+}
+.join-room-preview.is-open {
+  border-color: rgba(50, 197, 138, 0.45);
+  background: rgba(12, 46, 33, 0.68);
+  color: #d1fae5;
+}
+.join-room-preview.is-busy {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(58, 38, 10, 0.52);
+  color: #fde68a;
+}
+.join-room-preview-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.join-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+}
+.join-preview-badge.is-gold {
+  background: rgba(217, 182, 92, 0.18);
+  border-color: rgba(241, 210, 122, 0.42);
+  color: #fde68a;
+}
+.lobby-create-rules-wrap {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+@media (max-width: 480px) {
+  .table-style-grid { grid-template-columns: 1fr; }
+}
 .auth-modal-card {
   max-width: 430px;
   width: 94vw;
@@ -4950,11 +5180,7 @@ input.input-highlight-warning {
     South Indian Open Joker Table &bull; Winner Takes Honors
   </div>
   <div class="lobby-meta-bar">
-    <span id="lobbyMetaDecksText">3–5 Decks &bull; Max 10 Players</span>
-    <span class="meta-dot">&bull;</span>
-    <span>Marriage &amp; Honors Points</span>
-    <span class="meta-dot">&bull;</span>
-    <span>Customizable</span>
+    <span id="lobbyMetaDecksText">3 Decks &bull; 21 Cards/Hand &bull; Max 6 Players</span>
   </div>
   <div id="lobbyTourBanner" class="lobby-tour-banner" style="display:none;" aria-hidden="true"></div>
   <div id="rejoinBanner" class="rejoin-banner">
@@ -4974,32 +5200,84 @@ input.input-highlight-warning {
 
   <div class="lobby-paths">
     <div class="lobby-path-card is-primary">
-      <div class="lobby-path-head">
-        <span class="lobby-path-title">🏠 Join or Host a Table</span>
-        <span class="lobby-path-tag" id="lobbyTableTypeTag">Friendly Table</span>
+      <div class="lobby-mode-tabs" role="tablist" aria-label="Join or Create Table">
+        <button type="button" id="tabJoinTable" class="lobby-mode-tab is-active" role="tab" aria-selected="true" onclick="switchLobbyMode('join')">🚪 Join Table</button>
+        <button type="button" id="tabCreateTable" class="lobby-mode-tab" role="tab" aria-selected="false" onclick="switchLobbyMode('create')">✨ Create Table</button>
       </div>
-      <div class="lobby-path-desc">Enter the shared room code from your family or host to play together on any device.</div>
-      <div class="table-type-toggle" role="group" aria-label="Table Type">
-        <button type="button" id="btnTypeFriendly" class="table-type-btn is-active" onclick="updateLobbyTableType(false)">
-          <span class="table-type-title">🤝 Friendly Table</span>
-          <span class="table-type-sub">No Chips • Guests OK</span>
-        </button>
-        <button type="button" id="btnTypeChips" class="table-type-btn is-chips" onclick="updateLobbyTableType(true)">
-          <span class="table-type-title">🪙 Chips Table</span>
-          <span class="table-type-sub">Sign-In Required</span>
-        </button>
+
+      <div id="lobbyJoinPanel">
+        <div class="lobby-path-inline">
+          <input id="joinRoomId" placeholder="Room code shared by your host" value="" aria-label="Join Room Code" oninput="clearLobbyFieldFeedback('room'); scheduleJoinRoomPreview()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); joinRoom({ intent: 'join' }); }" />
+          <button type="button" id="btnJoinTable" class="btn-primary" onclick="joinRoom({ intent: 'join' })">Join Table</button>
+        </div>
+        <div id="joinRoomPreview" class="join-room-preview" style="display:none;"></div>
       </div>
-      <div id="lobbyTableTypeNote" class="table-type-note">Friendly play — no Chips wagered. Guests and signed-in accounts welcome.</div>
-      <div class="lobby-path-inline">
-        <input id="roomId" placeholder="Room code (e.g. FAMILY)" value="FAMILY" aria-label="Room Code" oninput="clearLobbyFieldFeedback('room')" onkeydown="if (event.key === 'Enter') { event.preventDefault(); joinRoom(); }" />
-        <button type="button" id="btnEnterTable" class="btn-primary" onclick="joinRoom()">Enter Table</button>
+
+      <div id="lobbyCreatePanel" style="display:none;">
+        <div class="lobby-path-desc">Pick Classic or Casual rules, choose Friendly or Chips, and share your room code.</div>
+
+        <div class="table-style-box" role="radiogroup" aria-label="Table Style">
+          <div class="table-style-header">
+            <span class="table-style-label">Table Style</span>
+            <span id="tableStyleCustomTag" class="table-style-custom-tag" style="display:none;">Custom</span>
+          </div>
+          <div class="table-style-grid">
+            <label id="btnPresetClassic" class="table-style-option is-active">
+              <input type="radio" id="radioPresetClassic" name="lobbyTableStyle" value="classic" checked onchange="applyPresetToLobby('classic')" />
+              <span class="table-style-copy">
+                <span class="table-style-title">♠️ Classic</span>
+                <span class="table-style-sub">Honors On, Club Rules</span>
+              </span>
+            </label>
+            <label id="btnPresetCasual" class="table-style-option">
+              <input type="radio" id="radioPresetCasual" name="lobbyTableStyle" value="casual" onchange="applyPresetToLobby('casual')" />
+              <span class="table-style-copy">
+                <span class="table-style-title">🌿 Casual</span>
+                <span class="table-style-sub">No Honors, Relaxed Rules</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="table-type-toggle" role="group" aria-label="Table Type">
+          <button type="button" id="btnTypeFriendly" class="table-type-btn is-active" onclick="updateLobbyTableType(false)">
+            <span class="table-type-title">🤝 Friendly Table</span>
+            <span class="table-type-sub">No Chips • Guests OK</span>
+          </button>
+          <button type="button" id="btnTypeChips" class="table-type-btn is-chips" onclick="updateLobbyTableType(true)">
+            <span class="table-type-title">🪙 Chips Table</span>
+            <span class="table-type-sub">Sign-In Required</span>
+          </button>
+        </div>
+        <div id="lobbyTableTypeNote" class="table-type-note" style="display:none;"></div>
+
+        <div id="lobbyTourneyBar" class="lobby-tourney-bar">
+          <label class="lobby-tourney-check" title="Track points toward an elimination cutoff without changing deadwood or other table rules">
+            <input type="checkbox" id="chkLobbyTournament" onchange="updateLobbyRuleField('eliminationEnabled', this.checked)" />
+            <span>🏆 Tournament Mode</span>
+          </label>
+          <label class="lobby-tourney-limit" id="lobbyTourneyLimitWrap" title="Exceeding this cumulative score (excluding Honors) eliminates the player">
+            Cutoff:
+            <input type="number" id="lobbyTourneyScoreLimit" min="100" max="5000" step="50" value="500" onchange="updateLobbyRuleField('scoreLimit', this.value)" />
+            pts
+          </label>
+        </div>
+
+        <div class="lobby-path-inline">
+          <input id="createRoomId" placeholder="Room code (e.g. FAMILY)" value="FAMILY" aria-label="Create Room Code" oninput="clearLobbyFieldFeedback('room')" onkeydown="if (event.key === 'Enter') { event.preventDefault(); joinRoom({ intent: 'create' }); }" />
+          <button type="button" class="btn-rand-code" onclick="generateRandomRoomCode()" title="Generate random room code">🎲 New</button>
+          <button type="button" id="btnCreateTable" class="btn-primary" onclick="joinRoom({ intent: 'create' })">Create Table</button>
+        </div>
+
+        <div class="lobby-create-rules-wrap">
+          <div id="lobbyRulesPanel" class="lobby-rules-panel"></div>
+        </div>
       </div>
     </div>
 
     <div class="lobby-path-card" id="soloPracticeCard">
       <div class="lobby-path-head">
-        <span class="lobby-path-title">🃏 Solo Practice &amp; Tutorial</span>
-        <span class="lobby-path-tag" id="soloPracticeTag">Offline Solo</span>
+        <span class="lobby-path-title">🃏 Solo Practice</span>
       </div>
       <div class="lobby-path-desc">Play offline at your own pace with simulated table players — no server or room code needed.</div>
       <button type="button" class="lobby-path-action" id="btnStartSoloPractice" onclick="launchSoloPractice()">
@@ -5008,13 +5286,10 @@ input.input-highlight-warning {
       </button>
       <label class="solo-guided-toggle">
         <input type="checkbox" id="soloGuidedCheckbox" onchange="onSoloGuidedToggleChange(this.checked)" />
-        <span>Include <strong>Guided Lesson</strong> <span class="solo-guided-hint">(evaluate/scoot, draw, move, discard, sequences &amp; show — recommended for first-time players)</span></span>
+        <span>Include <strong>Guided Lesson</strong> <span class="solo-guided-hint">(step-by-step walkthrough &mdash; recommended for first-time players)</span></span>
       </label>
     </div>
   </div>
-
-  <div class="lobby-secondary-divider">Optional Table Settings</div>
-  <div id="lobbyRulesPanel" class="lobby-rules-panel"></div>
 </div>
 
 <!-- Main Game View -->
@@ -5066,17 +5341,10 @@ input.input-highlight-warning {
 
   <div class="game-hero">
     <div class="game-hero-copy">
-      <div class="game-kicker">Family Table</div>
       <div class="game-title">21 Card Rummy</div>
-      <div class="game-subtitle" id="gameHeroSubtitle">Open Joker • <span class="winner-honors-tag">Winner Takes Honors</span></div>
+      <div class="game-subtitle" id="gameHeroSubtitle">Open Joker</div>
     </div>
     <div class="connection-pill" id="connectionStatus">Live Table</div>
-  </div>
-
-  <div id="stageGuide" class="stage-guide">
-    <span class="stage-icon">🎴</span>
-    <span id="stageGuideText"><strong>Your turn:</strong> draw a card to begin.</span>
-    <span class="hint">Tap a card to select it</span>
   </div>
   <div id="demoControls" class="demo-controls" style="display:none">
     <span class="demo-controls-title">🧪 Test Table Turns</span>
@@ -5117,7 +5385,7 @@ input.input-highlight-warning {
       <!-- Stock Deck Pile with 3D Stack & Cut Joker -->
       <div class="pile-wrapper stock-pile-wrapper">
         <div class="pile-title">Stock Deck</div>
-        <div id="stockActionHint" class="pile-action-hint">Double-tap or drag to draw</div>
+        <div id="stockActionHint" class="pile-action-hint">Drag or double-tap</div>
         <div class="stock-with-cut">
           <div id="cutCardContainer" class="cut-card-under-stock" aria-label="Cut Joker"></div>
           <div id="stockDeckBtn" class="card deck-card pile-draggable" draggable="true"
@@ -5146,7 +5414,7 @@ input.input-highlight-warning {
             📜 History (<span id="discardHistoryCount">0</span>)
           </button>
         </div>
-        <div id="discardActionHint" class="pile-action-hint">Double-tap to pick up • Tap or drag card here to discard</div>
+        <div id="discardActionHint" class="pile-action-hint">Drag or double-tap</div>
         <div class="discard-stack-area">
           <div id="discardHistory" class="discard-history" aria-label="Previous discard cards"></div>
           <div id="discardContainer" class="pile-drop-source" draggable="true"
@@ -5173,7 +5441,6 @@ input.input-highlight-warning {
         <span class="hand-heading-title">Your Hand</span>
         <span class="hand-heading-count"><span id="handCount">21</span> cards</span>
       </div>
-      <span class="hand-heading-hint">Drag Stock / Discard here • Drag card to Discard pile to discard</span>
     </div>
 
     <!-- Stands Toolbar -->
@@ -5239,9 +5506,9 @@ input.input-highlight-warning {
       <div class="action-label">Your Move</div>
     </div>
     <div class="actions-grid">
-      <button id="btnDrop" class="btn-action btn-drop" onclick="dropHand()"><span><b>Scoot</b><small class="action-sub">before drawing</small></span></button>
-      <button id="btnDiscard" class="btn-action btn-discard" onclick="handleDiscardOrDrawClick()" style="display:none;"><span><b id="btnDiscardLabel">Discard Card</b><small id="btnDiscardSub" class="action-sub">selected card</small></span></button>
-      <button id="btnDeclare" class="btn-action btn-declare" onclick="declareShow()"><span><b>Show / Declare</b><small class="action-sub">available after drawing</small></span></button>
+      <button id="btnDrop" class="btn-action btn-drop" onclick="dropHand()"><span><b>Scoot</b><small class="action-sub">before draw</small></span></button>
+      <button id="btnDiscard" class="btn-action btn-discard" onclick="handleDiscardOrDrawClick()" style="display:none;"><span><b id="btnDiscardLabel">Discard Card</b><small id="btnDiscardSub" class="action-sub">selected</small></span></button>
+      <button id="btnDeclare" class="btn-action btn-declare" onclick="declareShow()"><span><b>Show / Declare</b><small class="action-sub">after draw</small></span></button>
     </div>
   </div>
 </div>
@@ -6806,38 +7073,26 @@ input.input-highlight-warning {
       blockDiscardedJokerPickup: false,
       groupingTimeSec: 600,
       honorsEnabled: false
-    },
-    highStakes: {
-      ...DEFAULT_RULES,
-      presetName: 'High-Stakes Marriage',
-      poochiesPerDeck: 2,
-      marriagePts: 75,
-      tiplu1: 30,
-      tiplu2: 60,
-      tipluPts: 30,
-      poochie1: 30,
-      poochie2: 75,
-      poochie3: 110,
-      papluTaplu1: 15,
-      papluTaplu2: 40,
-      papluTaplu3: 70,
-      firstDrop: 40,
-      middleDrop: 80,
-      maxDeadwood: 150
-    },
-    tournament: {
-      ...DEFAULT_RULES,
-      presetName: 'Tournament',
-      maxDeadwood: 210,
-      count3CardPureAsDeadwood: false,
-      eliminationEnabled: true,
-      scoreLimit: 500
     }
   };
+  const CHIPS_RULE_KEYS = new Set(['isChipsTable', 'pointsPerChip', 'honorsPerChip']);
+  const MODE_OVERLAY_KEYS = new Set(['isChipsTable', 'pointsPerChip', 'honorsPerChip', 'eliminationEnabled', 'scoreLimit']);
   function clampRuleInt(val, min, max, fallback) {
     const n = Number(val);
     if (!Number.isFinite(n)) return fallback;
     return Math.max(min, Math.min(max, Math.round(n)));
+  }
+  function getBasePresetKey(r) {
+    if (!r) return 'classic';
+    return Object.keys(RULE_PRESETS).find(k =>
+      Object.keys(DEFAULT_RULES).every(f => f === 'presetName' || MODE_OVERLAY_KEYS.has(f) || RULE_PRESETS[k][f] === r[f])
+    ) || 'custom';
+  }
+  function inferPresetName(r) {
+    const key = getBasePresetKey(r);
+    if (key === 'classic') return RULE_PRESETS.classic.presetName;
+    if (key === 'casual') return RULE_PRESETS.casual.presetName;
+    return 'Custom House Rules';
   }
   function sanitizeClientRules(raw) {
     const src = (raw && typeof raw === 'object') ? raw : {};
@@ -6908,7 +7163,10 @@ input.input-highlight-warning {
   let customLobbyRules = { ...DEFAULT_RULES };
   try {
     const storedRules = localStorage.getItem('rummy_custom_rules');
-    if (storedRules) customLobbyRules = sanitizeClientRules(JSON.parse(storedRules));
+    if (storedRules) {
+      customLobbyRules = sanitizeClientRules(JSON.parse(storedRules));
+      customLobbyRules.presetName = inferPresetName(customLobbyRules);
+    }
   } catch (_) {}
   function saveLobbyRules() {
     try { localStorage.setItem('rummy_custom_rules', JSON.stringify(customLobbyRules)); } catch (_) {}
@@ -6928,7 +7186,18 @@ input.input-highlight-warning {
       const normalized = key === 'isChipsTable'
         ? Boolean(val === true || val === 'true')
         : clampRuleInt(val, 1, 100, DEFAULT_RULES[key]);
-      return sanitizeClientRules({ ...base, [key]: normalized });
+      const next = sanitizeClientRules({ ...base, [key]: normalized });
+      next.presetName = inferPresetName(next);
+      return next;
+    }
+    if (key === 'eliminationEnabled' || key === 'scoreLimit') {
+      // Tournament Mode never alters deadwood or pure-group rules; it stays an overlay on Classic/Casual/Custom.
+      const normalized = key === 'eliminationEnabled'
+        ? Boolean(val === true || val === 'true')
+        : clampRuleInt(val, 100, 5000, DEFAULT_RULES.scoreLimit);
+      const next = sanitizeClientRules({ ...base, [key]: normalized });
+      next.presetName = inferPresetName(next);
+      return next;
     }
     if (key === 'maxDeadwood') {
       const trimmed = typeof val === 'string' ? val.trim() : val;
@@ -6937,20 +7206,7 @@ input.input-highlight-warning {
     if (key === 'honorsEnabled') {
       val = Boolean(val === true || val === 'true');
     }
-    const nextPresetName = ((key === 'scoreLimit' || key === 'decks' || key === 'maxDeadwood' || key === 'cardsPerPlayer') && base.eliminationEnabled)
-      ? 'Tournament'
-      : (key === 'eliminationEnabled' && val)
-        ? 'Tournament'
-        : 'Custom House Rules';
     const extraPatch = {};
-    if (key === 'eliminationEnabled' && val) {
-      if (base.maxDeadwood === DEFAULT_RULES.maxDeadwood) {
-        extraPatch.maxDeadwood = Math.min(300, (base.cardsPerPlayer || 21) * 10);
-      }
-      if (base.count3CardPureAsDeadwood === DEFAULT_RULES.count3CardPureAsDeadwood) {
-        extraPatch.count3CardPureAsDeadwood = false;
-      }
-    }
     if (key === 'cardsPerPlayer') {
       const prevCards = base.cardsPerPlayer || 21;
       const nextCards = clampRuleInt(val, 13, 28, prevCards);
@@ -6966,15 +7222,16 @@ input.input-highlight-warning {
         extraPatch.maxDeadwood = Math.min(300, nextCards * 10);
       }
     }
-    return sanitizeClientRules({ ...base, ...extraPatch, presetName: nextPresetName, [key]: val });
+    const candidate = sanitizeClientRules({ ...base, ...extraPatch, [key]: val });
+    candidate.presetName = inferPresetName(candidate);
+    return candidate;
   }
-  const CHIPS_RULE_KEYS = new Set(['isChipsTable', 'pointsPerChip', 'honorsPerChip']);
   function hasCustomRules(r = getActiveRules()) {
     return Object.keys(DEFAULT_RULES).some(k => k !== 'presetName' && k !== 'isChipsTable' && r[k] !== DEFAULT_RULES[k]);
   }
   function renderRulesButtonState() {
     const r = getActiveRules();
-    const isCust = hasCustomRules(r);
+    const isCust = getBasePresetKey(r) === 'custom' || hasCustomRules(r);
     const lbl = document.getElementById('btnHelpRulesLabel');
     if (lbl) {
       if (r.eliminationEnabled) {
@@ -6985,7 +7242,110 @@ input.input-highlight-warning {
     }
   }
 
+  let lobbyMode = 'join'; // 'join' | 'create'
   let lobbyRulesOpen = false;
+  let joinPreviewTimer = null;
+  let joinPreviewRoomData = null;
+
+  function getLobbyRoomInput(modeOverride = null) {
+    const m = modeOverride || lobbyMode;
+    return document.getElementById(m === 'join' ? 'joinRoomId' : 'createRoomId');
+  }
+  function getCurrentLobbyRoomId(modeOverride = null) {
+    return (getLobbyRoomInput(modeOverride)?.value || '').trim().toUpperCase();
+  }
+  function switchLobbyMode(mode) {
+    lobbyMode = mode === 'create' ? 'create' : 'join';
+    const isCreate = lobbyMode === 'create';
+    const tabCreate = document.getElementById('tabCreateTable');
+    const tabJoin = document.getElementById('tabJoinTable');
+    const createPanel = document.getElementById('lobbyCreatePanel');
+    const joinPanel = document.getElementById('lobbyJoinPanel');
+    if (tabCreate) {
+      tabCreate.classList.toggle('is-active', isCreate);
+      tabCreate.setAttribute('aria-selected', isCreate ? 'true' : 'false');
+    }
+    if (tabJoin) {
+      tabJoin.classList.toggle('is-active', !isCreate);
+      tabJoin.setAttribute('aria-selected', !isCreate ? 'true' : 'false');
+    }
+    if (createPanel) createPanel.style.display = isCreate ? 'block' : 'none';
+    if (joinPanel) joinPanel.style.display = isCreate ? 'none' : 'block';
+    clearLobbyFieldFeedback('room');
+    if (!isCreate) {
+      scheduleJoinRoomPreview(true);
+    }
+  }
+  function generateRandomRoomCode() {
+    const words = ['ROYAL', 'JOKER', 'MAAL', 'ACE21', 'LOTUS', 'CLUB', 'CROWN', 'TIGER', 'MANGO', 'SPARK'];
+    const word = words[Math.floor(Math.random() * words.length)];
+    const num = Math.floor(10 + Math.random() * 90);
+    const code = `${word}${num}`;
+    const inp = document.getElementById('createRoomId');
+    if (inp) {
+      inp.value = code;
+      clearLobbyFieldFeedback('room');
+      inp.focus();
+      inp.select();
+    }
+  }
+  async function fetchJoinRoomPreview(rawCode) {
+    const preview = document.getElementById('joinRoomPreview');
+    if (!preview) return;
+    const code = String(rawCode ?? (document.getElementById('joinRoomId')?.value || '')).trim().toUpperCase();
+    if (!code) {
+      joinPreviewRoomData = null;
+      preview.style.display = 'none';
+      preview.className = 'join-room-preview';
+      preview.innerHTML = '';
+      return;
+    }
+    preview.style.display = 'block';
+    try {
+      const res = await fetch(`/api/rooms/${encodeURIComponent(code)}`, { cache: 'no-store' });
+      const data = await res.json().catch(() => ({ exists: false }));
+      // Ignore stale response if user kept typing
+      const latestCode = (document.getElementById('joinRoomId')?.value || '').trim().toUpperCase();
+      if (latestCode !== code) return;
+      if (!data.exists) {
+        joinPreviewRoomData = null;
+        preview.className = 'join-room-preview';
+        preview.innerHTML = `⚪ No table found for <strong>${escapeHtml(code)}</strong> <button type="button" class="rules-preset-chip" style="padding:1px 7px; font-size:10.5px; margin-left:6px;" onclick="switchLobbyMode('create'); document.getElementById('createRoomId').value='${escapeHtml(code)}';">Create "${escapeHtml(code)}"</button>`;
+        return;
+      }
+      joinPreviewRoomData = data;
+      const r = data.rules || {};
+      const hostBit = data.creatorName ? ` &bull; Host: <strong>${escapeHtml(data.creatorName)}</strong>` : '';
+      const statusHtml = data.hasStarted
+        ? `🟡 In progress: <strong>${escapeHtml(data.roomId)}</strong> (${data.playerCount}/${data.maxPlayers}${hostBit})`
+        : `🟢 Open: <strong>${escapeHtml(data.roomId)}</strong> (${data.playerCount}/${data.maxPlayers}${hostBit})`;
+      const dwText = r.maxDeadwood ? `${r.maxDeadwood} DW Cap` : 'No DW Cap';
+      const chipsText = r.isChipsTable ? `🪙 Chips (${r.pointsPerChip}P / ${r.honorsPerChip}H)` : '🤝 Friendly';
+      const badges = [
+        `<span class="join-preview-badge">${escapeHtml(r.presetName || 'Classic South Indian')}</span>`,
+        `<span class="join-preview-badge">${chipsText}</span>`,
+        r.eliminationEnabled ? `<span class="join-preview-badge is-gold">🏆 Tournament ≤${r.scoreLimit}</span>` : '',
+        `<span class="join-preview-badge">${r.honorsEnabled === false ? 'No Honors' : 'Honors On'}</span>`,
+        `<span class="join-preview-badge">${dwText}</span>`
+      ].filter(Boolean).join('');
+      preview.className = `join-room-preview ${data.hasStarted ? 'is-busy' : 'is-open'}`;
+      preview.innerHTML = `<div>${statusHtml}</div><div class="join-room-preview-badges">${badges}</div>`;
+    } catch (_) {
+      joinPreviewRoomData = null;
+    }
+  }
+  function scheduleJoinRoomPreview(immediate = false) {
+    if (joinPreviewTimer) {
+      clearTimeout(joinPreviewTimer);
+      joinPreviewTimer = null;
+    }
+    const code = (document.getElementById('joinRoomId')?.value || '').trim().toUpperCase();
+    if (immediate) {
+      fetchJoinRoomPreview(code);
+      return;
+    }
+    joinPreviewTimer = setTimeout(() => fetchJoinRoomPreview(code), 220);
+  }
   function toggleLobbyRulesEditor() {
     lobbyRulesOpen = !lobbyRulesOpen;
     renderLobbyRulesPanel();
@@ -6997,8 +7357,11 @@ input.input-highlight-warning {
       ...preset,
       isChipsTable: customLobbyRules.isChipsTable,
       pointsPerChip: customLobbyRules.pointsPerChip,
-      honorsPerChip: customLobbyRules.honorsPerChip
+      honorsPerChip: customLobbyRules.honorsPerChip,
+      eliminationEnabled: customLobbyRules.eliminationEnabled,
+      scoreLimit: customLobbyRules.scoreLimit
     });
+    customLobbyRules.presetName = inferPresetName(customLobbyRules);
     saveLobbyRules();
     renderLobbyRulesPanel();
     renderRulesButtonState();
@@ -7013,6 +7376,7 @@ input.input-highlight-warning {
   }
   function updateLobbyTableType(isChips) {
     customLobbyRules = sanitizeClientRules({ ...customLobbyRules, isChipsTable: Boolean(isChips) });
+    customLobbyRules.presetName = inferPresetName(customLobbyRules);
     saveLobbyRules();
     renderLobbyRulesPanel();
     updateLobbyTableTypeUI();
@@ -7025,37 +7389,54 @@ input.input-highlight-warning {
     renderRulesButtonState();
     updateLobbyTableTypeUI();
   }
+  function updateCreatePresetUI() {
+    const r = customLobbyRules || DEFAULT_RULES;
+    const baseKey = getBasePresetKey(r);
+    const btnClassic = document.getElementById('btnPresetClassic');
+    const btnCasual = document.getElementById('btnPresetCasual');
+    const radioClassic = document.getElementById('radioPresetClassic');
+    const radioCasual = document.getElementById('radioPresetCasual');
+    const customTag = document.getElementById('tableStyleCustomTag');
+    const tourneyBar = document.getElementById('lobbyTourneyBar');
+    const tourneyChk = document.getElementById('chkLobbyTournament');
+    const tourneyLimit = document.getElementById('lobbyTourneyScoreLimit');
+    if (btnClassic) btnClassic.classList.toggle('is-active', baseKey === 'classic');
+    if (btnCasual) btnCasual.classList.toggle('is-active', baseKey === 'casual');
+    if (radioClassic) radioClassic.checked = (baseKey === 'classic');
+    if (radioCasual) radioCasual.checked = (baseKey === 'casual');
+    if (customTag) customTag.style.display = (baseKey === 'custom') ? 'inline-block' : 'none';
+    if (tourneyBar) tourneyBar.classList.toggle('is-active', Boolean(r.eliminationEnabled));
+    if (tourneyChk) tourneyChk.checked = Boolean(r.eliminationEnabled);
+    if (tourneyLimit && document.activeElement !== tourneyLimit) {
+      tourneyLimit.value = String(r.scoreLimit || 500);
+    }
+  }
   function renderLobbyRulesPanel() {
     const panel = document.getElementById('lobbyRulesPanel');
     const r = customLobbyRules;
-    const totalCards = (r.decks * 52) + (r.decks * r.poochiesPerDeck);
     const maxAtTable = getPackMaxPlayers(r.decks, r.poochiesPerDeck, r.cardsPerPlayer);
-    const noCapDeadwood = Math.min(300, r.cardsPerPlayer * 10);
     const metaDecksEl = document.getElementById('lobbyMetaDecksText');
     if (metaDecksEl) {
-      metaDecksEl.innerText = `${r.decks} Decks (${totalCards} cards) • ${r.cardsPerPlayer} Cards/Hand • Max ${maxAtTable} Players`;
+      metaDecksEl.innerText = `${r.decks} Decks • ${r.cardsPerPlayer} Cards/Hand • Max ${maxAtTable} Players`;
     }
+    updateCreatePresetUI();
     updateLobbyTableTypeUI();
     if (!panel) return;
-    const isCust = hasCustomRules(r);
-    const activeKey = Object.keys(RULE_PRESETS).find(k =>
-      Object.keys(DEFAULT_RULES).every(f => f === 'presetName' || CHIPS_RULE_KEYS.has(f) || RULE_PRESETS[k][f] === r[f])
-    ) || 'custom';
+    const activeKey = getBasePresetKey(r);
+    const styleBadge = activeKey === 'classic' ? 'Classic' : (activeKey === 'casual' ? 'Casual' : 'Custom');
     const doublesLocked = r.cardsPerPlayer < 21;
     const chipsDimClass = r.isChipsTable ? '' : 'is-dimmed';
     const honorsDimClass = r.honorsEnabled ? '' : 'is-dimmed';
-    const elimDimClass = r.eliminationEnabled ? '' : 'is-dimmed';
+    const totalCards = (r.decks * 52) + (r.decks * r.poochiesPerDeck);
     panel.innerHTML = `
       <button type="button" class="lobby-rules-toggle" onclick="toggleLobbyRulesEditor()">
-        <span>⚙️ House Rules &amp; Scoring: <strong>${escapeHtml(r.presetName)}</strong>${r.isChipsTable ? `<span class="custom-rules-badge">🪙 ${r.pointsPerChip}P / ${r.honorsPerChip}H</span>` : ''}${r.eliminationEnabled ? `<span class="custom-rules-badge">TOURNAMENT ≤${r.scoreLimit}</span>` : (isCust ? '<span class="custom-rules-badge">CUSTOM</span>' : '')}</span>
+        <span>⚙️ Advanced Rules <span class="custom-rules-badge">${styleBadge}</span>${r.isChipsTable ? `<span class="custom-rules-badge">🪙 ${r.pointsPerChip}P / ${r.honorsPerChip}H</span>` : ''}${r.eliminationEnabled ? `<span class="custom-rules-badge">🏆 ≤${r.scoreLimit}</span>` : ''}</span>
         <span>${lobbyRulesOpen ? '▲ Hide' : '▼ Customize'}</span>
       </button>
       <div class="lobby-rules-body ${lobbyRulesOpen ? 'is-open' : ''}">
         <div class="rules-preset-row">
           <button type="button" class="rules-preset-chip ${activeKey === 'classic' ? 'active' : ''}" onclick="applyPresetToLobby('classic')">Classic</button>
           <button type="button" class="rules-preset-chip ${activeKey === 'casual' ? 'active' : ''}" onclick="applyPresetToLobby('casual')">Casual</button>
-          <button type="button" class="rules-preset-chip ${activeKey === 'highStakes' ? 'active' : ''}" onclick="applyPresetToLobby('highStakes')">High Stakes</button>
-          <button type="button" class="rules-preset-chip ${activeKey === 'tournament' || r.eliminationEnabled ? 'active' : ''}" onclick="applyPresetToLobby('tournament')">🏆 Tournament</button>
           <button type="button" class="rules-preset-chip" onclick="resetLobbyRulesToDefault()">Reset Default</button>
         </div>
 
@@ -7113,19 +7494,6 @@ input.input-highlight-warning {
 
         <div class="rules-section">
           <div class="rules-section-header">
-            <span>Tournament Mode</span>
-            <span class="rules-section-sub">${r.eliminationEnabled ? `Active (cutoff ${r.scoreLimit} pts)` : 'Off (continuous table)'}</span>
-          </div>
-          <div class="rules-check-row">
-            <label class="rules-check-item"><input type="checkbox" ${r.eliminationEnabled ? 'checked' : ''} onchange="updateLobbyRuleField('eliminationEnabled', this.checked)"> Tournament Elimination (exceeding <strong>${r.scoreLimit}</strong> pts excl. Honors eliminates player)</label>
-          </div>
-          <div class="rules-custom-grid" style="margin-top:8px;">
-            <label class="rules-field ${elimDimClass}" title="Exceeding this points total (excluding Honors) eliminates the player in Tournament mode">Tournament Score Limit<input type="number" min="100" max="5000" step="50" value="${r.scoreLimit}" onchange="updateLobbyRuleField('scoreLimit', this.value)"></label>
-          </div>
-        </div>
-
-        <div class="rules-section">
-          <div class="rules-section-header">
             <span>Show &amp; Special House Rules</span>
           </div>
           <div class="rules-check-row">
@@ -7137,6 +7505,9 @@ input.input-highlight-warning {
         </div>
       </div>`;
   }
+  window.switchLobbyMode = switchLobbyMode;
+  window.generateRandomRoomCode = generateRandomRoomCode;
+  window.scheduleJoinRoomPreview = scheduleJoinRoomPreview;
   window.toggleLobbyRulesEditor = toggleLobbyRulesEditor;
   window.applyPresetToLobby = applyPresetToLobby;
   window.updateLobbyRuleField = updateLobbyRuleField;
@@ -7189,13 +7560,16 @@ input.input-highlight-warning {
     }
   }
   function rejoinSavedRoom() {
+    let savedRoom = '';
     try {
       const savedName = sessionStorage.getItem('rummy_player_name') || localStorage.getItem('rummy_player_name');
-      const savedRoom = sessionStorage.getItem('rummy_room_id') || localStorage.getItem('rummy_room_id');
+      savedRoom = (sessionStorage.getItem('rummy_room_id') || localStorage.getItem('rummy_room_id') || '').trim().toUpperCase();
       if (savedName && document.getElementById('playerName')) document.getElementById('playerName').value = savedName;
-      if (savedRoom && document.getElementById('roomId')) document.getElementById('roomId').value = savedRoom;
+      if (savedRoom) {
+        if (document.getElementById('joinRoomId')) document.getElementById('joinRoomId').value = savedRoom;
+      }
     } catch (_) {}
-    joinRoom({ isRejoin: true });
+    joinRoom({ isRejoin: true, roomId: savedRoom || undefined });
   }
   function dismissRejoinBanner() {
     rejoinDismissed = true;
@@ -7359,16 +7733,16 @@ input.input-highlight-warning {
           ? `Pot: <strong>🪙 ${potAmt.toLocaleString()} Chips</strong>`
           : `Buy-in: <strong>${buyIn} Chips</strong>`;
         heroSub.innerHTML = r.honorsEnabled
-          ? `🏆 Chips Tournament (${potPart} • ${r.honorsPerChip} honors = 1 Chip rounded down) • <span class="winner-honors-tag">Winner Takes Pot &amp; Honors</span>`
-          : `🏆 Chips Tournament (${potPart} • Honors Off) • <span class="winner-honors-tag">Winner Takes Pot</span>`;
+          ? `🏆 Chips Tournament (${potPart} • ${r.honorsPerChip} honors/Chip)`
+          : `🏆 Chips Tournament (${potPart} • Honors Off)`;
       } else if (r.isChipsTable) {
         heroSub.innerHTML = r.honorsEnabled
-          ? `🪙 Chips Table (${r.pointsPerChip} pts = 1 Chip • ${r.honorsPerChip} honors = 1 Chip) • <span class="winner-honors-tag">Winner Takes Honors</span>`
-          : `🪙 Chips Table (${r.pointsPerChip} pts = 1 Chip • Honors Off) • <span class="winner-honors-tag">Taplu/Paplu Wild</span>`;
+          ? `🪙 Chips: ${r.pointsPerChip} pts / ${r.honorsPerChip} honors per Chip`
+          : `🪙 Chips: ${r.pointsPerChip} pts per Chip • Honors Off`;
       } else {
         heroSub.innerHTML = r.honorsEnabled
           ? 'Open Joker • <span class="winner-honors-tag">Winner Takes Honors</span>'
-          : 'Open Joker • <span class="winner-honors-tag">Honors Off (Taplu/Paplu Wild)</span>';
+          : 'Open Joker • <span class="winner-honors-tag">Honors Off</span>';
       }
     }
     renderTournamentPotDisplay();
@@ -7379,26 +7753,24 @@ input.input-highlight-warning {
     const isChips = Boolean(r.isChipsTable);
     const btnFriendly = document.getElementById('btnTypeFriendly');
     const btnChips = document.getElementById('btnTypeChips');
-    const tag = document.getElementById('lobbyTableTypeTag');
     const note = document.getElementById('lobbyTableTypeNote');
     if (btnFriendly) btnFriendly.classList.toggle('is-active', !isChips);
     if (btnChips) btnChips.classList.toggle('is-active', isChips);
-    if (tag) tag.innerText = isChips ? '🪙 Chips Table' : 'Friendly Table';
     if (note) {
       note.classList.toggle('is-chips', isChips);
       if (isChips) {
+        note.style.display = 'block';
         const buyIn = getClientTournamentBuyIn(r);
-        const honorsBit = r.honorsEnabled
-          ? `${r.honorsPerChip} honors = 1 Chip (rounded down)`
-          : 'Honors Off';
+        const honorsBit = r.honorsEnabled ? `${r.honorsPerChip} honors` : 'Honors Off';
         const rateTxt = r.eliminationEnabled
-          ? `Tournament Buy-in: ${buyIn} Chips • Honors: ${honorsBit}`
-          : `${r.pointsPerChip} pts = 1 Chip • ${honorsBit}`;
+          ? `Buy-in: ${buyIn} Chips • ${honorsBit}`
+          : (r.honorsEnabled ? `${r.pointsPerChip} pts • ${r.honorsPerChip} honors = 1 Chip` : `${r.pointsPerChip} pts = 1 Chip • Honors Off`);
         note.innerHTML = currentAuthUser
-          ? `🪙 <strong>${escapeHtml(rateTxt)}</strong> &bull; Your balance: <strong>${Number(currentAuthUser.chips || 0).toLocaleString()} Chips</strong>`
-          : `🪙 <strong>${escapeHtml(rateTxt)}</strong> &bull; Sign-in required (new accounts start with 5,000 Chips).`;
+          ? `🪙 <strong>${escapeHtml(rateTxt)}</strong> &bull; Balance: <strong>${Number(currentAuthUser.chips || 0).toLocaleString()} Chips</strong>`
+          : `🪙 <strong>${escapeHtml(rateTxt)}</strong> (Sign in required)`;
       } else {
-        note.innerText = 'Friendly play — no Chips wagered. Guests and signed-in accounts welcome.';
+        note.style.display = 'none';
+        note.innerText = '';
       }
     }
   }
@@ -7493,6 +7865,7 @@ input.input-highlight-warning {
     showAuthModalError('');
   }
 
+  let pendingChipsJoinIntent = null;
   function onAuthSuccess(user, token) {
     currentAuthUser = user || null;
     currentAuthToken = token || null;
@@ -7502,11 +7875,13 @@ input.input-highlight-warning {
     }
     updateAuthUI();
     const shouldJoin = pendingChipsJoinAfterAuth;
+    const joinIntent = pendingChipsJoinIntent;
     pendingChipsJoinAfterAuth = false;
+    pendingChipsJoinIntent = null;
     const modal = document.getElementById('authModal');
     if (modal) modal.style.display = 'none';
     if (shouldJoin) {
-      joinRoom();
+      joinRoom(joinIntent ? { intent: joinIntent } : {});
     }
   }
 
@@ -7799,9 +8174,20 @@ input.input-highlight-warning {
       if (savedName && document.getElementById('playerName')) {
         document.getElementById('playerName').value = savedName;
       }
-      const savedRoom = sessionStorage.getItem('rummy_room_id') || localStorage.getItem('rummy_room_id');
-      if (savedRoom && document.getElementById('roomId')) {
-        document.getElementById('roomId').value = savedRoom;
+      const urlRoom = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase();
+      const savedHostedRoom = (localStorage.getItem('rummy_hosted_room_id') || '').trim().toUpperCase();
+      const savedRoom = (sessionStorage.getItem('rummy_room_id') || localStorage.getItem('rummy_room_id') || '').trim().toUpperCase();
+      if (savedHostedRoom && document.getElementById('createRoomId')) {
+        document.getElementById('createRoomId').value = savedHostedRoom;
+      }
+      if (urlRoom) {
+        if (document.getElementById('joinRoomId')) document.getElementById('joinRoomId').value = urlRoom;
+        switchLobbyMode('join');
+      } else if (savedRoom && document.getElementById('joinRoomId')) {
+        document.getElementById('joinRoomId').value = savedRoom;
+      }
+      if (lobbyMode === 'join' && (document.getElementById('joinRoomId')?.value || '').trim()) {
+        scheduleJoinRoomPreview(true);
       }
       updateLobbyRejoinBanner();
     } catch (e) {
@@ -7828,8 +8214,9 @@ input.input-highlight-warning {
 
     try {
       if (sessionStorage.getItem('rummy_active_session') === 'true') {
+        const activeRoom = (sessionStorage.getItem('rummy_room_id') || localStorage.getItem('rummy_room_id') || '').trim().toUpperCase();
         console.log('[SESSION] Restoring active game session after page refresh...');
-        joinRoom({ isRejoin: true });
+        joinRoom({ isRejoin: true, roomId: activeRoom || undefined });
       }
     } catch (_) {}
   })();
@@ -8233,6 +8620,7 @@ input.input-highlight-warning {
     renderLobbyRulesPanel();
     renderRulesButtonState();
     syncSoloPracticeLobbyOption();
+    if (lobbyMode === 'join') scheduleJoinRoomPreview(true);
 
     if (message) {
       window.alert(message);
@@ -8240,15 +8628,22 @@ input.input-highlight-warning {
   }
 
   function setEnterTableLoading(isLoading) {
-    const btn = document.getElementById('btnEnterTable');
-    if (!btn) return;
-    btn.disabled = Boolean(isLoading);
-    btn.innerText = isLoading ? 'Joining...' : 'Enter Table';
+    const createBtn = document.getElementById('btnCreateTable');
+    const joinBtn = document.getElementById('btnJoinTable');
+    if (createBtn) {
+      createBtn.disabled = Boolean(isLoading);
+      createBtn.innerText = isLoading ? 'Creating...' : 'Create Table';
+    }
+    if (joinBtn) {
+      joinBtn.disabled = Boolean(isLoading);
+      joinBtn.innerText = isLoading ? 'Joining...' : 'Join Table';
+    }
   }
 
   function clearLobbyFieldFeedback(target) {
     const nameInput = document.getElementById('playerName');
-    const roomInput = document.getElementById('roomId');
+    const createRoomInput = document.getElementById('createRoomId');
+    const joinRoomInput = document.getElementById('joinRoomId');
     const feedback = document.getElementById('lobbyNameFeedback');
     if (!target || target === 'name') {
       if (nameInput) {
@@ -8257,10 +8652,12 @@ input.input-highlight-warning {
       }
     }
     if (!target || target === 'room') {
-      if (roomInput) {
-        roomInput.classList.remove('input-highlight-error', 'input-highlight-warning');
-        roomInput.removeAttribute('aria-invalid');
-      }
+      [createRoomInput, joinRoomInput].forEach(inp => {
+        if (inp) {
+          inp.classList.remove('input-highlight-error', 'input-highlight-warning');
+          inp.removeAttribute('aria-invalid');
+        }
+      });
     }
     if (feedback) {
       feedback.classList.remove('is-visible', 'is-warning');
@@ -8277,9 +8674,9 @@ input.input-highlight-warning {
     joinRoom();
   }
 
-  function showLobbyFieldFeedback({ kind = 'error', target = 'name', message = '', suggestedName = '' }) {
+  function showLobbyFieldFeedback({ kind = 'error', target = 'name', message = '', suggestedName = '', actionLabel = '', onAction = null }) {
     const nameInput = document.getElementById('playerName');
-    const roomInput = document.getElementById('roomId');
+    const roomInput = getLobbyRoomInput();
     const feedback = document.getElementById('lobbyNameFeedback');
 
     clearLobbyFieldFeedback();
@@ -8323,16 +8720,30 @@ input.input-highlight-warning {
 
     feedback.appendChild(row);
 
-    if (suggestedName) {
+    if (suggestedName || (actionLabel && typeof onAction === 'function')) {
       const actions = document.createElement('div');
       actions.className = 'lobby-name-feedback-actions';
 
-      const useBtn = document.createElement('button');
-      useBtn.type = 'button';
-      useBtn.className = 'btn-use-suggested-name';
-      useBtn.textContent = `Join as "${suggestedName}"`;
-      useBtn.onclick = () => useSuggestedPlayerName(suggestedName);
-      actions.appendChild(useBtn);
+      if (suggestedName) {
+        const useBtn = document.createElement('button');
+        useBtn.type = 'button';
+        useBtn.className = 'btn-use-suggested-name';
+        useBtn.textContent = `Join as "${suggestedName}"`;
+        useBtn.onclick = () => useSuggestedPlayerName(suggestedName);
+        actions.appendChild(useBtn);
+      }
+
+      if (actionLabel && typeof onAction === 'function') {
+        const actBtn = document.createElement('button');
+        actBtn.type = 'button';
+        actBtn.className = 'btn-use-suggested-name';
+        actBtn.textContent = actionLabel;
+        actBtn.onclick = () => {
+          clearLobbyFieldFeedback();
+          onAction();
+        };
+        actions.appendChild(actBtn);
+      }
 
       feedback.appendChild(actions);
     }
@@ -8373,17 +8784,46 @@ input.input-highlight-warning {
   window.closeConfirmModal = closeConfirmModal;
 
   function joinRoom(options = {}) {
+    const isRejoin = Boolean(options && options.isRejoin);
+    const intent = (options.intent === 'create' || options.intent === 'join')
+      ? options.intent
+      : (isRejoin ? null : lobbyMode);
+    if (!isRejoin && intent && intent !== lobbyMode) {
+      switchLobbyMode(intent);
+    }
     const nameInput = document.getElementById('playerName');
-    const roomInput = document.getElementById('roomId');
+    const roomInput = getLobbyRoomInput(intent || lobbyMode);
     let playerName = (nameInput?.value || '').trim().slice(0, 32);
     if (!playerName && currentAuthUser?.displayName) {
       playerName = currentAuthUser.displayName.slice(0, 32);
       if (nameInput) nameInput.value = playerName;
     }
-    const roomId = (roomInput?.value || '').trim().toUpperCase() || 'FAMILY';
+    const explicitRoom = typeof options.roomId === 'string' ? options.roomId.trim().toUpperCase() : '';
+    const roomId = explicitRoom || (roomInput?.value || '').trim().toUpperCase();
 
-    if (getActiveRules().isChipsTable && !currentAuthUser && !(options && options.isRejoin)) {
+    if (!roomId) {
+      lastJoinAttemptTime = 0;
+      setEnterTableLoading(false);
+      showLobbyFieldFeedback({
+        kind: 'error',
+        target: 'room',
+        message: intent === 'create'
+          ? 'Please enter a room code to create your table (or click 🎲 New).'
+          : 'Please enter the room code shared by your host.'
+      });
+      return;
+    }
+
+    const previewKnownChips = Boolean(
+      intent === 'join' &&
+      joinPreviewRoomData &&
+      joinPreviewRoomData.roomId === roomId &&
+      joinPreviewRoomData.rules?.isChipsTable
+    );
+    const requiresClientChipsAuth = (intent === 'create' && customLobbyRules.isChipsTable) || previewKnownChips;
+    if (requiresClientChipsAuth && !currentAuthUser && !isRejoin) {
       pendingChipsJoinAfterAuth = true;
+      pendingChipsJoinIntent = intent;
       openAuthModal('Chips Tables require a signed-in account. Sign in with Google or Email (new accounts start with 5,000 Chips), or switch to a Friendly Table to play as Guest.');
       return;
     }
@@ -8416,7 +8856,7 @@ input.input-highlight-warning {
       if (ssPid && ssRoom === roomId && ssName === playerName.toLowerCase()) {
         savedPlayerId = ssPid;
         fromSessionStorage = true;
-      } else if (options && options.isRejoin) {
+      } else if (isRejoin) {
         const lsPid = localStorage.getItem('rummy_player_id');
         const lsRoom = (localStorage.getItem('rummy_room_id') || '').trim().toUpperCase();
         const lsName = (localStorage.getItem('rummy_player_name') || '').trim().toLowerCase();
@@ -8451,11 +8891,12 @@ input.input-highlight-warning {
         type: 'JOIN',
         playerName,
         roomId,
+        intent,
         playerId: savedPlayerId,
         fromSessionStorage,
-        isRejoin: Boolean(options && options.isRejoin),
+        isRejoin,
         authToken: currentAuthToken || null,
-        rules: getActiveRules()
+        rules: customLobbyRules
       }));
       const connectionStatus = document.getElementById('connectionStatus');
       if (connectionStatus) {
@@ -8499,9 +8940,10 @@ input.input-highlight-warning {
         connectionStatus.style.borderColor = 'rgba(240,107,120,.28)';
       }
       // Automatic background reconnect with fast 1.2s initial retry
+      const reconnectRoom = (roomState?.id || roomId || '').trim().toUpperCase();
       setTimeout(() => {
         if (!isDemo && !isDeliberateExit && document.getElementById('gameView').style.display !== 'none') {
-          joinRoom();
+          joinRoom({ isRejoin: true, roomId: reconnectRoom || undefined });
         }
       }, 1200);
     };
@@ -8540,6 +8982,39 @@ input.input-highlight-warning {
         return;
       }
 
+      if (msg.type === 'ROOM_EXISTS') {
+        const conflictCode = (msg.roomId || roomId || '').trim().toUpperCase();
+        handleJoinRejected({
+          kind: 'error',
+          target: 'room',
+          message: msg.message || `Table "${conflictCode}" already exists.`,
+          actionLabel: `Switch to Join "${conflictCode}"`,
+          onAction: () => {
+            switchLobbyMode('join');
+            const jInp = document.getElementById('joinRoomId');
+            if (jInp) jInp.value = conflictCode;
+            scheduleJoinRoomPreview(true);
+          }
+        });
+        return;
+      }
+
+      if (msg.type === 'ROOM_NOT_FOUND') {
+        const missingCode = (msg.roomId || roomId || '').trim().toUpperCase();
+        handleJoinRejected({
+          kind: 'error',
+          target: 'room',
+          message: msg.message || `No active table found for "${missingCode}".`,
+          actionLabel: `Create Table "${missingCode}" Instead`,
+          onAction: () => {
+            switchLobbyMode('create');
+            const cInp = document.getElementById('createRoomId');
+            if (cInp) cInp.value = missingCode;
+          }
+        });
+        return;
+      }
+
       if (msg.type === 'GAME_IN_PROGRESS') {
         handleJoinRejected({
           kind: 'error',
@@ -8556,6 +9031,7 @@ input.input-highlight-warning {
           message: msg.message || 'Please sign in with Google or Email to join a Chips Table.'
         });
         pendingChipsJoinAfterAuth = true;
+        pendingChipsJoinIntent = intent;
         openAuthModal(msg.message || 'Sign in with Google or Email to join this Chips Table.');
         return;
       }
@@ -8613,7 +9089,7 @@ input.input-highlight-warning {
             soundSystem.updateUI();
           }
 
-          // Save confirmed player ID and active session state
+          // Save confirmed player ID and active session state (never overwriting host's customLobbyRules)
           const myNameInput = (document.getElementById('playerName')?.value || '').trim();
           const myRoomId = (roomState?.id || roomId || '').trim().toUpperCase();
           const mePlayer = (roomState?.players || []).find(p =>
@@ -8639,6 +9115,9 @@ input.input-highlight-warning {
             try {
               sessionStorage.setItem('rummy_room_id', myRoomId);
               localStorage.setItem('rummy_room_id', myRoomId);
+              if (intent === 'create' || (resolvedId && roomState?.creatorId === resolvedId)) {
+                localStorage.setItem('rummy_hosted_room_id', myRoomId);
+              }
             } catch (_) {}
           }
           if (roomState?.status === 'PLAYING' || roomState?.status === 'GROUPING') {
@@ -9387,7 +9866,7 @@ input.input-highlight-warning {
   }
 
   function getStandsStorageKey() {
-    const room = (document.getElementById('roomId')?.value || roomState?.id || 'FAMILY').trim().toUpperCase();
+    const room = (roomState?.id || getCurrentLobbyRoomId() || 'FAMILY').trim().toUpperCase();
     const hand = roomState?.handNumber || 1;
     return `rummy_stands_${room}_${hand}`;
   }
@@ -11268,13 +11747,13 @@ input.input-highlight-warning {
         }
         if (s && !dropConfirming) {
           if (myEliminated) {
-            s.innerText = 'spectating table';
+            s.innerText = 'spectating';
           } else if (myDropped) {
-            s.innerText = myPlayer?.dropType === 'FREE_SCOOT' ? '0 pts & 0 honors' : 'hand folded';
+            s.innerText = myPlayer?.dropType === 'FREE_SCOOT' ? '0 pts & 0 honors' : 'folded';
           } else if (isFreeScootDealt) {
-            s.innerText = `${rCfg.freeScootDealtDoubles}+ doubles dealt • 0 pts & 0 honors`;
+            s.innerText = `${rCfg.freeScootDealtDoubles}+ doubles • 0 pts`;
           } else if (isFreeGameDrawn) {
-            s.innerText = `${rCfg.freeGameDrawnDoubles}+ doubles • 0 pts & 0 honors`;
+            s.innerText = `${rCfg.freeGameDrawnDoubles}+ doubles • 0 pts`;
           } else {
             s.innerText = `${dropTypeLabel} (-${dropPenaltyPts} pts)`;
           }
@@ -11289,7 +11768,7 @@ input.input-highlight-warning {
         const b = btnDiscard.querySelector('b');
         if (b) b.innerText = 'Draw Card';
         const s = btnDiscard.querySelector('.action-sub');
-        if (s) s.innerText = 'from stock deck';
+        if (s) s.innerText = 'from stock';
         btnDiscard.title = 'Draw a card from the stock deck';
       } else if (canDiscard) {
         btnDiscard.style.display = 'inline-flex';
@@ -11298,7 +11777,7 @@ input.input-highlight-warning {
         const b = btnDiscard.querySelector('b');
         if (b) b.innerText = 'Discard Card';
         const s = btnDiscard.querySelector('.action-sub');
-        if (s) s.innerText = selectedCardId ? 'selected card' : 'select card to discard';
+        if (s) s.innerText = selectedCardId ? 'selected' : 'select card';
         btnDiscard.title = 'Discard the currently selected card';
       } else {
         btnDiscard.style.display = 'none';
@@ -11322,8 +11801,8 @@ input.input-highlight-warning {
       }
       if (sub) {
         sub.innerText = declarationMode
-          ? `submit your ${handSize}-card show`
-          : (myEliminated ? 'eliminated' : myForfeited ? `forfeited (${rCfg.forfeitPenalty} pts)` : myDropped ? 'scooted' : (isDealt3TunellasShow ? 'before drawing — instant win!' : isDrawn3TunellasShow ? '3 Tunellas ready!' : isDealtDoublesShow ? 'before drawing — instant win!' : isDrawnDoublesShow ? `${rCfg.drawnDoublesForShow} doubles ready!` : (canDiscard ? 'ready to group & declare' : 'draw card first to declare')));
+          ? `${handSize}-card show`
+          : (myEliminated ? 'eliminated' : myForfeited ? `forfeited (${rCfg.forfeitPenalty} pts)` : myDropped ? 'scooted' : (isDealt3TunellasShow ? 'instant win!' : isDrawn3TunellasShow ? '3 Tunellas ready!' : isDealtDoublesShow ? 'instant win!' : isDrawnDoublesShow ? `${rCfg.drawnDoublesForShow} doubles ready!` : (canDiscard ? 'ready to declare' : 'after draw')));
       }
     }
     // (GROUPING phase state & groupingWaitModal already reconciled before renderStands() above)
@@ -11390,21 +11869,19 @@ input.input-highlight-warning {
     const stockHintEl = document.getElementById('stockActionHint');
     if (stockHintEl) {
       stockHintEl.classList.toggle('is-hot', canDraw);
-      stockHintEl.innerText = canDraw ? 'Double-tap or drag to draw' : 'Wait for draw turn';
+      stockHintEl.innerText = canDraw ? 'Drag or double-tap' : 'Wait for turn';
     }
     const discardHintEl = document.getElementById('discardActionHint');
     if (discardHintEl) {
       discardHintEl.classList.toggle('is-hot', Boolean(canDiscard && selectedCardId && !declarationMode));
       if (canDraw) {
-        discardHintEl.innerText = canDrawFromDiscard ? 'Double-tap or drag to pick up' : 'Locked Joker — draw from Stock';
+        discardHintEl.innerText = canDrawFromDiscard ? 'Drag or double-tap' : 'Locked Joker — draw Stock';
       } else if (canDiscard && !declarationMode) {
-        discardHintEl.innerText = selectedCardId ? 'Tap Discard pile now to discard selected card!' : 'Select a card in hand, then tap Discard pile';
+        discardHintEl.innerText = selectedCardId ? 'Tap Discard pile now' : 'Tap card, then Discard';
       } else {
-        discardHintEl.innerText = 'Double-tap to pick up • Tap or drag card here to discard';
+        discardHintEl.innerText = 'Drag or double-tap';
       }
     }
-    const guideBox=document.getElementById('stageGuide');
-    if(guideBox) guideBox.classList.toggle('pile-mode',canDraw);
 
     updateReorderControls();
     if (typeof renderLiveCoach === 'function') renderLiveCoach();
@@ -11761,7 +12238,7 @@ input.input-highlight-warning {
       el.classList.remove('pile-tap-hint');
       if (hint) {
         hint.classList.remove('is-hot');
-        if (canPlayerDraw()) hint.innerText = 'Double-tap or drag to draw';
+        if (canPlayerDraw()) hint.innerText = 'Drag or double-tap';
       }
     }, 850);
   }
@@ -11770,7 +12247,7 @@ input.input-highlight-warning {
     const el = document.querySelector('#discardContainer .card') || document.getElementById('discardContainer');
     const hint = document.getElementById('discardActionHint');
     if (hint) {
-      hint.innerText = 'Tap again to Pick Up!';
+      hint.innerText = 'Tap again to pick up';
       hint.classList.add('is-hot');
     }
     if (!el) return;
@@ -11780,7 +12257,7 @@ input.input-highlight-warning {
       el.classList.remove('pile-tap-hint');
       if (hint) {
         hint.classList.remove('is-hot');
-        if (canPlayerDraw()) hint.innerText = canPlayerDrawFromDiscard() ? 'Double-tap or drag to pick up' : 'Locked Joker — draw from Stock';
+        if (canPlayerDraw()) hint.innerText = canPlayerDrawFromDiscard() ? 'Drag or double-tap' : 'Locked Joker — draw Stock';
       }
     }, 850);
   }
@@ -11850,11 +12327,11 @@ input.input-highlight-warning {
         } else {
           const hint = document.getElementById('discardActionHint');
           if (hint) {
-            hint.innerText = 'Tap a card in your hand first!';
+            hint.innerText = 'Tap a card first!';
             hint.classList.add('is-hot');
             setTimeout(() => {
               hint.classList.remove('is-hot');
-              hint.innerText = 'Select a card in hand, then tap Discard pile';
+              hint.innerText = 'Tap card, then Discard';
             }, 1200);
           }
         }
@@ -17585,7 +18062,7 @@ input.input-highlight-warning {
     }).join('');
 
     const tourneyNote = r.eliminationEnabled
-      ? `<div style="margin-bottom:8px; padding:6px 10px; border-radius:8px; background:rgba(217,182,92,0.12); border:1px solid rgba(217,182,92,0.3); color:#f1d27a; font-size:11px; font-weight:700;">🏆 Tournament Mode: Players exceeding <strong>${scoreLimit}</strong> penalty pts (excl. Honors) are eliminated. Last player standing wins!${r.isChipsTable ? ` Pot buy-in: <strong>${getClientTournamentBuyIn(r)} Chips</strong> &bull; Honors reconciled per hand (${r.honorsPerChip} pts = 1 Chip, rounded down).` : ''}</div>`
+      ? `<div style="margin-bottom:8px; padding:6px 10px; border-radius:8px; background:rgba(217,182,92,0.12); border:1px solid rgba(217,182,92,0.3); color:#f1d27a; font-size:11px; font-weight:700;">🏆 Tournament Mode: Players exceeding <strong>${scoreLimit}</strong> penalty pts (excl. Honors) are eliminated. Last player standing wins!${r.isChipsTable ? ` Pot buy-in: <strong>${getClientTournamentBuyIn(r)} Chips</strong> &bull; Honors reconciled per hand (${r.honorsPerChip} pts = 1 Chip).` : ''}</div>`
       : '';
 
     return `
@@ -17848,27 +18325,23 @@ input.input-highlight-warning {
     const doublesLocked = r.cardsPerPlayer < 21;
     const disAttr = canEdit ? '' : 'disabled';
     const doublesDisAttr = (!canEdit || doublesLocked) ? 'disabled' : '';
-    const noCapDeadwood = Math.min(300, r.cardsPerPlayer * 10);
-    const activeKey = Object.keys(RULE_PRESETS).find(k =>
-      Object.keys(DEFAULT_RULES).every(f => f === 'presetName' || CHIPS_RULE_KEYS.has(f) || RULE_PRESETS[k][f] === r[f])
-    ) || 'custom';
+    const activeKey = getBasePresetKey(r);
 
     const chipsDimClass = r.isChipsTable ? '' : 'is-dimmed';
     const honorsDimClass = r.honorsEnabled ? '' : 'is-dimmed';
     const elimDimClass = r.eliminationEnabled ? '' : 'is-dimmed';
     const totalCardsModal = (r.decks * 52) + (r.decks * r.poochiesPerDeck);
     const maxAtTableModal = getPackMaxPlayers(r.decks, r.poochiesPerDeck, r.cardsPerPlayer);
+    const activeSummary = `${r.presetName}${r.eliminationEnabled ? ` · 🏆 Tournament ≤${r.scoreLimit}` : ''}`;
 
     container.innerHTML = `
       <div class="rules-card-box">
         <h4><span>⚙️</span> Table Rules &amp; Scoring Customizer</h4>
-        <p style="margin-bottom:${access.detail ? '4px' : '8px'};">Active preset: <strong style="color:#f1d27a;">${escapeHtml(r.presetName)}</strong> <span class="rules-pill ${canEdit ? 'rules-pill-green' : 'rules-pill-red'}">${escapeHtml(access.badge)}</span></p>
+        <p style="margin-bottom:${access.detail ? '4px' : '8px'};">Active preset: <strong style="color:#f1d27a;">${escapeHtml(activeSummary)}</strong> <span class="rules-pill ${canEdit ? 'rules-pill-green' : 'rules-pill-red'}">${escapeHtml(access.badge)}</span></p>
         ${access.detail ? `<p style="margin:0 0 10px; font-size:12px; color:${canEdit ? '#93c5fd' : '#fca5a5'};">${escapeHtml(access.detail)}</p>` : ''}
         <div class="rules-preset-row" style="${canEdit ? '' : 'opacity:0.55;'}">
           <button type="button" class="rules-preset-chip ${activeKey === 'classic' ? 'active' : ''}" ${disAttr} onclick="applyModalPreset('classic')">Classic South Indian</button>
           <button type="button" class="rules-preset-chip ${activeKey === 'casual' ? 'active' : ''}" ${disAttr} onclick="applyModalPreset('casual')">Casual Family</button>
-          <button type="button" class="rules-preset-chip ${activeKey === 'highStakes' ? 'active' : ''}" ${disAttr} onclick="applyModalPreset('highStakes')">High Stakes</button>
-          <button type="button" class="rules-preset-chip ${activeKey === 'tournament' || r.eliminationEnabled ? 'active' : ''}" ${disAttr} onclick="applyModalPreset('tournament')">🏆 Tournament</button>
         </div>
 
         <div style="${canEdit ? '' : 'opacity:0.65;'}">
@@ -17928,7 +18401,7 @@ input.input-highlight-warning {
           <div class="rules-section">
             <div class="rules-section-header">
               <span>Tournament Mode</span>
-              <span class="rules-section-sub">${r.eliminationEnabled ? `Active (cutoff ${r.scoreLimit} pts)` : 'Off (continuous table)'}</span>
+              <span class="rules-section-sub">${r.eliminationEnabled ? `Active (cutoff ${r.scoreLimit} pts • keeps deadwood rule)` : 'Off (continuous table)'}</span>
             </div>
             <div class="rules-check-row">
               <label class="rules-check-item"><input type="checkbox" ${r.eliminationEnabled ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('eliminationEnabled', this.checked)"> Tournament Elimination (exceeding <strong>${r.scoreLimit}</strong> pts excl. Honors eliminates player)</label>
@@ -17969,8 +18442,11 @@ input.input-highlight-warning {
       ...RULE_PRESETS[key],
       isChipsTable: base.isChipsTable,
       pointsPerChip: base.pointsPerChip,
-      honorsPerChip: base.honorsPerChip
+      honorsPerChip: base.honorsPerChip,
+      eliminationEnabled: base.eliminationEnabled,
+      scoreLimit: base.scoreLimit
     });
+    modalEditRules.presetName = inferPresetName(modalEditRules);
     renderRulesCustomizeTab();
   }
   function updateModalRuleField(key, val) {
@@ -18391,8 +18867,8 @@ input.input-highlight-warning {
     const m = data.winnerMaal?.details || {};
     const chipsConvHtml = data.chipsSettled
       ? (data.honorsOnlyChips || rCfgRes.eliminationEnabled
-        ? `<div style="margin-top:4px; font-size:11.5px; color:#fde68a; font-weight:700;">🪙 Chips Tournament: Honors only settled per hand (${rCfgRes.honorsPerChip} honors = 1 Chip, rounded down) &bull; Penalty pts track toward ${rCfgRes.scoreLimit} limit for 🏆 Pot</div>`
-        : `<div style="margin-top:4px; font-size:11.5px; color:#fde68a; font-weight:700;">🪙 Chips Table Conversion: ${rCfgRes.pointsPerChip} penalty pts = 1 Chip${rCfgRes.honorsEnabled ? ` &bull; ${rCfgRes.honorsPerChip} honors = 1 Chip (rounded down)` : ' &bull; Honors Off'}</div>`)
+        ? `<div style="margin-top:4px; font-size:11.5px; color:#fde68a; font-weight:700;">🪙 Chips Tournament: Honors settled per hand (${rCfgRes.honorsPerChip} honors = 1 Chip) &bull; Penalty pts track toward ${rCfgRes.scoreLimit} limit for 🏆 Pot</div>`
+        : `<div style="margin-top:4px; font-size:11.5px; color:#fde68a; font-weight:700;">🪙 Chips Table Conversion: ${rCfgRes.pointsPerChip} penalty pts = 1 Chip${rCfgRes.honorsEnabled ? ` &bull; ${rCfgRes.honorsPerChip} honors = 1 Chip` : ' &bull; Honors Off'}</div>`)
       : '';
     document.getElementById('maalDetails').innerHTML = rCfgRes.honorsEnabled
       ? `
@@ -19008,8 +19484,7 @@ input.input-highlight-warning {
       { id: 'p_4', playerId: 'p_4', name: 'Aarav', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 }
     ];
     updateSessionHeaderBadge();
-    const heroSubDemo = document.getElementById('gameHeroSubtitle');
-    if (heroSubDemo) heroSubDemo.innerHTML = 'Open Joker • <span class="winner-honors-tag">Winner Takes Honors</span>';
+    renderGameHeroSubtitle();
     const bannerDemo = document.getElementById('tableTurnBanner');
     if (bannerDemo) bannerDemo.classList.remove('is-winner-banner');
 

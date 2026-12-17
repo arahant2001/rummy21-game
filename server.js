@@ -36,6 +36,39 @@ app.get('/health', (req, res) => {
   res.status(200).json({ ok: true, service: 'rummy21-game', rooms: rooms.size });
 });
 
+// Lightweight public table lookup for Lobby "Join Table" preview (non-sensitive room metadata only)
+app.get('/api/rooms/:roomId', (req, res) => {
+  const code = String(req.params.roomId || '').trim().toUpperCase();
+  if (!code || !rooms.has(code)) {
+    return res.status(200).json({ exists: false, roomId: code });
+  }
+  const room = rooms.get(code);
+  const r = sanitizeRules(room.rules || DEFAULT_RULES);
+  const seatedPlayers = (room.players || []).filter(p => p && !p.hasLeft);
+  return res.status(200).json({
+    exists: true,
+    roomId: room.id,
+    status: room.status || 'LOBBY',
+    hasStarted: Boolean(room.hasStarted && room.status !== 'LOBBY'),
+    playerCount: seatedPlayers.length,
+    maxPlayers: Math.min(MAX_PLAYERS, getMaxPlayersForRules(r)),
+    creatorName: room.creatorName || seatedPlayers[0]?.name || null,
+    rules: {
+      presetName: r.presetName,
+      decks: r.decks,
+      cardsPerPlayer: r.cardsPerPlayer,
+      honorsEnabled: r.honorsEnabled,
+      maxDeadwood: r.maxDeadwood,
+      groupingTimeSec: r.groupingTimeSec,
+      isChipsTable: r.isChipsTable,
+      pointsPerChip: r.pointsPerChip,
+      honorsPerChip: r.honorsPerChip,
+      eliminationEnabled: r.eliminationEnabled,
+      scoreLimit: r.scoreLimit
+    }
+  });
+});
+
 const rooms = new Map();
 const SERVER_STARTED_AT = Date.now();
 const statsStore = createStatsStore();
@@ -564,7 +597,7 @@ function formatDurationCompact(ms) {
 function buildTableConfigSummary(rules) {
   const r = sanitizeRules(rules || DEFAULT_RULES);
   const preset = r.presetName || 'Custom';
-  const modeStr = r.eliminationEnabled ? `Tournament (${r.scoreLimit} cap)` : preset;
+  const modeStr = r.eliminationEnabled ? `${preset} · Tournament (${r.scoreLimit} cap)` : preset;
   const extras = [];
   if (!r.honorsEnabled) extras.push('No Honors');
   if (r.allowDoublesShow) extras.push(`Doubles ${r.dealtDoublesForShow}/${r.drawnDoublesForShow}`);
@@ -1841,7 +1874,28 @@ wss.on('connection', (ws, req) => {
         const playerName = rawPlayerName.slice(0, 32);
         const normalizedName = normalizePlayerName(playerName);
         const fromSessionStorage = Boolean(data.fromSessionStorage);
+        const isRejoin = Boolean(data.isRejoin);
+        const intent = (data.intent === 'create' || data.intent === 'join') ? data.intent : null;
         const existingRoom = rooms.get(roomId);
+
+        if (!isRejoin && intent === 'create' && existingRoom) {
+          ws.send(JSON.stringify({
+            type: 'ROOM_EXISTS',
+            roomId,
+            creatorName: existingRoom.creatorName || null,
+            message: `Table "${roomId}" is already open${existingRoom.creatorName ? ` (hosted by ${existingRoom.creatorName})` : ''}. Switch to Join Table to enter it, or choose a different room code.`
+          }));
+          return;
+        }
+        if (!isRejoin && intent === 'join' && !existingRoom) {
+          ws.send(JSON.stringify({
+            type: 'ROOM_NOT_FOUND',
+            roomId,
+            message: `No active table found for code "${roomId}". Check the code or switch to Create Table to host a new table.`
+          }));
+          return;
+        }
+
         const targetRules = existingRoom ? sanitizeRules(existingRoom.rules) : sanitizeRules(data.rules);
 
         if (targetRules.isChipsTable) {
