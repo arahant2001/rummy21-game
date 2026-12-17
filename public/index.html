@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07110d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="21 Rummy">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <title>21 Card Rummy • Open Table</title>
   <style>
     :root {
@@ -4687,48 +4695,10 @@ input.input-highlight-warning {
   border-color: rgba(241, 210, 122, 0.55);
   color: #fef08a;
 }
-.table-type-toggle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-.table-type-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  padding: 7px 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(4, 16, 11, 0.65);
-  color: #b7cbc1;
-  cursor: pointer;
-  text-align: left;
-  transition: all .16s ease;
-}
-.table-type-btn:hover {
-  border-color: rgba(217, 182, 92, 0.4);
-  background: rgba(12, 38, 27, 0.85);
-}
-.table-type-btn.is-active {
-  border-color: rgba(50, 197, 138, 0.65);
-  background: linear-gradient(145deg, rgba(20, 74, 52, 0.92), rgba(9, 32, 23, 0.95));
-  color: #ecfdf5;
-  box-shadow: 0 0 0 1px rgba(50, 197, 138, 0.2);
-}
-.table-type-btn.is-chips.is-active {
-  border-color: rgba(241, 210, 122, 0.72);
-  background: linear-gradient(145deg, rgba(72, 54, 16, 0.55), rgba(20, 38, 27, 0.94));
-  color: #fef3c7;
-  box-shadow: 0 0 0 1px rgba(241, 210, 122, 0.25);
-}
-.table-type-title { font-size: 12px; font-weight: 800; line-height: 1.2; }
-.table-type-sub { font-size: 10px; opacity: 0.82; font-weight: 600; }
 .table-type-note {
   font-size: 11px;
   color: #9cb5a8;
-  margin-bottom: 8px;
+  margin: 5px 2px 0;
   line-height: 1.35;
 }
 .table-type-note.is-chips { color: #fde68a; }
@@ -4764,105 +4734,86 @@ input.input-highlight-warning {
   color: #fef08a;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
 }
-.table-style-box {
-  margin-bottom: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(4, 16, 11, 0.55);
+.create-seg-group {
+  margin-bottom: 9px;
 }
-.table-style-header {
+.create-seg-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+  padding: 0 2px;
 }
-.table-style-label {
+.create-seg-label {
   font-size: 10.5px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.7px;
   color: #9cb5a8;
 }
-.table-style-custom-tag {
-  font-size: 10px;
-  font-weight: 800;
-  color: #fde68a;
-  background: rgba(217, 182, 92, 0.16);
-  border: 1px solid rgba(241, 210, 122, 0.4);
-  border-radius: 999px;
-  padding: 1px 7px;
+.create-seg-caption {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #9cb5a8;
+  text-align: right;
 }
-.table-style-grid {
+.create-seg-caption.is-custom {
+  color: #fde68a;
+  font-weight: 700;
+}
+.create-seg-strip {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 7px;
-}
-.table-style-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(3, 14, 10, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(3, 12, 8, 0.45);
-  color: #b7cbc1;
-  cursor: pointer;
-  transition: all .15s ease;
-  user-select: none;
 }
-.table-style-option:hover {
-  border-color: rgba(217, 182, 92, 0.38);
-  background: rgba(12, 38, 27, 0.65);
-}
-.table-style-option.is-active {
-  border-color: rgba(241, 210, 122, 0.52);
-  background: rgba(22, 62, 44, 0.55);
-  color: #f8fafc;
-}
-.table-style-option input[type="radio"] {
-  width: 14px;
-  height: 14px;
-  margin: 2px 0 0;
-  flex-shrink: 0;
-  accent-color: #f1d27a;
-  cursor: pointer;
-}
-.table-style-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-.table-style-title {
+.create-seg-btn {
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9cb5a8;
   font-size: 12px;
   font-weight: 800;
-  color: #f8fafc;
-  line-height: 1.25;
+  cursor: pointer;
+  transition: all .15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
 }
-.table-style-option.is-active .table-style-title { color: #fef08a; }
-.table-style-sub {
-  font-size: 10px;
-  line-height: 1.25;
-  opacity: 0.85;
-  font-weight: 600;
+.create-seg-btn:hover {
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.05);
 }
-.lobby-tourney-bar {
+.create-seg-btn.is-active {
+  background: linear-gradient(135deg, rgba(217, 182, 92, 0.22), rgba(22, 82, 56, 0.88));
+  border-color: rgba(241, 210, 122, 0.52);
+  color: #fef08a;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+}
+.create-seg-btn.is-friendly.is-active {
+  background: linear-gradient(135deg, rgba(50, 197, 138, 0.2), rgba(16, 68, 47, 0.9));
+  border-color: rgba(50, 197, 138, 0.55);
+  color: #d1fae5;
+}
+.create-seg-btn.is-chips.is-active {
+  background: linear-gradient(135deg, rgba(217, 182, 92, 0.26), rgba(68, 52, 16, 0.85));
+  border-color: rgba(241, 210, 122, 0.62);
+  color: #fef3c7;
+}
+.lobby-tourney-inline {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 9px;
-  padding: 7px 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(4, 16, 11, 0.55);
-}
-.lobby-tourney-bar.is-active {
-  border-color: rgba(241, 210, 122, 0.52);
-  background: rgba(68, 52, 16, 0.32);
+  margin: 2px 2px 9px;
+  padding: 2px 0;
 }
 .lobby-tourney-check {
   display: inline-flex;
@@ -4883,7 +4834,7 @@ input.input-highlight-warning {
   font-weight: 700;
   color: #fde68a;
 }
-.lobby-tourney-bar.is-active .lobby-tourney-limit { display: inline-flex; }
+.lobby-tourney-inline.is-active .lobby-tourney-limit { display: inline-flex; }
 .lobby-tourney-limit input {
   width: 68px;
   padding: 3px 6px;
@@ -4959,8 +4910,122 @@ input.input-highlight-warning {
   padding-top: 9px;
   border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
-@media (max-width: 480px) {
-  .table-style-grid { grid-template-columns: 1fr; }
+.lobby-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .lobby-header-bar {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .lobby-header-actions {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .lobby-sound-btn {
+    padding: 4px 8px;
+    gap: 0;
+    flex-shrink: 0;
+  }
+  .lobby-rules-btn {
+    padding: 4px 9px;
+    font-size: 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .lobby-header-bar .auth-status-btn {
+    padding: 4px 9px;
+    font-size: 11px;
+    min-width: 0;
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 380px) {
+  .create-seg-btn { font-size: 11.5px; padding: 6px 6px; }
+}
+.pwa-install-bar {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(241, 210, 122, 0.32);
+  background: linear-gradient(135deg, rgba(20, 62, 44, 0.72), rgba(7, 24, 17, 0.85));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pwa-install-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: #dbe7e1;
+  line-height: 1.3;
+  min-width: 0;
+}
+.pwa-install-icon { font-size: 15px; flex-shrink: 0; }
+.pwa-install-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.pwa-install-btn {
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(241, 210, 122, 0.6);
+  background: linear-gradient(135deg, #d9b65c, #b78d32);
+  color: #061810;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform .15s ease, filter .15s ease;
+}
+.pwa-install-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.pwa-install-dismiss {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #9cb5a8;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pwa-install-dismiss:hover { color: #f8fafc; background: rgba(255, 255, 255, 0.12); }
+.pwa-offline-pill {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(120, 53, 15, 0.94);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fef3c7;
+  font-size: 11.5px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.pwa-offline-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fbbf24;
+  flex-shrink: 0;
 }
 .auth-modal-card {
   max-width: 430px;
@@ -5115,14 +5180,14 @@ input.input-highlight-warning {
 <div id="lobbyView" class="lobby-box">
   <div class="lobby-header-bar">
     <button type="button" class="lobby-sound-btn" onclick="toggleSoundSetting()" id="lobbySoundToggle" title="Toggle Sound Effects">
-      <span id="lobbySoundIcon">🔊</span> <span id="lobbySoundLabel">Audio: ON</span>
+      <span id="lobbySoundIcon">🔊</span> <span id="lobbySoundLabel" class="sound-label">Audio: ON</span>
     </button>
-    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+    <div class="lobby-header-actions">
       <button type="button" class="auth-status-btn" id="lobbyAuthBtn" onclick="openAccountOrAuthModal()" title="Sign in with Google or Email to get 5,000 starting Chips">
         <span id="lobbyAuthIcon">👤</span> <span id="lobbyAuthLabel">Guest · Sign In</span>
       </button>
       <button type="button" class="lobby-rules-btn" onclick="openRulesModal()" title="Read complete 21-Card Rummy rules and guide">
-        <span>📖 Rules &amp; Guide</span>
+        <span>📖 Rules</span>
       </button>
     </div>
   </div>
@@ -5216,42 +5281,30 @@ input.input-highlight-warning {
       <div id="lobbyCreatePanel" style="display:none;">
         <div class="lobby-path-desc">Pick Classic or Casual rules, choose Friendly or Chips, and share your room code.</div>
 
-        <div class="table-style-box" role="radiogroup" aria-label="Table Style">
-          <div class="table-style-header">
-            <span class="table-style-label">Table Style</span>
-            <span id="tableStyleCustomTag" class="table-style-custom-tag" style="display:none;">Custom</span>
+        <div class="create-seg-group">
+          <div class="create-seg-head">
+            <span class="create-seg-label">Style</span>
+            <span id="tableStyleDesc" class="create-seg-caption">Honors On, Club Rules</span>
           </div>
-          <div class="table-style-grid">
-            <label id="btnPresetClassic" class="table-style-option is-active">
-              <input type="radio" id="radioPresetClassic" name="lobbyTableStyle" value="classic" checked onchange="applyPresetToLobby('classic')" />
-              <span class="table-style-copy">
-                <span class="table-style-title">♠️ Classic</span>
-                <span class="table-style-sub">Honors On, Club Rules</span>
-              </span>
-            </label>
-            <label id="btnPresetCasual" class="table-style-option">
-              <input type="radio" id="radioPresetCasual" name="lobbyTableStyle" value="casual" onchange="applyPresetToLobby('casual')" />
-              <span class="table-style-copy">
-                <span class="table-style-title">🌿 Casual</span>
-                <span class="table-style-sub">No Honors, Relaxed Rules</span>
-              </span>
-            </label>
+          <div class="create-seg-strip" role="radiogroup" aria-label="Table Style">
+            <button type="button" id="btnPresetClassic" class="create-seg-btn is-active" role="radio" aria-checked="true" onclick="applyPresetToLobby('classic')">♠️ Classic</button>
+            <button type="button" id="btnPresetCasual" class="create-seg-btn" role="radio" aria-checked="false" onclick="applyPresetToLobby('casual')">🌿 Casual</button>
           </div>
         </div>
 
-        <div class="table-type-toggle" role="group" aria-label="Table Type">
-          <button type="button" id="btnTypeFriendly" class="table-type-btn is-active" onclick="updateLobbyTableType(false)">
-            <span class="table-type-title">🤝 Friendly Table</span>
-            <span class="table-type-sub">No Chips • Guests OK</span>
-          </button>
-          <button type="button" id="btnTypeChips" class="table-type-btn is-chips" onclick="updateLobbyTableType(true)">
-            <span class="table-type-title">🪙 Chips Table</span>
-            <span class="table-type-sub">Sign-In Required</span>
-          </button>
+        <div class="create-seg-group">
+          <div class="create-seg-head">
+            <span class="create-seg-label">Table</span>
+            <span id="lobbyModeCaption" class="create-seg-caption">No Chips &bull; Guests OK</span>
+          </div>
+          <div class="create-seg-strip" role="group" aria-label="Table Type">
+            <button type="button" id="btnTypeFriendly" class="create-seg-btn is-friendly is-active" onclick="updateLobbyTableType(false)">🤝 Friendly</button>
+            <button type="button" id="btnTypeChips" class="create-seg-btn is-chips" onclick="updateLobbyTableType(true)">🪙 Chips</button>
+          </div>
+          <div id="lobbyTableTypeNote" class="table-type-note" style="display:none;"></div>
         </div>
-        <div id="lobbyTableTypeNote" class="table-type-note" style="display:none;"></div>
 
-        <div id="lobbyTourneyBar" class="lobby-tourney-bar">
+        <div id="lobbyTourneyBar" class="lobby-tourney-inline">
           <label class="lobby-tourney-check" title="Track points toward an elimination cutoff without changing deadwood or other table rules">
             <input type="checkbox" id="chkLobbyTournament" onchange="updateLobbyRuleField('eliminationEnabled', this.checked)" />
             <span>🏆 Tournament Mode</span>
@@ -5290,6 +5343,41 @@ input.input-highlight-warning {
       </label>
     </div>
   </div>
+
+  <div id="pwaInstallBar" class="pwa-install-bar" style="display:none;">
+    <div class="pwa-install-info">
+      <span class="pwa-install-icon">📲</span>
+      <span id="pwaInstallText">Install <strong>21 Card Rummy</strong> for full-screen &amp; offline Solo play</span>
+    </div>
+    <div class="pwa-install-actions">
+      <button type="button" id="btnPwaInstall" class="pwa-install-btn" onclick="triggerPwaInstall()">Install App</button>
+      <button type="button" class="pwa-install-dismiss" onclick="dismissPwaInstallBar()" title="Dismiss" aria-label="Dismiss install prompt">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- iOS Safari PWA Install Guide Modal -->
+<div id="iosInstallModal" class="modal" onclick="if(event.target===this) closeIosInstallModal()">
+  <div class="modal-content auth-modal-card" style="max-width:380px;">
+    <div class="maal-modal-header">
+      <div class="maal-modal-title-group">
+        <h2 class="modal-winner" style="margin:0; font-size:17px;">📲 Install on iPhone / iPad</h2>
+        <span class="maal-modal-subtitle">Play full-screen from your Home Screen</span>
+      </div>
+      <button type="button" class="maal-modal-close" onclick="closeIosInstallModal()" aria-label="Close">✕</button>
+    </div>
+    <div style="margin-top:12px; font-size:13px; line-height:1.65; color:#dbe7e1;">
+      1. Tap the <strong>Share</strong> button in Safari's toolbar.<br />
+      2. Scroll down and tap <strong>Add to Home Screen</strong>.<br />
+      3. Tap <strong>Add</strong> to launch <strong>21 Rummy</strong> full-screen anytime.
+    </div>
+    <button type="button" class="btn-primary" style="width:100%; margin-top:14px;" onclick="closeIosInstallModal()">Got it</button>
+  </div>
+</div>
+
+<div id="pwaOfflinePill" class="pwa-offline-pill" role="status" aria-live="polite" style="display:none;">
+  <span class="pwa-offline-dot"></span>
+  <span>Offline &mdash; Solo Practice ready</span>
 </div>
 
 <!-- Main Game View -->
@@ -7394,17 +7482,24 @@ input.input-highlight-warning {
     const baseKey = getBasePresetKey(r);
     const btnClassic = document.getElementById('btnPresetClassic');
     const btnCasual = document.getElementById('btnPresetCasual');
-    const radioClassic = document.getElementById('radioPresetClassic');
-    const radioCasual = document.getElementById('radioPresetCasual');
-    const customTag = document.getElementById('tableStyleCustomTag');
+    const styleDesc = document.getElementById('tableStyleDesc');
     const tourneyBar = document.getElementById('lobbyTourneyBar');
     const tourneyChk = document.getElementById('chkLobbyTournament');
     const tourneyLimit = document.getElementById('lobbyTourneyScoreLimit');
-    if (btnClassic) btnClassic.classList.toggle('is-active', baseKey === 'classic');
-    if (btnCasual) btnCasual.classList.toggle('is-active', baseKey === 'casual');
-    if (radioClassic) radioClassic.checked = (baseKey === 'classic');
-    if (radioCasual) radioCasual.checked = (baseKey === 'casual');
-    if (customTag) customTag.style.display = (baseKey === 'custom') ? 'inline-block' : 'none';
+    if (btnClassic) {
+      btnClassic.classList.toggle('is-active', baseKey === 'classic');
+      btnClassic.setAttribute('aria-checked', baseKey === 'classic' ? 'true' : 'false');
+    }
+    if (btnCasual) {
+      btnCasual.classList.toggle('is-active', baseKey === 'casual');
+      btnCasual.setAttribute('aria-checked', baseKey === 'casual' ? 'true' : 'false');
+    }
+    if (styleDesc) {
+      styleDesc.classList.toggle('is-custom', baseKey === 'custom');
+      styleDesc.innerText = baseKey === 'classic'
+        ? 'Honors On, Club Rules'
+        : (baseKey === 'casual' ? 'No Honors, Relaxed Rules' : 'Custom Rules Active');
+    }
     if (tourneyBar) tourneyBar.classList.toggle('is-active', Boolean(r.eliminationEnabled));
     if (tourneyChk) tourneyChk.checked = Boolean(r.eliminationEnabled);
     if (tourneyLimit && document.activeElement !== tourneyLimit) {
@@ -7753,9 +7848,11 @@ input.input-highlight-warning {
     const isChips = Boolean(r.isChipsTable);
     const btnFriendly = document.getElementById('btnTypeFriendly');
     const btnChips = document.getElementById('btnTypeChips');
+    const modeCap = document.getElementById('lobbyModeCaption');
     const note = document.getElementById('lobbyTableTypeNote');
     if (btnFriendly) btnFriendly.classList.toggle('is-active', !isChips);
     if (btnChips) btnChips.classList.toggle('is-active', isChips);
+    if (modeCap) modeCap.innerText = isChips ? 'Sign-In Required' : 'No Chips • Guests OK';
     if (note) {
       note.classList.toggle('is-chips', isChips);
       if (isChips) {
@@ -21206,6 +21303,99 @@ input.input-highlight-warning {
 
   loadLiveCoachPreference(false);
   updateLobbyTourBanner();
+
+  // --- Progressive Web App (PWA): Service Worker, In-App Install Prompt & Offline Banner ---
+  (function initPwaSupport() {
+    let deferredInstallPrompt = null;
+    const isStandalone = Boolean(
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true
+    );
+    const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent || '') ||
+      (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+
+    function isInstallDismissed() {
+      try { return sessionStorage.getItem('rummy_pwa_install_dismissed') === '1'; } catch (_) { return false; }
+    }
+
+    function updateInstallBar() {
+      const bar = document.getElementById('pwaInstallBar');
+      const btn = document.getElementById('btnPwaInstall');
+      if (!bar) return;
+      if (isStandalone || isInstallDismissed()) {
+        bar.style.display = 'none';
+        return;
+      }
+      if (deferredInstallPrompt) {
+        if (btn) btn.innerText = 'Install App';
+        bar.style.display = 'flex';
+      } else if (isIOS) {
+        if (btn) btn.innerText = 'Add to Home';
+        bar.style.display = 'flex';
+      } else {
+        bar.style.display = 'none';
+      }
+    }
+
+    function updateOfflineBanner() {
+      const pill = document.getElementById('pwaOfflinePill');
+      if (!pill) return;
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      pill.style.display = offline ? 'inline-flex' : 'none';
+    }
+
+    window.triggerPwaInstall = async function triggerPwaInstall() {
+      if (deferredInstallPrompt) {
+        try {
+          await deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            deferredInstallPrompt = null;
+            updateInstallBar();
+          }
+        } catch (_) {}
+        return;
+      }
+      if (isIOS) {
+        const modal = document.getElementById('iosInstallModal');
+        if (modal) modal.style.display = 'flex';
+      }
+    };
+
+    window.dismissPwaInstallBar = function dismissPwaInstallBar() {
+      try { sessionStorage.setItem('rummy_pwa_install_dismissed', '1'); } catch (_) {}
+      updateInstallBar();
+    };
+
+    window.closeIosInstallModal = function closeIosInstallModal() {
+      const modal = document.getElementById('iosInstallModal');
+      if (modal) modal.style.display = 'none';
+    };
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallBar();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const bar = document.getElementById('pwaInstallBar');
+      if (bar) bar.style.display = 'none';
+    });
+
+    window.addEventListener('online', updateOfflineBanner);
+    window.addEventListener('offline', updateOfflineBanner);
+
+    updateInstallBar();
+    updateOfflineBanner();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  })();
 </script>
 </body>
 </html>

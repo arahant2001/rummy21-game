@@ -29,7 +29,15 @@ app.use('/cards', express.static(path.join(__dirname, 'public', 'cards'), {
   maxAge: '365d',
   immutable: true
 }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders(res, filePath) {
+    if (filePath.endsWith(`${path.sep}sw.js`)) {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    } else if (filePath.endsWith(`${path.sep}manifest.json`)) {
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+    }
+  }
+}));
 
 // Render health check / quick deployment sanity check
 app.get('/health', (req, res) => {
