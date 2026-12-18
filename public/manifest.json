@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "any",
   "theme_color": "#07110d",
-  "background_color": "#07110d",
+  "background_color": "#03551c",
   "categories": ["games", "entertainment"],
   "icons": [
     {
