@@ -612,11 +612,11 @@ function buildTableConfigSummary(rules) {
   if (!r.honorsEnabled) extras.push('No Honors');
   if (r.allowDoublesShow) extras.push(`Doubles ${r.dealtDoublesForShow}/${r.drawnDoublesForShow}`);
   if (r.allow3TunellasShow) extras.push('3-Tunellas');
-  if (r.count3CardPureAsDeadwood) extras.push('3-Pure DW');
+  if (r.count3CardPureAsDeadwood) extras.push('3-Pure Penalty');
   if (!r.allowCancelDeclaration) extras.push('No Cancel Declare');
   const extrasText = extras.length > 0 ? ` • ${extras.join(', ')}` : '';
   const maxDwLabel = r.maxDeadwood ? `${r.maxDeadwood}` : 'No Cap';
-  return `${modeStr} • ${r.cardsPerPlayer} cards • ${r.decks} decks (${r.poochiesPerDeck} Poochie/deck) • ${r.minPureSequences} Pure min • Max DW ${maxDwLabel} • Drops ${r.firstDrop}/${r.middleDrop}/${r.forfeitPenalty}${extrasText}`;
+  return `${modeStr} • ${r.cardsPerPlayer} cards • ${r.decks} decks (${r.poochiesPerDeck} Poochie/deck) • ${r.minPureSequences} Pure min • Max Penalty ${maxDwLabel} • Drops ${r.firstDrop}/${r.middleDrop}/${r.forfeitPenalty}${extrasText}`;
 }
 
 function getLiveGuestCounts() {
@@ -1868,7 +1868,7 @@ wss.on('connection', (ws, req) => {
         const authUser = authToken ? await authStore.getUserBySessionToken(authToken).catch(() => null) : null;
         if (ws.readyState !== WebSocket.OPEN) return;
 
-        const roomId = (data.roomId || 'CLUB-1').trim().toUpperCase() || 'CLUB-1';
+        const roomId = (data.roomId || 'ROOM-1').trim().toUpperCase() || 'ROOM-1';
         const rawPlayerName = typeof data.playerName === 'string'
           ? data.playerName.trim()
           : (authUser?.displayName || '');

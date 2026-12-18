@@ -8,8 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="21 Rummy">
-  <link rel="manifest" href="/manifest.json">
+  <link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <title>21 Card Rummy • Open Table</title>
   <style>
@@ -1811,7 +1812,11 @@ input{background:rgba(3,12,8,.72);border-color:rgba(255,255,255,.10)}
 .btn-primary{background:linear-gradient(135deg,#d9b65c,#a97d28);color:#172014;box-shadow:0 6px 20px rgba(217,182,92,.24)}
 .table-container{max-width:1180px;min-height:auto;justify-content:flex-start;gap:5px}
 .status-bar{min-height:38px;padding:5px 12px;border-color:rgba(217,182,92,.20);background:rgba(6,23,16,.92);box-shadow:0 6px 18px rgba(0,0,0,.20)}
-.turn-chip #turnNotice{display:inline-flex;align-items:center;min-height:26px;padding:0 8px;border-radius:7px}.turn-indicator-dot.active{background:var(--accent-gold-soft);box-shadow:0 0 12px rgba(241,210,122,.85)}
+.turn-chip #turnNotice{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:26px;padding:2px 6px;border-radius:7px}.turn-indicator-dot.active{background:var(--accent-gold-soft);box-shadow:0 0 12px rgba(241,210,122,.85)}
+.btn-invite-link{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:8px;border:1.5px solid rgba(56,189,248,.58);background:linear-gradient(180deg,rgba(14,116,144,.65),rgba(15,23,42,.92));color:#e0f2fe;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 rgba(15,23,42,.7),0 3px 8px rgba(0,0,0,.28);transition:transform .12s ease,border-color .12s ease,filter .12s ease,background .12s ease}
+.btn-invite-link:hover{transform:translateY(-1px);filter:brightness(1.08);border-color:rgba(125,211,252,.85)}
+.btn-invite-link:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(15,23,42,.7)}
+.btn-invite-link.is-copied{background:linear-gradient(180deg,#16a34a,#15803d);border-color:#86efac;color:#ffffff}
 .maal-badge{background:rgba(217,182,92,.10);border-color:rgba(217,182,92,.30);color:var(--accent-gold-soft)}
 .center-board{position:relative;gap:clamp(16px,4vw,44px);min-height:104px;padding:12px 18px 8px;margin:2px 0;border:1px solid rgba(217,182,92,.20);border-radius:18px;background:radial-gradient(circle at center,rgba(35,126,85,.20),transparent 60%),linear-gradient(145deg,#0c3323,#082117);box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 28px rgba(0,0,0,.30)}
 .center-board:before{display:none}
@@ -5426,7 +5431,7 @@ input.input-highlight-warning {
         </div>
 
         <div class="lobby-path-inline">
-          <input id="createRoomId" placeholder="Room code (e.g. CLUB-1)" value="CLUB-1" aria-label="Create Room Code" oninput="clearLobbyFieldFeedback('room')" onkeydown="if (event.key === 'Enter') { event.preventDefault(); joinRoom({ intent: 'create' }); }" />
+          <input id="createRoomId" placeholder="Room code (e.g. ROOM-1)" value="ROOM-1" aria-label="Create Room Code" oninput="clearLobbyFieldFeedback('room')" onkeydown="if (event.key === 'Enter') { event.preventDefault(); joinRoom({ intent: 'create' }); }" />
           <button type="button" class="btn-rand-code" onclick="generateRandomRoomCode()" title="Generate random room code">🎲 New</button>
           <button type="button" id="btnCreateTable" class="btn-primary" onclick="joinRoom({ intent: 'create' })">Create Table</button>
         </div>
@@ -5481,6 +5486,29 @@ input.input-highlight-warning {
       3. Tap <strong>Add</strong> to launch <strong>21 Rummy</strong> full-screen anytime.
     </div>
     <button type="button" class="btn-primary" style="width:100%; margin-top:14px;" onclick="closeIosInstallModal()">Got it</button>
+  </div>
+</div>
+
+<!-- Direct Invite Join Modal (for first-time Friendly Table invite links) -->
+<div id="inviteJoinModal" class="modal" style="z-index:250;" onclick="if(event.target===this) closeInviteJoinModal(true)">
+  <div class="modal-content auth-modal-card" style="max-width:400px;">
+    <div class="maal-modal-header">
+      <div class="maal-modal-title-group">
+        <h2 id="inviteJoinTitle" class="modal-winner" style="margin:0; font-size:18px;">🃏 Join Table</h2>
+        <span id="inviteJoinSubtitle" class="maal-modal-subtitle">You were invited to play 21 Card Rummy</span>
+      </div>
+      <button type="button" class="maal-modal-close" onclick="closeInviteJoinModal(true)" aria-label="Close">✕</button>
+    </div>
+    <div id="inviteJoinPreviewBadges" class="join-room-preview-badges" style="margin-top:10px;"></div>
+    <form id="inviteJoinForm" onsubmit="submitInviteJoin(event)" style="margin-top:14px;">
+      <div class="auth-form-field">
+        <label for="invitePlayerNameInput">Your Name</label>
+        <input id="invitePlayerNameInput" type="text" maxlength="32" placeholder="Enter your name" autocomplete="name" required />
+      </div>
+      <div id="inviteJoinError" class="auth-error" style="display:none;"></div>
+      <button type="submit" class="btn-primary" style="width:100%; margin-top:10px;">Join Table &rarr;</button>
+      <button type="button" class="tool-btn" style="width:100%; margin-top:8px;" onclick="closeInviteJoinModal(true)">Back to Lobby</button>
+    </form>
   </div>
 </div>
 
@@ -7526,7 +7554,7 @@ input.input-highlight-warning {
       const statusHtml = data.hasStarted
         ? `🟡 In progress: <strong>${escapeHtml(data.roomId)}</strong> (${data.playerCount}/${data.maxPlayers}${hostBit})`
         : `🟢 Open: <strong>${escapeHtml(data.roomId)}</strong> (${data.playerCount}/${data.maxPlayers}${hostBit})`;
-      const dwText = r.maxDeadwood ? `${r.maxDeadwood} DW Cap` : 'No DW Cap';
+      const dwText = r.maxDeadwood ? `${r.maxDeadwood} Penalty Cap` : 'No Penalty Cap';
       const chipsText = r.isChipsTable ? `🪙 Chips (${r.pointsPerChip}P / ${r.honorsPerChip}H)` : '🤝 Friendly';
       const badges = [
         `<span class="join-preview-badge">${escapeHtml(r.presetName || 'Classic South Indian')}</span>`,
@@ -8094,10 +8122,203 @@ input.input-highlight-warning {
     const modal = document.getElementById('authModal');
     if (modal) modal.style.display = 'none';
     pendingChipsJoinAfterAuth = false;
+    pendingChipsJoinIntent = null;
+    pendingInviteRoomId = null;
     showAuthModalError('');
   }
 
   let pendingChipsJoinIntent = null;
+  let pendingInviteRoomId = null;
+
+  function clearInviteRoomQueryParam() {
+    try {
+      const u = new URL(window.location.href);
+      if (u.searchParams.has('room')) {
+        u.searchParams.delete('room');
+        const nextUrl = u.pathname + (u.searchParams.toString() ? `?${u.searchParams.toString()}` : '') + u.hash;
+        window.history.replaceState(window.history.state, '', nextUrl);
+      }
+    } catch (_) {}
+  }
+
+  async function copyTableInviteLink(btnEl = null) {
+    const code = (roomState?.id || getCurrentLobbyRoomId() || '').trim().toUpperCase();
+    if (!code) return;
+    const inviteUrl = `${window.location.origin}/?room=${encodeURIComponent(code)}`;
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(inviteUrl);
+        copied = true;
+      }
+    } catch (_) {}
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = inviteUrl;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (_) {}
+    }
+    if (btnEl) {
+      const origHtml = btnEl.dataset.origLabel || btnEl.innerHTML;
+      btnEl.dataset.origLabel = origHtml;
+      btnEl.classList.add('is-copied');
+      btnEl.innerText = copied ? '✓ Link Copied!' : `🔗 ${code}`;
+      setTimeout(() => {
+        btnEl.classList.remove('is-copied');
+        btnEl.innerHTML = origHtml;
+      }, 2000);
+    }
+    if (typeof showBriefToast === 'function') {
+      showBriefToast(copied ? `Invite link copied for ${code}` : `Share link: ${inviteUrl}`);
+    }
+  }
+  window.copyTableInviteLink = copyTableInviteLink;
+
+  function openInviteJoinModal(inviteCode, roomData) {
+    const modal = document.getElementById('inviteJoinModal');
+    const titleEl = document.getElementById('inviteJoinTitle');
+    const subEl = document.getElementById('inviteJoinSubtitle');
+    const badgesEl = document.getElementById('inviteJoinPreviewBadges');
+    const inp = document.getElementById('invitePlayerNameInput');
+    const errEl = document.getElementById('inviteJoinError');
+    pendingInviteRoomId = inviteCode;
+    if (titleEl) titleEl.innerText = `🃏 Join Table ${inviteCode}`;
+    if (subEl) {
+      const hostName = roomData?.creatorName ? `Hosted by ${roomData.creatorName} • ` : '';
+      subEl.innerText = `${hostName}${roomData?.playerCount || 0}/${roomData?.maxPlayers || 6} players seated`;
+    }
+    if (badgesEl) {
+      const r = roomData?.rules || {};
+      const badges = [
+        `<span class="join-preview-badge">${escapeHtml(r.presetName || 'Classic South Indian')}</span>`,
+        `<span class="join-preview-badge">🤝 Friendly</span>`,
+        `<span class="join-preview-badge">${r.cardsPerPlayer || 21} Cards</span>`,
+        r.eliminationEnabled ? `<span class="join-preview-badge is-gold">🏆 Tournament ≤${r.scoreLimit}</span>` : '',
+        `<span class="join-preview-badge">${r.honorsEnabled === false ? 'No Honors' : 'Honors On'}</span>`
+      ].filter(Boolean).join('');
+      badgesEl.innerHTML = badges;
+    }
+    if (errEl) {
+      errEl.style.display = 'none';
+      errEl.innerText = '';
+    }
+    if (inp) {
+      const fallbackName = (document.getElementById('playerName')?.value || currentAuthUser?.displayName || '').trim();
+      inp.value = fallbackName;
+    }
+    if (modal) modal.style.display = 'flex';
+    setTimeout(() => { try { inp?.focus(); inp?.select(); } catch (_) {} }, 50);
+  }
+
+  function closeInviteJoinModal(clearUrl = false) {
+    const modal = document.getElementById('inviteJoinModal');
+    if (modal) modal.style.display = 'none';
+    if (clearUrl) {
+      pendingInviteRoomId = null;
+      clearInviteRoomQueryParam();
+    }
+  }
+  window.closeInviteJoinModal = closeInviteJoinModal;
+
+  function submitInviteJoin(evt) {
+    if (evt) evt.preventDefault();
+    const inp = document.getElementById('invitePlayerNameInput');
+    const errEl = document.getElementById('inviteJoinError');
+    const entered = (inp?.value || '').trim().slice(0, 32);
+    if (!entered) {
+      if (errEl) {
+        errEl.innerText = 'Please enter your name to join the table.';
+        errEl.style.display = 'block';
+      }
+      inp?.focus();
+      return;
+    }
+    const targetRoom = pendingInviteRoomId || (document.getElementById('joinRoomId')?.value || '').trim().toUpperCase();
+    const mainNameInput = document.getElementById('playerName');
+    if (mainNameInput) mainNameInput.value = entered;
+    closeInviteJoinModal(false);
+    pendingInviteRoomId = null;
+    clearInviteRoomQueryParam();
+    if (targetRoom) {
+      joinRoom({ intent: 'join', roomId: targetRoom });
+    }
+  }
+  window.submitInviteJoin = submitInviteJoin;
+
+  async function handleInviteLinkAutoJoin(inviteCode) {
+    const code = String(inviteCode || '').trim().toUpperCase();
+    if (!code) return;
+    try {
+      const res = await fetch(`/api/rooms/${encodeURIComponent(code)}`, { cache: 'no-store' });
+      const data = await res.json().catch(() => ({ exists: false }));
+      if (!data || !data.exists) {
+        clearInviteRoomQueryParam();
+        showLobbyFieldFeedback({
+          kind: 'warning',
+          target: 'room',
+          message: `No active table found for invite code "${code}". Check with your host or create a new table.`
+        });
+        return;
+      }
+      joinPreviewRoomData = data;
+      if (data.hasStarted) {
+        clearInviteRoomQueryParam();
+        showLobbyFieldFeedback({
+          kind: 'warning',
+          target: 'room',
+          message: `Table "${code}" has already started, so new players cannot join.`
+        });
+        return;
+      }
+      if (Number(data.playerCount || 0) >= Number(data.maxPlayers || 6)) {
+        clearInviteRoomQueryParam();
+        showLobbyFieldFeedback({
+          kind: 'error',
+          target: 'room',
+          message: `Table "${code}" is currently full (${data.playerCount}/${data.maxPlayers} players).`
+        });
+        return;
+      }
+
+      const isChips = Boolean(data.rules?.isChipsTable);
+      if (isChips) {
+        if (currentAuthUser) {
+          const nameInput = document.getElementById('playerName');
+          if (nameInput && !nameInput.value.trim() && currentAuthUser.displayName) {
+            nameInput.value = currentAuthUser.displayName.slice(0, 32);
+          }
+          clearInviteRoomQueryParam();
+          joinRoom({ intent: 'join', roomId: code });
+        } else {
+          pendingChipsJoinAfterAuth = true;
+          pendingChipsJoinIntent = 'join';
+          pendingInviteRoomId = code;
+          openAuthModal(`You were invited to Chips Table "${code}" (${data.rules?.pointsPerChip || 10} pts/Chip). Sign in with Google or Email (new accounts start with 5,000 Chips) to join directly.`);
+        }
+        return;
+      }
+
+      const knownName = (document.getElementById('playerName')?.value || currentAuthUser?.displayName || '').trim().slice(0, 32);
+      if (knownName) {
+        const nameInput = document.getElementById('playerName');
+        if (nameInput && !nameInput.value.trim()) nameInput.value = knownName;
+        clearInviteRoomQueryParam();
+        joinRoom({ intent: 'join', roomId: code });
+      } else {
+        openInviteJoinModal(code, data);
+      }
+    } catch (_) {
+      // Network hiccup: fall back gracefully to pre-filled lobby
+    }
+  }
+
   function onAuthSuccess(user, token) {
     currentAuthUser = user || null;
     currentAuthToken = token || null;
@@ -8108,12 +8329,18 @@ input.input-highlight-warning {
     updateAuthUI();
     const shouldJoin = pendingChipsJoinAfterAuth;
     const joinIntent = pendingChipsJoinIntent;
+    const inviteRoom = pendingInviteRoomId;
     pendingChipsJoinAfterAuth = false;
     pendingChipsJoinIntent = null;
+    pendingInviteRoomId = null;
     const modal = document.getElementById('authModal');
     if (modal) modal.style.display = 'none';
     if (shouldJoin) {
-      joinRoom(joinIntent ? { intent: joinIntent } : {});
+      if (inviteRoom) clearInviteRoomQueryParam();
+      joinRoom({
+        ...(joinIntent ? { intent: joinIntent } : {}),
+        ...(inviteRoom ? { roomId: inviteRoom } : {})
+      });
     }
   }
 
@@ -8444,13 +8671,22 @@ input.input-highlight-warning {
     } catch (_) {}
     updateAuthUI();
 
+    let restoredActive = false;
+    let urlInviteCode = '';
     try {
+      urlInviteCode = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase();
       if (sessionStorage.getItem('rummy_active_session') === 'true') {
         const activeRoom = (sessionStorage.getItem('rummy_room_id') || localStorage.getItem('rummy_room_id') || '').trim().toUpperCase();
+        restoredActive = true;
+        clearInviteRoomQueryParam();
         console.log('[SESSION] Restoring active game session after page refresh...');
         joinRoom({ isRejoin: true, roomId: activeRoom || undefined });
       }
     } catch (_) {}
+
+    if (!restoredActive && urlInviteCode) {
+      await handleInviteLinkAutoJoin(urlInviteCode);
+    }
   })();
 
   // Prevent random mobile session drops when switching tabs or waking phone screen
@@ -9008,6 +9244,7 @@ input.input-highlight-warning {
       ws = null;
     }
     setEnterTableLoading(false);
+    clearInviteRoomQueryParam();
     const gameView = document.getElementById('gameView');
     const lobbyView = document.getElementById('lobbyView');
     if (gameView) gameView.style.display = 'none';
@@ -9320,6 +9557,7 @@ input.input-highlight-warning {
           roomState = msg.room;
 
           setEnterTableLoading(false);
+          clearInviteRoomQueryParam();
           if (document.getElementById('lobbyView')?.style.display !== 'none') {
             applyFreshTableEntryDefaults();
             document.getElementById('lobbyView').style.display = 'none';
@@ -10105,7 +10343,7 @@ input.input-highlight-warning {
   }
 
   function getStandsStorageKey() {
-    const room = (roomState?.id || getCurrentLobbyRoomId() || 'CLUB-1').trim().toUpperCase();
+    const room = (roomState?.id || getCurrentLobbyRoomId() || 'ROOM-1').trim().toUpperCase();
     const hand = roomState?.handNumber || 1;
     return `rummy_stands_${room}_${hand}`;
   }
@@ -11685,18 +11923,22 @@ input.input-highlight-warning {
     const isHost = isCurrentUserRoomCreator();
     const hostLbl = escapeHtml(roomState?.creatorName || roomState?.players?.[0]?.name || 'Table Host');
 
+    const inviteBtnHtml = (!isDemo && roomState?.id)
+      ? `<button type="button" class="btn-invite-link" onclick="copyTableInviteLink(this)" title="Copy direct invite link for ${escapeHtml(roomState.id)}">🔗 Invite (${escapeHtml(roomState.id)})</button>`
+      : '';
+
     if (count < 2) {
-      notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; opacity:0.6; cursor:not-allowed;" title="Waiting for at least 2 players to join">Waiting for players (${count}/2 min &bull; max ${maxCap})</button>`;
+      notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; opacity:0.6; cursor:not-allowed;" title="Waiting for at least 2 players to join">Waiting for players (${count}/2 min &bull; max ${maxCap})</button>${inviteBtnHtml}`;
     } else if (needsMorePacks) {
       if (isHost) {
-        notice.innerHTML = `<button onclick="openRulesModal(); switchRulesTab('customize');" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#b45309,#d97706);" title="${count} players at ${handSize} cards require ${neededPacks} packs (${rNow.decks} selected)">Set ${neededPacks} Packs to Start (${count} seated &bull; packs fit ${maxCap})</button>`;
+        notice.innerHTML = `<button onclick="openRulesModal(); switchRulesTab('customize');" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#b45309,#d97706);" title="${count} players at ${handSize} cards require ${neededPacks} packs (${rNow.decks} selected)">Set ${neededPacks} Packs to Start (${count} seated &bull; packs fit ${maxCap})</button>${inviteBtnHtml}`;
       } else {
-        notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#92400e,#b45309); opacity:0.8; cursor:not-allowed;" title="Only ${hostLbl} can increase Packs before Start">Ask ${hostLbl} to set ${neededPacks} Packs (${count} seated &bull; packs fit ${maxCap})</button>`;
+        notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#92400e,#b45309); opacity:0.8; cursor:not-allowed;" title="Only ${hostLbl} can increase Packs before Start">Ask ${hostLbl} to set ${neededPacks} Packs (${count} seated &bull; packs fit ${maxCap})</button>${inviteBtnHtml}`;
       }
     } else if (isHost) {
-      notice.innerHTML = `<button onclick="startGame()" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0;">Start Game (${count} of max ${maxCap} seated)</button>`;
+      notice.innerHTML = `<button onclick="startGame()" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0;">Start Game (${count} of max ${maxCap} seated)</button>${inviteBtnHtml}`;
     } else {
-      notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; opacity:0.75; cursor:not-allowed;" title="Only ${hostLbl} (who created this table) can start or close the table">Waiting for ${hostLbl} to start (${count} of max ${maxCap} seated)</button>`;
+      notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; opacity:0.75; cursor:not-allowed;" title="Only ${hostLbl} (who created this table) can start or close the table">Waiting for ${hostLbl} to start (${count} of max ${maxCap} seated)</button>${inviteBtnHtml}`;
     }
   }
 
@@ -21163,10 +21405,10 @@ input.input-highlight-warning {
         badge: '💡 Table Guide',
         title: 'Waiting in Lobby',
         compact: seated < 2
-          ? `Share Room Code ${roomState?.id || 'CLUB-1'} (need 2+ players to start)`
+          ? `Share Room Code ${roomState?.id || 'ROOM-1'} (need 2+ players to start)`
           : (isHost ? 'Tap Start Game to deal the first hand' : `Waiting for ${hostLbl} to start the table`),
         msg: seated < 2
-          ? `Share Room Code <strong>${escapeHtml(roomState?.id || 'CLUB-1')}</strong> so family members join the same private table — Rummy requires <strong>at least 2 players</strong> before dealing cards.`
+          ? `Share Room Code <strong>${escapeHtml(roomState?.id || 'ROOM-1')}</strong> so family members join the same private table — Rummy requires <strong>at least 2 players</strong> before dealing cards.`
           : (isHost
             ? `${seated} players seated! Tap <strong>Start Game</strong> to deal ${handSize} cards each and reveal the Cut Joker.`
             : `${seated} players seated! Waiting for table host <strong>${hostLbl}</strong> to tap <strong>Start Game</strong> and deal ${handSize} cards each.`),
@@ -21542,12 +21784,12 @@ input.input-highlight-warning {
             '2. Scroll down and tap <strong>Add to Home Screen</strong>.<br />' +
             '3. Tap <strong>Add</strong> to launch <strong>21 Rummy</strong> full-screen anytime.';
         } else {
-          titleEl.innerText = '📲 Install on Android / Tablet';
+          titleEl.innerText = '📲 Install Full-Screen App (Android / Tablet)';
           bodyEl.innerHTML =
-            '1. Tap your browser menu (<strong>⋮</strong> in top-right of Chrome, or <strong>≡</strong> in Samsung Internet).<br />' +
-            '2. Tap <strong>Add to home screen</strong> (or <strong>Install app</strong>).<br />' +
-            '3. Tap <strong>Install</strong> so <strong>21 Rummy</strong> opens full-screen and works offline.<br />' +
-            '<span style="display:block; margin-top:8px; font-size:11.5px; color:#9cb5a8;">Tip: Make sure you are not in Incognito mode or an in-app browser. If you already added a shortcut before, remove it first or launch directly from Chrome&rsquo;s menu.</span>';
+            '1. If you already have an icon that opens as a Chrome tab, remove it from your home screen first.<br />' +
+            '2. Tap Chrome&rsquo;s menu (<strong>⋮</strong> in top-right) &rarr; <strong>Install app</strong> (or <strong>Add to home screen</strong>).<br />' +
+            '3. Choose <strong>Install</strong> &mdash; do <strong>not</strong> choose <em>Create shortcut</em> (shortcuts always open as a Chrome tab).<br />' +
+            '<span style="display:block; margin-top:8px; font-size:11.5px; color:#9cb5a8;">Tip: If you only see <em>Create shortcut</em>, reload the page once out of Incognito mode or open the direct app URL in Chrome so the standalone app option appears.</span>';
         }
       }
       modal.style.display = 'flex';
@@ -21630,9 +21872,12 @@ input.input-highlight-warning {
       }, 2600);
     }
 
+    window.showBriefToast = showBackGuardToast;
+
     function closeTopOpenModalIfAny() {
       const modals = [
         ['confirmModal', () => typeof closeConfirmModal === 'function' && closeConfirmModal()],
+        ['inviteJoinModal', () => typeof closeInviteJoinModal === 'function' && closeInviteJoinModal(true)],
         ['iosInstallModal', () => typeof closeIosInstallModal === 'function' && closeIosInstallModal()],
         ['authModal', () => typeof closeAuthModal === 'function' && closeAuthModal()],
         ['rulesModal', () => typeof closeRulesModal === 'function' && closeRulesModal()],
