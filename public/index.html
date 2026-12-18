@@ -5431,7 +5431,7 @@ input.input-highlight-warning {
         </div>
 
         <div class="lobby-path-inline">
-          <input id="createRoomId" placeholder="Room code (e.g. CLUB-1)" value="CLUB-1" aria-label="Create Room Code" oninput="clearLobbyFieldFeedback('room')" onkeydown="if (event.key === 'Enter') { event.preventDefault(); joinRoom({ intent: 'create' }); }" />
+          <input id="createRoomId" placeholder="Room code (e.g. ROOM-1)" value="ROOM-1" aria-label="Create Room Code" oninput="clearLobbyFieldFeedback('room')" onkeydown="if (event.key === 'Enter') { event.preventDefault(); joinRoom({ intent: 'create' }); }" />
           <button type="button" class="btn-rand-code" onclick="generateRandomRoomCode()" title="Generate random room code">🎲 New</button>
           <button type="button" id="btnCreateTable" class="btn-primary" onclick="joinRoom({ intent: 'create' })">Create Table</button>
         </div>
@@ -7554,7 +7554,7 @@ input.input-highlight-warning {
       const statusHtml = data.hasStarted
         ? `🟡 In progress: <strong>${escapeHtml(data.roomId)}</strong> (${data.playerCount}/${data.maxPlayers}${hostBit})`
         : `🟢 Open: <strong>${escapeHtml(data.roomId)}</strong> (${data.playerCount}/${data.maxPlayers}${hostBit})`;
-      const dwText = r.maxDeadwood ? `${r.maxDeadwood} DW Cap` : 'No DW Cap';
+      const dwText = r.maxDeadwood ? `${r.maxDeadwood} Penalty Cap` : 'No Penalty Cap';
       const chipsText = r.isChipsTable ? `🪙 Chips (${r.pointsPerChip}P / ${r.honorsPerChip}H)` : '🤝 Friendly';
       const badges = [
         `<span class="join-preview-badge">${escapeHtml(r.presetName || 'Classic South Indian')}</span>`,
@@ -10343,7 +10343,7 @@ input.input-highlight-warning {
   }
 
   function getStandsStorageKey() {
-    const room = (roomState?.id || getCurrentLobbyRoomId() || 'CLUB-1').trim().toUpperCase();
+    const room = (roomState?.id || getCurrentLobbyRoomId() || 'ROOM-1').trim().toUpperCase();
     const hand = roomState?.handNumber || 1;
     return `rummy_stands_${room}_${hand}`;
   }
@@ -21405,10 +21405,10 @@ input.input-highlight-warning {
         badge: '💡 Table Guide',
         title: 'Waiting in Lobby',
         compact: seated < 2
-          ? `Share Room Code ${roomState?.id || 'CLUB-1'} (need 2+ players to start)`
+          ? `Share Room Code ${roomState?.id || 'ROOM-1'} (need 2+ players to start)`
           : (isHost ? 'Tap Start Game to deal the first hand' : `Waiting for ${hostLbl} to start the table`),
         msg: seated < 2
-          ? `Share Room Code <strong>${escapeHtml(roomState?.id || 'CLUB-1')}</strong> so family members join the same private table — Rummy requires <strong>at least 2 players</strong> before dealing cards.`
+          ? `Share Room Code <strong>${escapeHtml(roomState?.id || 'ROOM-1')}</strong> so family members join the same private table — Rummy requires <strong>at least 2 players</strong> before dealing cards.`
           : (isHost
             ? `${seated} players seated! Tap <strong>Start Game</strong> to deal ${handSize} cards each and reveal the Cut Joker.`
             : `${seated} players seated! Waiting for table host <strong>${hostLbl}</strong> to tap <strong>Start Game</strong> and deal ${handSize} cards each.`),
