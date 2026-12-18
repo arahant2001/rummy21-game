@@ -13,6 +13,13 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <title>21 Card Rummy • Open Table</title>
+  <script>
+    window.__deferredPwaPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__deferredPwaPrompt = e;
+    });
+  </script>
   <style>
     :root {
       /* Muted, Refined Blue Palette */
@@ -51,6 +58,9 @@
     
     html {
       overscroll-behavior: none;
+      overscroll-behavior-x: none;
+      overscroll-behavior-y: none;
+      touch-action: manipulation;
     }
 
     body {
@@ -63,9 +73,23 @@
       color: var(--text-primary);
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
       overscroll-behavior: none;
+      overscroll-behavior-x: none;
+      overscroll-behavior-y: none;
+      touch-action: pan-y;
       display: flex;
       flex-direction: column;
+    }
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
+      -webkit-touch-callout: default;
+    }
+    img {
+      -webkit-user-drag: none;
+      user-drag: none;
+      -webkit-touch-callout: none;
     }
 
     /* Lobby */
@@ -1033,6 +1057,8 @@
       -webkit-overflow-scrolling: touch;
       scroll-behavior: smooth;
       overscroll-behavior-x: contain;
+      overscroll-behavior-y: contain;
+      touch-action: pan-x;
       scrollbar-width: thin;
       scrollbar-color: rgba(217, 182, 92, 0.4) rgba(0, 0, 0, 0.2);
     }
@@ -1711,7 +1737,7 @@
 .discard-history-title{font-size:11px;font-weight:850;text-transform:uppercase;letter-spacing:.75px;color:#d9e2df}
 .discard-history-subtitle{font-size:9px;color:#71847e;margin-top:2px}
 .discard-history-badge{font-size:9px;font-weight:800;color:#9fb0aa;background:rgba(148,163,184,.08);border:1px solid rgba(148,163,184,.12);padding:4px 8px;border-radius:999px;white-space:nowrap}
-.discard-history{display:flex;gap:8px;overflow-x:auto;padding:4px 3px 7px;min-height:78px;align-items:center}
+.discard-history{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 3px 7px;min-height:78px;align-items:center}
 .discard-history::-webkit-scrollbar{height:4px}.discard-history::-webkit-scrollbar-thumb{background:rgba(148,163,184,.18);border-radius:2px}
 .discard-history-card{position:relative;flex:0 0 50px;width:50px;height:70px;display:flex;align-items:center;justify-content:center;opacity:.78}
 .discard-history-card .card{transform:scale(.72);transform-origin:center;box-shadow:0 2px 6px rgba(0,0,0,.28);pointer-events:none}
@@ -3035,6 +3061,7 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
 .session-table-wrap {
   width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   border-radius: 12px;
   border: 1px solid rgba(217, 182, 92, 0.22);
   background: rgba(6, 20, 14, 0.75);
@@ -3170,9 +3197,19 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
 .stock-with-cut #stockDeckBtn{position:relative;z-index:5;touch-action:none!important;}
 .cut-card-under-stock{position:absolute;left:-22px;top:calc((var(--card-h) - var(--card-w)) / 2);width:var(--card-w);height:var(--card-h);transform:rotate(90deg);transform-origin:center center;z-index:2;pointer-events:none}
 .cut-card-under-stock .card{width:var(--card-w)!important;height:var(--card-h)!important;transform:none!important;opacity:.98;box-shadow:0 3px 10px rgba(0,0,0,.45),0 0 0 1px rgba(217,182,92,.3)!important}
+.rummy-table-felt, .center-board, #gameView .status-bar, #gameView .hand-heading {
+  touch-action: manipulation;
+  -webkit-touch-callout: none !important;
+}
 .stand-rack, .stand-cards { -webkit-touch-callout: none !important; }
 .card, .deck-card, #stockDeckBtn, #discardContainer, .pile-wrapper {
   touch-action: none !important;
+  -webkit-touch-callout: none !important;
+}
+.card img, .deck-back-img, .card-vector-img, .fan-card-img {
+  pointer-events: none !important;
+  -webkit-user-drag: none !important;
+  user-drag: none !important;
   -webkit-touch-callout: none !important;
 }
 .card[draggable="true"] {
@@ -3411,6 +3448,7 @@ body.is-dragging-card-mobile {
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   padding-bottom: 8px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   margin-top: 6px;
@@ -3860,6 +3898,7 @@ input.input-highlight-warning {
     justify-content: flex-start;
     overflow-x: auto;
     overflow-y: hidden;
+    overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     gap: 4px;
@@ -12710,6 +12749,7 @@ input.input-highlight-warning {
   let lastDrawActionTime = 0;
   let lastStockInteractionTime = 0;
   let lastDiscardInteractionTime = 0;
+  let lastTouchPileTapAt = 0;
   let stockTapFeedbackTimeout = null;
   let discardTapFeedbackTimeout = null;
 
@@ -12772,14 +12812,15 @@ input.input-highlight-warning {
   }
 
   function handleStockInteraction(e) {
+    if (e && e.type === 'click' && (Date.now() - lastTouchPileTapAt) < 450) return;
     if (!canPlayerDraw()) return;
     if (typeof guidedPractice !== 'undefined' && guidedPractice.active && getCurrentGuidedStep?.()?.id === 'DRAW') {
       triggerStockDraw(e);
       return;
     }
     const now = Date.now();
-    // If double tap/click within 850ms (and not duplicate event within 30ms) -> draw!
-    if (now - lastStockInteractionTime > 30 && now - lastStockInteractionTime < 850) {
+    // If double tap/click within 850ms (and not duplicate event within 40ms) -> draw!
+    if (now - lastStockInteractionTime > 40 && now - lastStockInteractionTime < 850) {
       triggerStockDraw(e);
     } else {
       lastStockInteractionTime = now;
@@ -12808,6 +12849,7 @@ input.input-highlight-warning {
   }
 
   function handleDiscardInteraction(e) {
+    if (e && e.type === 'click' && (Date.now() - lastTouchPileTapAt) < 450) return;
     if (!canPlayerDraw()) {
       // Tap-to-discard polish: if in DISCARD stage, tapping Discard pile discards selected card immediately
       if (isCurrentPlayerMe() && roomState?.turnStage === 'DISCARD' && getHandCount() >= (getConfiguredHandSize() + 1) && !declarationMode) {
@@ -12832,7 +12874,7 @@ input.input-highlight-warning {
       return;
     }
     const now = Date.now();
-    if (now - lastDiscardInteractionTime > 30 && now - lastDiscardInteractionTime < 850) {
+    if (now - lastDiscardInteractionTime > 40 && now - lastDiscardInteractionTime < 850) {
       triggerDiscardDraw(e);
     } else {
       lastDiscardInteractionTime = now;
@@ -16603,8 +16645,8 @@ input.input-highlight-warning {
       const discardEl = document.getElementById('discardContainer') || document.querySelector('.discard-pile-wrapper');
       if (discardEl) {
         const dRect = discardEl.getBoundingClientRect();
-        if (x >= dRect.left - 25 && x <= dRect.right + 25 &&
-            y >= dRect.top - 25 && y <= dRect.bottom + 25) {
+        if (x >= dRect.left - 8 && x <= dRect.right + 8 &&
+            y >= dRect.top - 8 && y <= dRect.bottom + 8) {
           document.getElementById('discardContainer')?.classList.add('discard-drop-hover');
           touchCardState.dropTarget = { type: 'discard' };
           return;
@@ -16618,6 +16660,13 @@ input.input-highlight-warning {
 
   function onTouchCardMove(e, cardId) {
     if (!touchCardState || touchCardState.cardId !== cardId) return;
+    if (e.touches && e.touches.length > 1) {
+      touchCardState.isDragging = false;
+      touchCardState.dropTarget = null;
+      touchCardState.startTime = 0;
+      onTouchCardCancel(e, cardId);
+      return;
+    }
     if (e.stopPropagation) e.stopPropagation();
     const touch = e.touches[0];
     const dx = touch.clientX - touchCardState.startX;
@@ -16630,7 +16679,7 @@ input.input-highlight-warning {
     }
 
     // Deliberate movement threshold initiates card drag (avoids false drags on capacitive taps)
-    if (!touchCardState.isDragging && dist > 16) {
+    if (!touchCardState.isDragging && dist > 22) {
       touchCardState.isDragging = true;
       draggedCardId = cardId;
       document.body.classList.add('is-dragging-card-mobile');
@@ -16861,6 +16910,12 @@ input.input-highlight-warning {
 
   function onTouchGroupMove(e) {
     if (!touchGroupState) return;
+    if (e.touches && e.touches.length > 1) {
+      touchGroupState.isDragging = false;
+      touchGroupState.dropTarget = null;
+      onTouchGroupCancel(e);
+      return;
+    }
     if (e.stopPropagation) e.stopPropagation();
     const touch = e.touches[0];
     const dx = touch.clientX - touchGroupState.startX;
@@ -16871,7 +16926,7 @@ input.input-highlight-warning {
       e.preventDefault();
     }
 
-    if (!touchGroupState.isDragging && dist > 14) {
+    if (!touchGroupState.isDragging && dist > 20) {
       touchGroupState.isDragging = true;
       draggedGroupCardIds = touchGroupState.groupCardIds;
       document.body.classList.add('is-dragging-card-mobile');
@@ -16986,6 +17041,10 @@ input.input-highlight-warning {
 
   function onTouchPileMove(e) {
     if (!touchPileState) return;
+    if (e.touches && e.touches.length > 1) {
+      onTouchPileCancel();
+      return;
+    }
     const touch = e.touches[0];
     const dx = touch.clientX - touchPileState.startX;
     const dy = touch.clientY - touchPileState.startY;
@@ -16996,7 +17055,7 @@ input.input-highlight-warning {
       e.preventDefault();
     }
 
-    if (!touchPileState.isDragging && dist > 14) {
+    if (!touchPileState.isDragging && dist > 20) {
       touchPileState.isDragging = true;
       document.body.classList.add('is-dragging-card-mobile');
       draggedPileType = touchPileState.pileType;
@@ -17122,7 +17181,9 @@ input.input-highlight-warning {
       touchPileState = null;
       draggedPileType = null;
     } else {
-      // Tap (no drag): handle double-tap or tap interaction
+      // Tap (no drag): prevent synthetic click so 1 accidental tap never triggers a double-tap draw
+      if (e.cancelable) e.preventDefault();
+      lastTouchPileTapAt = Date.now();
       touchPileState = null;
       if (pileType === 'stock') {
         handleStockInteraction(e);
@@ -21715,7 +21776,7 @@ input.input-highlight-warning {
 
   // --- Progressive Web App (PWA): Service Worker, In-App Install Prompt & Offline Banner ---
   (function initPwaSupport() {
-    let deferredInstallPrompt = null;
+    let deferredInstallPrompt = window.__deferredPwaPrompt || null;
     const ua = window.navigator.userAgent || '';
     const checkStandalone = () => Boolean(
       (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
@@ -21730,6 +21791,7 @@ input.input-highlight-warning {
     const isEmbeddedIframe = (() => {
       try { return window.self !== window.top; } catch (_) { return true; }
     })();
+    const isInAppWebView = /; wv\)|FBAN|FBAV|Instagram|Line\/|GSA\//i.test(ua);
 
     function isInstallDismissed() {
       try { return sessionStorage.getItem('rummy_pwa_install_dismissed') === '1'; } catch (_) { return false; }
@@ -21739,6 +21801,9 @@ input.input-highlight-warning {
       const bar = document.getElementById('pwaInstallBar');
       const btn = document.getElementById('btnPwaInstall');
       if (!bar) return;
+      if (!deferredInstallPrompt && window.__deferredPwaPrompt) {
+        deferredInstallPrompt = window.__deferredPwaPrompt;
+      }
       isStandalone = checkStandalone();
       if (isStandalone || isInstallDismissed()) {
         bar.style.display = 'none';
@@ -21751,7 +21816,7 @@ input.input-highlight-warning {
         if (btn) btn.innerText = 'Add to Home';
         bar.style.display = 'flex';
       } else if (isAndroidOrTouch || isEmbeddedIframe) {
-        if (btn) btn.innerText = 'Install App';
+        if (btn) btn.innerText = 'How to Install';
         bar.style.display = 'flex';
       } else {
         bar.style.display = 'none';
@@ -21774,9 +21839,15 @@ input.input-highlight-warning {
         if (isEmbeddedIframe) {
           titleEl.innerText = '📲 Open in Browser to Install';
           bodyEl.innerHTML =
-            'App installation is blocked inside an embedded preview.<br /><br />' +
+            'One-tap install is blocked inside an embedded preview frame.<br /><br />' +
             '1. Open the app URL directly in <strong>Chrome</strong> or <strong>Safari</strong>.<br />' +
             '2. Tap <strong>Install App</strong> or open the browser menu (<strong>⋮</strong>) &rarr; <strong>Add to home screen</strong> &rarr; <strong>Install</strong>.';
+        } else if (isInAppWebView) {
+          titleEl.innerText = '📲 Open in Chrome to Install';
+          bodyEl.innerHTML =
+            'You opened this inside an in-app browser, which blocks app installation.<br /><br />' +
+            '1. Tap <strong>⋮</strong> &rarr; <strong>Open in Chrome</strong>.<br />' +
+            '2. In Chrome, tap <strong>Install App</strong> or <strong>⋮ &rarr; Add to home screen &rarr; Install</strong>.';
         } else if (isIOS) {
           titleEl.innerText = '📲 Install on iPhone / iPad';
           bodyEl.innerHTML =
@@ -21784,24 +21855,28 @@ input.input-highlight-warning {
             '2. Scroll down and tap <strong>Add to Home Screen</strong>.<br />' +
             '3. Tap <strong>Add</strong> to launch <strong>21 Rummy</strong> full-screen anytime.';
         } else {
-          titleEl.innerText = '📲 Install Full-Screen App (Android / Tablet)';
+          titleEl.innerText = '📲 Install Full-Screen App (Chrome / Tablet)';
           bodyEl.innerHTML =
-            '1. If you already have an icon that opens as a Chrome tab, remove it from your home screen first.<br />' +
-            '2. Tap Chrome&rsquo;s menu (<strong>⋮</strong> in top-right) &rarr; <strong>Install app</strong> (or <strong>Add to home screen</strong>).<br />' +
-            '3. Choose <strong>Install</strong> &mdash; do <strong>not</strong> choose <em>Create shortcut</em> (shortcuts always open as a Chrome tab).<br />' +
-            '<span style="display:block; margin-top:8px; font-size:11.5px; color:#9cb5a8;">Tip: If you only see <em>Create shortcut</em>, reload the page once out of Incognito mode or open the direct app URL in Chrome so the standalone app option appears.</span>';
+            '<span style="display:block; margin-bottom:10px; font-size:12px; color:#fbbf24;">Chrome withheld the one-tap prompt (this happens if an earlier prompt was dismissed, an icon/app is already installed, or you&rsquo;re in Incognito). You can still install manually:</span>' +
+            '1. If you already have an icon or app from this site, remove/uninstall it from your tablet first.<br />' +
+            '2. Tap Chrome&rsquo;s <strong>⋮</strong> menu &rarr; <strong>Install and create shortcut</strong> (or <strong>Add to home screen</strong>).<br />' +
+            '3. Inside the popup, choose <strong>Install</strong> &mdash; do <strong>not</strong> choose <em>Create shortcut</em> (shortcuts always open as a Chrome tab).';
         }
       }
       modal.style.display = 'flex';
     }
 
     window.triggerPwaInstall = async function triggerPwaInstall() {
+      if (!deferredInstallPrompt && window.__deferredPwaPrompt) {
+        deferredInstallPrompt = window.__deferredPwaPrompt;
+      }
       if (deferredInstallPrompt) {
         try {
           await deferredInstallPrompt.prompt();
           const choice = await deferredInstallPrompt.userChoice;
           if (choice && choice.outcome === 'accepted') {
             deferredInstallPrompt = null;
+            window.__deferredPwaPrompt = null;
             updateInstallBar();
           }
           return;
@@ -21823,11 +21898,13 @@ input.input-highlight-warning {
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
+      window.__deferredPwaPrompt = e;
       updateInstallBar();
     });
 
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
+      window.__deferredPwaPrompt = null;
       const bar = document.getElementById('pwaInstallBar');
       if (bar) bar.style.display = 'none';
     });
@@ -21847,12 +21924,14 @@ input.input-highlight-warning {
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.ready?.then(() => updateInstallBar()).catch(() => {});
     }
   })();
 
-  // --- Mobile & Tablet Back-Gesture Guard while at Game Table ---
+  // --- Mobile & Tablet Back-Gesture Guard & Accidental Touch/Swipe Protection ---
   (function initBackGestureGuard() {
-    let guardArmed = false;
+    let guardArmed = true;
+    let needsUserGestureRearm = true;
     let toastTimer = null;
 
     function isInActiveGame() {
@@ -21863,7 +21942,7 @@ input.input-highlight-warning {
     function showBackGuardToast(msg) {
       const el = document.getElementById('backGuardToast');
       if (!el) return;
-      el.innerText = msg || 'Back gesture blocked during game — use Leave to exit';
+      el.innerText = msg || 'Back gesture disabled — use Leave or close from tablet recent apps';
       el.style.display = 'block';
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
@@ -21894,34 +21973,100 @@ input.input-highlight-warning {
       return false;
     }
 
+    function pushUserActivatedGuardBuffer() {
+      if (!guardArmed) return;
+      try {
+        const cur = window.history.state;
+        // Maintain a 2-step user-activated history buffer so Chromium's History Manipulation Intervention
+        // cannot skip past the guard on edge back gestures.
+        if (!cur || !cur.rummyGameGuard) {
+          window.history.pushState({ rummyGameGuard: 1 }, '', window.location.href);
+          window.history.pushState({ rummyGameGuard: 2 }, '', window.location.href);
+        } else if (cur.rummyGameGuard === 1) {
+          window.history.pushState({ rummyGameGuard: 2 }, '', window.location.href);
+        }
+        needsUserGestureRearm = false;
+      } catch (_) {}
+    }
+
     window.armGameBackGuard = function armGameBackGuard() {
       guardArmed = true;
-      try {
-        if (!window.history.state || !window.history.state.rummyGameGuard) {
-          window.history.pushState({ rummyGameGuard: true }, '', window.location.href);
-        }
-      } catch (_) {}
+      needsUserGestureRearm = true;
+      pushUserActivatedGuardBuffer();
     };
 
     window.disarmGameBackGuard = function disarmGameBackGuard() {
-      guardArmed = false;
+      // Keep app-level back guard active across Lobby & Standalone PWA so accidental back gestures never exit unexpectedly
+      guardArmed = true;
+      needsUserGestureRearm = true;
       const toast = document.getElementById('backGuardToast');
       if (toast) toast.style.display = 'none';
-      try {
-        if (window.history.state && window.history.state.rummyGameGuard) {
-          window.history.replaceState(null, '', window.location.href);
-        }
-      } catch (_) {}
+      pushUserActivatedGuardBuffer();
     };
 
+    // Re-arm inside genuine user interactions so Chromium treats history entries as user-activated
+    const onUserActivation = () => {
+      if (needsUserGestureRearm || !window.history.state || window.history.state.rummyGameGuard !== 2) {
+        pushUserActivatedGuardBuffer();
+      }
+    };
+    window.addEventListener('pointerdown', onUserActivation, { capture: true, passive: true });
+    window.addEventListener('touchstart', onUserActivation, { capture: true, passive: true });
+    window.addEventListener('keydown', onUserActivation, { capture: true, passive: true });
+
+    // Seed initial guard buffer on startup
+    pushUserActivatedGuardBuffer();
+
     window.addEventListener('popstate', () => {
-      if (!guardArmed || !isInActiveGame()) return;
+      if (!guardArmed) return;
+      needsUserGestureRearm = true;
       try {
-        window.history.pushState({ rummyGameGuard: true }, '', window.location.href);
+        const cur = window.history.state;
+        if (!cur || cur.rummyGameGuard !== 2) {
+          window.history.pushState({ rummyGameGuard: 2 }, '', window.location.href);
+        }
       } catch (_) {}
       if (!closeTopOpenModalIfAny()) {
-        showBackGuardToast('Back gesture blocked during game — tap Leave to exit');
+        if (isInActiveGame()) {
+          showBackGuardToast('Back gesture blocked during game — tap Leave to exit');
+        } else {
+          showBackGuardToast('Back gesture disabled in app — switch apps to minimize');
+        }
       }
+    });
+
+    // Block accidental screen-edge horizontal swipes (Chrome history swipe), multi-touch pinch zoom, and long-press image menus
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length > 1) {
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+      const t = e.touches && e.touches[0];
+      if (!t) return;
+      const edgeZonePx = 26;
+      if (t.clientX <= edgeZonePx || t.clientX >= (window.innerWidth - edgeZonePx)) {
+        const tgt = e.target;
+        const allowEdgeTap = Boolean(tgt && tgt.closest && tgt.closest('input, textarea, select, button, a, label, [role="button"], [onclick], .card, .pile-wrapper, .stand-group-cluster'));
+        if (!allowEdgeTap && e.cancelable) {
+          e.preventDefault();
+        }
+      }
+    }, { capture: true, passive: false });
+
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches.length > 1 && e.cancelable) {
+        e.preventDefault();
+      }
+    }, { capture: true, passive: false });
+
+    document.addEventListener('gesturestart', (e) => {
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('contextmenu', (e) => {
+      const tgt = e.target;
+      if (tgt && tgt.closest && tgt.closest('input, textarea, [contenteditable="true"]')) return;
+      if (e.cancelable) e.preventDefault();
     });
 
     window.addEventListener('beforeunload', (e) => {
