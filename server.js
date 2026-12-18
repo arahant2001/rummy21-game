@@ -6,7 +6,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import { createDeck, resolveJokerRoles, calculateMaal, calculateDeadwood, calculateGroupedDeadwood, getDeadwoodCards, validateShow, countDoubles, countTunellas, isWildCard, autoArrangeHandToGroups, CONFIG, DEFAULT_RULES, RULE_PRESETS, sanitizeRules, MAX_PLAYERS, MIN_NON_HAND_CARDS, shuffleCards, getMaxPlayersForRules } from './rules.js';
+import { createDeck, resolveJokerRoles, calculateMaal, calculateDeadwood, calculateGroupedDeadwood, getDeadwoodCards, validateShow, countDoubles, countTunellas, isWildCard, autoArrangeHandToGroups, convertPointsToChips, CONFIG, DEFAULT_RULES, RULE_PRESETS, sanitizeRules, MAX_PLAYERS, MIN_NON_HAND_CARDS, shuffleCards, getMaxPlayersForRules } from './rules.js';
 import { createStatsStore, createAuthAndChipsStore, STARTING_CHIPS } from './db.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -71,6 +71,8 @@ app.get('/api/rooms/:roomId', (req, res) => {
       isChipsTable: r.isChipsTable,
       pointsPerChip: r.pointsPerChip,
       honorsPerChip: r.honorsPerChip,
+      chipRounding: r.chipRounding,
+      allowCancelDeclaration: r.allowCancelDeclaration,
       eliminationEnabled: r.eliminationEnabled,
       scoreLimit: r.scoreLimit
     }
@@ -611,6 +613,7 @@ function buildTableConfigSummary(rules) {
   if (r.allowDoublesShow) extras.push(`Doubles ${r.dealtDoublesForShow}/${r.drawnDoublesForShow}`);
   if (r.allow3TunellasShow) extras.push('3-Tunellas');
   if (r.count3CardPureAsDeadwood) extras.push('3-Pure DW');
+  if (!r.allowCancelDeclaration) extras.push('No Cancel Declare');
   const extrasText = extras.length > 0 ? ` • ${extras.join(', ')}` : '';
   const maxDwLabel = r.maxDeadwood ? `${r.maxDeadwood}` : 'No Cap';
   return `${modeStr} • ${r.cardsPerPlayer} cards • ${r.decks} decks (${r.poochiesPerDeck} Poochie/deck) • ${r.minPureSequences} Pure min • Max DW ${maxDwLabel} • Drops ${r.firstDrop}/${r.middleDrop}/${r.forfeitPenalty}${extrasText}`;
@@ -691,6 +694,7 @@ async function buildDevRoomsSnapshot() {
         dealtDoublesForShow: r.dealtDoublesForShow,
         drawnDoublesForShow: r.drawnDoublesForShow,
         allow3TunellasShow: r.allow3TunellasShow,
+        allowCancelDeclaration: r.allowCancelDeclaration,
         count3CardPureAsDeadwood: r.count3CardPureAsDeadwood,
         blockDiscardedJokerPickup: r.blockDiscardedJokerPickup,
         honorsEnabled: r.honorsEnabled,
@@ -1125,21 +1129,17 @@ function broadcastRoom(room) {
 
 function getTournamentBuyInChips(rules) {
   const rCfg = sanitizeRules(rules || DEFAULT_RULES);
-  return Math.max(1, Math.floor(rCfg.scoreLimit / Math.max(1, rCfg.pointsPerChip)));
+  return Math.max(1, convertPointsToChips(rCfg.scoreLimit, rCfg.pointsPerChip, rCfg.chipRounding));
 }
 
 function honorsToChips(honorPoints, rules) {
   const rCfg = sanitizeRules(rules || DEFAULT_RULES);
-  const pts = Math.max(0, Number(honorPoints) || 0);
-  if (pts <= 0) return 0;
-  return Math.floor(pts / Math.max(1, rCfg.honorsPerChip));
+  return convertPointsToChips(honorPoints, rCfg.honorsPerChip, rCfg.chipRounding);
 }
 
 function penaltyPointsToChips(penaltyPoints, rules) {
   const rCfg = sanitizeRules(rules || DEFAULT_RULES);
-  const pts = Math.max(0, Number(penaltyPoints) || 0);
-  if (pts <= 0) return 0;
-  return Math.floor(pts / Math.max(1, rCfg.pointsPerChip));
+  return convertPointsToChips(penaltyPoints, rCfg.pointsPerChip, rCfg.chipRounding);
 }
 
 function pointsAndHonorsToChips(penaltyPoints, honorPoints, rules) {
@@ -1524,7 +1524,7 @@ async function finalizeRound(userRoom) {
               r.net = delta > 0
                 ? `Won +${delta} Honors Chips (${payingLosersCount} opponent${payingLosersCount === 1 ? '' : 's'}, ${winnerMaal.total} Honors → ${honorsChipsEach} Chips each)`
                 : (winnerMaal.total > 0
-                  ? `Won hand (+0 Honors Chips — ${winnerMaal.total} Honors < ${rConfig.honorsPerChip} pts/Chip)`
+                  ? `Won hand (+0 Honors Chips — ${winnerMaal.total} Honors)`
                   : `Won hand (+0 Honors Chips)`);
             } else {
               r.net = delta > 0
@@ -1868,7 +1868,7 @@ wss.on('connection', (ws, req) => {
         const authUser = authToken ? await authStore.getUserBySessionToken(authToken).catch(() => null) : null;
         if (ws.readyState !== WebSocket.OPEN) return;
 
-        const roomId = (data.roomId || 'FAMILY').trim().toUpperCase() || 'FAMILY';
+        const roomId = (data.roomId || 'CLUB-1').trim().toUpperCase() || 'CLUB-1';
         const rawPlayerName = typeof data.playerName === 'string'
           ? data.playerName.trim()
           : (authUser?.displayName || '');
@@ -2674,7 +2674,7 @@ wss.on('connection', (ws, req) => {
         }
       }
 
-      if (data.type === 'FORFEIT_DECLARATION' && isPlaying && isTurn && userRoom.turnStage === 'DISCARD') {
+      if (data.type === 'FORFEIT_DECLARATION' && isPlaying && isTurn && (userRoom.turnStage === 'DISCARD' || (userRoom.turnStage === 'DRAW' && activePlayer.turnsTaken === 0))) {
         const forfeitPts = userRoom.rules?.forfeitPenalty ?? 100;
         activePlayer.hasDropped = true;
         activePlayer.hasForfeited = true;

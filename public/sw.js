@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rummy21-pwa-v1';
+const CACHE_NAME = 'rummy21-pwa-v2';
 
 const CORE_ASSETS = [
   '/',
@@ -31,14 +31,6 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(CORE_ASSETS);
-    // Warm card artwork cache so Solo Practice works offline immediately
-    await Promise.allSettled(
-      CARD_FILES.map((url) =>
-        fetch(url, { cache: 'default' })
-          .then((res) => (res && res.ok ? cache.put(url, res) : null))
-          .catch(() => null)
-      )
-    );
     await self.skipWaiting();
   })());
 });
@@ -52,6 +44,17 @@ self.addEventListener('activate', (event) => {
         .map((k) => caches.delete(k))
     );
     await self.clients.claim();
+    // Warm card artwork cache in the background after activation so installability triggers immediately
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        CARD_FILES.map(async (url) => {
+          const hit = await cache.match(url);
+          if (hit) return;
+          const res = await fetch(url, { cache: 'default' });
+          if (res && res.ok) await cache.put(url, res);
+        })
+      )
+    ).catch(() => {});
   })());
 });
 

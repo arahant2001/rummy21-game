@@ -27,6 +27,7 @@ export const DEFAULT_RULES = {
   allowTunnelaAsPure: true,
   allow3TunellasShow: true,
   allowDoublesShow: true,
+  allowCancelDeclaration: true,
   dealtDoublesForShow: 7,
   drawnDoublesForShow: 8,
   freeScootDealtDoubles: 6,
@@ -38,7 +39,8 @@ export const DEFAULT_RULES = {
   scoreLimit: 500,
   isChipsTable: false,
   pointsPerChip: 10,
-  honorsPerChip: 10
+  honorsPerChip: 10,
+  chipRounding: 'round'
 };
 
 export const RULE_PRESETS = {
@@ -136,6 +138,7 @@ export function sanitizeRules(raw) {
     allowTunnelaAsPure: true,
     allow3TunellasShow: src.allow3TunellasShow !== false,
     allowDoublesShow,
+    allowCancelDeclaration: src.allowCancelDeclaration !== false,
     dealtDoublesForShow,
     drawnDoublesForShow: Math.max(dealtDoublesForShow, drawnDoublesForShow),
     freeScootDealtDoubles,
@@ -147,8 +150,22 @@ export function sanitizeRules(raw) {
     scoreLimit: clampInt(src.scoreLimit, 100, 5000, DEFAULT_RULES.scoreLimit),
     isChipsTable: Boolean(src.isChipsTable),
     pointsPerChip: clampInt(src.pointsPerChip, 1, 100, DEFAULT_RULES.pointsPerChip),
-    honorsPerChip: clampInt(src.honorsPerChip, 1, 100, DEFAULT_RULES.honorsPerChip)
+    honorsPerChip: clampInt(src.honorsPerChip, 1, 100, DEFAULT_RULES.honorsPerChip),
+    chipRounding: (src.chipRounding === 'floor' || src.chipRounding === 'ceil' || src.chipRounding === 'round')
+      ? src.chipRounding
+      : DEFAULT_RULES.chipRounding
   };
+}
+
+export function convertPointsToChips(points, perChip, rounding = 'round') {
+  const pts = Math.max(0, Number(points) || 0);
+  if (pts <= 0) return 0;
+  const div = Math.max(1, Number(perChip) || 1);
+  if (rounding === 'floor') return Math.floor(pts / div);
+  if (rounding === 'ceil') return Math.ceil(pts / div);
+  const q = Math.floor(pts / div);
+  const rem = pts - (q * div);
+  return (rem * 2 > div) ? (q + 1) : q;
 }
 
 export const CONFIG = {

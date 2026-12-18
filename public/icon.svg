@@ -1,26 +1,56 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <radialGradient id="felt" cx="50%" cy="40%" r="70%">
-      <stop offset="0%" stop-color="#144a34"/>
-      <stop offset="100%" stop-color="#061d14"/>
+    <radialGradient id="felt" cx="50%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#11863b"/>
+      <stop offset="65%" stop-color="#065a24"/>
+      <stop offset="100%" stop-color="#023c16"/>
     </radialGradient>
     <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="50%" stop-color="#e5bc5c"/>
-      <stop offset="100%" stop-color="#b78828"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="purple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c026d3"/>
+      <stop offset="100%" stop-color="#6b21a8"/>
+    </linearGradient>
+    <linearGradient id="ruby" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#881337"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="108" fill="url(#felt)"/>
-  <g transform="translate(256 244) rotate(-13)">
-    <rect x="-105" y="-138" width="160" height="224" rx="16" fill="#fcfaf2" stroke="url(#gold)" stroke-width="5"/>
-    <text x="-84" y="-92" font-family="Georgia,serif" font-size="38" font-weight="700" fill="#b45309">A</text>
-    <path d="M-71 -78 l11 14 -11 14 -11 -14z" fill="#b45309"/>
+
+  <!-- Left card: 6 of Hearts -->
+  <g transform="translate(178 228) rotate(-17)">
+    <rect x="-78" y="-116" width="156" height="222" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="4"/>
+    <text x="-60" y="-76" font-family="Georgia,serif" font-size="38" font-weight="800" fill="#dc2626">6</text>
+    <path d="M-47 -62 C-55 -70 -66 -62 -60 -52 L-47 -39 L-34 -52 C-28 -62 -39 -70 -47 -62 Z" fill="#dc2626"/>
+    <path d="M4 -20 C-14 -38 -42 -22 -28 2 L4 34 L36 2 C50 -22 22 -38 4 -20 Z" fill="#ef4444"/>
   </g>
-  <g transform="translate(268 242) rotate(11)">
-    <rect x="-78" y="-138" width="164" height="228" rx="16" fill="#fffdf7" stroke="url(#gold)" stroke-width="5"/>
-    <text x="-58" y="-92" font-family="Georgia,serif" font-size="38" font-weight="700" fill="#9a721f">A</text>
-    <path d="M4 -58 C-26 -24 -48 -2 -48 22 C-48 40 -34 52 -18 52 C-9 52 -3 47 1 40 C-1 54 -7 64 -16 70 L24 70 C15 64 9 54 7 40 C11 47 17 52 26 52 C42 52 56 40 56 22 C56 -2 34 -24 4 -58 Z" fill="url(#gold)"/>
+
+  <!-- Center card: Royal Joker Crown -->
+  <g transform="translate(256 208)">
+    <rect x="-80" y="-118" width="160" height="226" rx="18" fill="#fffbeb" stroke="url(#gold)" stroke-width="9"/>
+    <path d="M-44 10 L-52 -42 L-22 -14 L0 -54 L22 -14 L52 -42 L44 10 Z" fill="url(#purple)" stroke="url(#gold)" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="-52" cy="-46" r="7" fill="#fef08a"/>
+    <circle cx="0" cy="-58" r="8" fill="#fef08a"/>
+    <circle cx="52" cy="-46" r="7" fill="#fef08a"/>
+    <rect x="-44" y="10" width="88" height="14" rx="5" fill="url(#gold)"/>
   </g>
-  <circle cx="256" cy="346" r="68" fill="#072217" stroke="url(#gold)" stroke-width="8"/>
-  <text x="256" y="370" text-anchor="middle" font-family="Georgia,serif" font-size="68" font-weight="700" fill="url(#gold)">21</text>
+
+  <!-- Right card: Ace of Spades -->
+  <g transform="translate(334 228) rotate(17)">
+    <rect x="-78" y="-116" width="156" height="222" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="4"/>
+    <text x="-58" y="-76" font-family="Georgia,serif" font-size="38" font-weight="800" fill="#1e293b">A</text>
+    <path d="M-4 -40 C-26 -14 -42 2 -42 20 C-42 34 -30 44 -18 44 C-10 44 -4 40 0 34 C-2 45 -6 53 -14 58 L18 58 C10 53 6 45 4 34 C8 40 14 44 22 44 C34 44 46 34 46 20 C46 2 30 -14 -4 -40 Z" fill="#0f172a"/>
+  </g>
+
+  <!-- Front Ruby & Gold 21 Casino Chip -->
+  <g transform="translate(256 364)">
+    <circle r="86" fill="url(#ruby)" stroke="url(#gold)" stroke-width="10"/>
+    <circle r="72" fill="none" stroke="#fde047" stroke-width="6" stroke-dasharray="22 24"/>
+    <circle r="56" fill="#9f1239" stroke="url(#gold)" stroke-width="4"/>
+    <text x="0" y="23" text-anchor="middle" font-family="Georgia,serif" font-size="68" font-weight="900" fill="#fef9c3">21</text>
+  </g>
 </svg>

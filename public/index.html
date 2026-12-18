@@ -48,6 +48,10 @@
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     
+    html {
+      overscroll-behavior: none;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Helvetica, Arial, sans-serif;
       margin: 0;
@@ -58,6 +62,7 @@
       color: var(--text-primary);
       user-select: none;
       -webkit-user-select: none;
+      overscroll-behavior: none;
       display: flex;
       flex-direction: column;
     }
@@ -1830,7 +1835,7 @@ input{background:rgba(3,12,8,.72);border-color:rgba(255,255,255,.10)}
 .stand-meld-pill.loose{background:rgba(255,255,255,.06);color:#9db0a7;border:1px solid rgba(255,255,255,.12)}
 .tool-btn{background:rgba(19,39,31,.95)!important;border-color:rgba(255,255,255,.10)!important;padding:5px 10px!important}.tool-btn:hover{background:rgba(34,65,51,.98)!important;border-color:rgba(99,214,165,.45)!important}.tool-btn-highlight{border-color:rgba(217,182,92,.35)!important;color:var(--accent-gold-soft)!important}
 .reorder-bar{background:rgba(16,61,45,.38);border-color:rgba(99,214,165,.22)}
-.actions-grid{gap:7px;margin-top:4px;padding:2px 0}.btn-action{min-height:40px;padding:7px 8px;border-radius:10px}.btn-draw-stock{background:linear-gradient(135deg,#177e5a,#0c6044)}.btn-draw-discard{background:linear-gradient(135deg,#3c8065,#28624c)}.btn-discard{background:linear-gradient(135deg,#c08e2e,#966c1f)}.btn-drop{background:rgba(41,20,24,.72);border-color:rgba(240,107,120,.25)}.btn-declare{background:linear-gradient(135deg,#e1bd62,#ae7d27);box-shadow:0 5px 18px rgba(217,182,92,.24);color:#172014;padding:9px 12px;margin-top:2px}
+.actions-grid{gap:7px;margin-top:4px;padding:2px 0}.btn-action{min-height:40px;padding:7px 8px;border-radius:10px}.btn-draw-stock{background:linear-gradient(135deg,#177e5a,#0c6044)}.btn-draw-discard{background:linear-gradient(135deg,#3c8065,#28624c)}.btn-discard{background:linear-gradient(135deg,#c08e2e,#966c1f)}.btn-drop{background:rgba(41,20,24,.72);border-color:rgba(240,107,120,.25)}.btn-drop.is-confirming{background:rgba(153,27,27,.88)!important;border-color:#fca5a5!important;color:#fff!important;box-shadow:0 0 0 2px rgba(248,113,113,.35),0 6px 18px rgba(153,27,27,.38)!important}.btn-declare{background:linear-gradient(135deg,#e1bd62,#ae7d27);box-shadow:0 5px 18px rgba(217,182,92,.24);color:#172014;padding:9px 12px;margin-top:2px}
 .modal-content{background:linear-gradient(145deg,#143728,#091b13);border-color:rgba(217,182,92,.28)}
 @media(max-width:760px){body{padding:4px 6px}.table-container{min-height:auto;gap:4px}.center-board{min-height:106px;gap:12px;padding:20px 8px 6px}.btn-action{min-height:38px;padding:6px 5px;font-size:12px}}
 @media(max-width:430px){.lobby-box{margin:28px auto;padding:28px 20px 22px}.lobby-title{font-size:25px}.center-board{gap:8px}.pile-wrapper{min-width:78px}.stand-cards{gap:6px}.actions-grid{grid-template-columns:repeat(2,1fr)}.btn-declare{grid-column:span 2}}
@@ -1976,37 +1981,114 @@ input{background:rgba(3,12,8,.72);border-color:rgba(255,255,255,.10)}
   cursor: not-allowed;
 }
 .sticky-submit-btn {
-  background: linear-gradient(135deg, #e1bd62, #ae7d27) !important;
-  color: #172014 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  background: linear-gradient(180deg, #f0cf72, #b88424) !important;
+  color: #141c10 !important;
   font-weight: 850 !important;
-  border-radius: 8px !important;
-  padding: 5px 12px !important;
+  border-radius: 9px !important;
+  padding: 6px 14px !important;
   font-size: 12px !important;
   cursor: pointer;
-  border: 1px solid #f1d27a !important;
-  transition: all .15s;
+  border: 1.5px solid #fde68a !important;
+  box-shadow: 0 2px 0 #785210, 0 4px 12px rgba(0, 0, 0, 0.38) !important;
+  transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
 }
 .sticky-submit-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 0 14px rgba(241, 210, 122, 0.5);
+  filter: brightness(1.06);
+  box-shadow: 0 3px 0 #785210, 0 0 16px rgba(241, 210, 122, 0.55) !important;
+}
+.sticky-submit-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #785210, 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+}
+.sticky-cancel-btn,
+.sticky-forfeit-btn,
+.sticky-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 6px 13px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+  width: auto !important;
+  margin: 0 !important;
+  transition: transform .12s ease, box-shadow .12s ease, filter .12s ease, background .12s ease;
+}
+.sticky-cancel-btn {
+  background: linear-gradient(180deg, rgba(71, 85, 105, 0.88), rgba(30, 41, 59, 0.96)) !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.55) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 2px 0 #0f172a, 0 4px 10px rgba(0, 0, 0, 0.35) !important;
+}
+.sticky-cancel-btn:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(180deg, rgba(100, 116, 139, 0.92), rgba(51, 65, 85, 0.98)) !important;
+  border-color: rgba(226, 232, 240, 0.78) !important;
+  box-shadow: 0 3px 0 #0f172a, 0 6px 14px rgba(0, 0, 0, 0.4) !important;
+}
+.sticky-cancel-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #0f172a, 0 2px 6px rgba(0, 0, 0, 0.3) !important;
+}
+.sticky-forfeit-btn {
+  background: linear-gradient(180deg, #dc2626, #991b1b) !important;
+  border: 1.5px solid #fca5a5 !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 0 #450a0a, 0 4px 12px rgba(220, 38, 38, 0.32) !important;
+}
+.sticky-forfeit-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 3px 0 #450a0a, 0 0 16px rgba(248, 113, 113, 0.55) !important;
+}
+.sticky-forfeit-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #450a0a, 0 2px 6px rgba(220, 38, 38, 0.3) !important;
+}
+.sticky-secondary-btn {
+  min-height: 32px;
+  padding: 5px 11px !important;
+  font-size: 11.5px !important;
+  background: linear-gradient(180deg, rgba(51, 65, 85, 0.75), rgba(15, 23, 42, 0.9)) !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.42) !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 2px 0 #090d16, 0 3px 8px rgba(0, 0, 0, 0.28) !important;
+}
+.sticky-secondary-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(241, 210, 122, 0.55) !important;
+  color: #fef08a !important;
+}
+.sticky-secondary-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #090d16 !important;
 }
 @keyframes submitReadyGlow {
   0%, 100% {
-    box-shadow: 0 0 0 1px rgba(134, 239, 172, 0.55), 0 0 10px rgba(34, 197, 94, 0.35);
+    box-shadow: 0 2px 0 #14532d, 0 0 0 1px rgba(134, 239, 172, 0.55), 0 0 10px rgba(34, 197, 94, 0.35) !important;
   }
   50% {
-    box-shadow: 0 0 0 3px rgba(134, 239, 172, 0.25), 0 0 18px rgba(34, 197, 94, 0.65);
+    box-shadow: 0 2px 0 #14532d, 0 0 0 3px rgba(134, 239, 172, 0.25), 0 0 18px rgba(34, 197, 94, 0.65) !important;
   }
 }
 .sticky-submit-btn.is-ready-pulse {
-  background: linear-gradient(135deg, #22c55e, #15803d) !important;
+  background: linear-gradient(180deg, #22c55e, #15803d) !important;
   color: #ffffff !important;
   border-color: #86efac !important;
   animation: submitReadyGlow 2.4s ease-in-out infinite;
 }
 .sticky-submit-btn.is-ready-pulse:hover {
   transform: translateY(-1px);
-  box-shadow: 0 0 0 2px rgba(134, 239, 172, 0.65), 0 0 20px rgba(34, 197, 94, 0.72);
+  box-shadow: 0 3px 0 #14532d, 0 0 0 2px rgba(134, 239, 172, 0.65), 0 0 20px rgba(34, 197, 94, 0.72) !important;
 }
 
 /* In-Place Raised Visual Grouping on Stands */
@@ -2185,29 +2267,36 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
-  min-height: 30px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #dfe9e3;
+  padding: 5px 12px;
+  min-height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(51, 65, 85, 0.78), rgba(15, 23, 42, 0.92));
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  color: #f1f5f9;
   font-size: 11.5px;
-  font-weight: 750;
+  font-weight: 800;
   cursor: pointer;
-  transition: all 0.15s ease;
+  box-shadow: 0 2px 0 #090d16, 0 3px 8px rgba(0, 0, 0, 0.3);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, background 0.12s ease;
 }
 .sticky-auto-arrange-btn:hover {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(217, 182, 92, 0.5);
+  transform: translateY(-1px);
+  background: linear-gradient(180deg, rgba(71, 85, 105, 0.85), rgba(30, 41, 59, 0.95));
+  border-color: rgba(217, 182, 92, 0.65);
+  box-shadow: 0 3px 0 #090d16, 0 5px 12px rgba(0, 0, 0, 0.35);
+}
+.sticky-auto-arrange-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #090d16;
 }
 .sticky-auto-arrange-btn.has-savings {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(217, 182, 92, 0.25));
-  border-color: rgba(241, 210, 122, 0.72);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.42), rgba(15, 82, 56, 0.72));
+  border-color: rgba(241, 210, 122, 0.82);
   color: #fef08a;
-  box-shadow: 0 0 12px rgba(217, 182, 92, 0.25);
+  box-shadow: 0 2px 0 #063524, 0 0 14px rgba(217, 182, 92, 0.3);
 }
 .sticky-auto-arrange-btn.has-savings:hover {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.4), rgba(217, 182, 92, 0.36));
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.54), rgba(15, 82, 56, 0.84));
   transform: translateY(-1px);
 }
 .stand-finish-quick-btn {
@@ -5027,6 +5116,26 @@ input.input-highlight-warning {
   background: #fbbf24;
   flex-shrink: 0;
 }
+.back-guard-toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10020;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(241, 210, 122, 0.52);
+  color: #fef3c7;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: 92vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+  pointer-events: none;
+}
 .auth-modal-card {
   max-width: 430px;
   width: 94vw;
@@ -5317,7 +5426,7 @@ input.input-highlight-warning {
         </div>
 
         <div class="lobby-path-inline">
-          <input id="createRoomId" placeholder="Room code (e.g. FAMILY)" value="FAMILY" aria-label="Create Room Code" oninput="clearLobbyFieldFeedback('room')" onkeydown="if (event.key === 'Enter') { event.preventDefault(); joinRoom({ intent: 'create' }); }" />
+          <input id="createRoomId" placeholder="Room code (e.g. CLUB-1)" value="CLUB-1" aria-label="Create Room Code" oninput="clearLobbyFieldFeedback('room')" onkeydown="if (event.key === 'Enter') { event.preventDefault(); joinRoom({ intent: 'create' }); }" />
           <button type="button" class="btn-rand-code" onclick="generateRandomRoomCode()" title="Generate random room code">🎲 New</button>
           <button type="button" id="btnCreateTable" class="btn-primary" onclick="joinRoom({ intent: 'create' })">Create Table</button>
         </div>
@@ -5356,17 +5465,17 @@ input.input-highlight-warning {
   </div>
 </div>
 
-<!-- iOS Safari PWA Install Guide Modal -->
+<!-- PWA Install Guide Modal (iOS / Android / Tablet fallback) -->
 <div id="iosInstallModal" class="modal" onclick="if(event.target===this) closeIosInstallModal()">
-  <div class="modal-content auth-modal-card" style="max-width:380px;">
+  <div class="modal-content auth-modal-card" style="max-width:400px;">
     <div class="maal-modal-header">
       <div class="maal-modal-title-group">
-        <h2 class="modal-winner" style="margin:0; font-size:17px;">📲 Install on iPhone / iPad</h2>
+        <h2 id="pwaGuideTitle" class="modal-winner" style="margin:0; font-size:17px;">📲 Install 21 Card Rummy</h2>
         <span class="maal-modal-subtitle">Play full-screen from your Home Screen</span>
       </div>
       <button type="button" class="maal-modal-close" onclick="closeIosInstallModal()" aria-label="Close">✕</button>
     </div>
-    <div style="margin-top:12px; font-size:13px; line-height:1.65; color:#dbe7e1;">
+    <div id="pwaGuideBody" style="margin-top:12px; font-size:13px; line-height:1.65; color:#dbe7e1;">
       1. Tap the <strong>Share</strong> button in Safari's toolbar.<br />
       2. Scroll down and tap <strong>Add to Home Screen</strong>.<br />
       3. Tap <strong>Add</strong> to launch <strong>21 Rummy</strong> full-screen anytime.
@@ -5379,6 +5488,8 @@ input.input-highlight-warning {
   <span class="pwa-offline-dot"></span>
   <span>Offline &mdash; Solo Practice ready</span>
 </div>
+
+<div id="backGuardToast" class="back-guard-toast" role="status" aria-live="polite" style="display:none;"></div>
 
 <!-- Main Game View -->
 <div id="gameView" class="table-container" style="display: none;">
@@ -5439,7 +5550,7 @@ input.input-highlight-warning {
     <button class="tool-btn" onclick="demoMyTurn()">My Turn (Bottom)</button>
     <button class="tool-btn" onclick="demoOpponentTurn('Kavita')">Kavita (Left)</button>
     <button class="tool-btn" onclick="demoOpponentTurn('Sonia')">Sonia (Top)</button>
-    <button class="tool-btn" onclick="demoOpponentTurn('Aarav')">Aarav (Right)</button>
+    <button class="tool-btn" onclick="demoOpponentTurn('Mo')">Mo (Right)</button>
     <button class="tool-btn tool-btn-highlight" onclick="simulateOpponentDeclare()" title="Simulate an opponent declaring to test grouping & wait sign">⚡ Opponent Declares</button>
     <button class="tool-btn" onclick="demoReset()">Reset</button>
   </div>
@@ -7133,6 +7244,7 @@ input.input-highlight-warning {
     allowTunnelaAsPure: true,
     allow3TunellasShow: true,
     allowDoublesShow: true,
+    allowCancelDeclaration: true,
     dealtDoublesForShow: 7,
     drawnDoublesForShow: 8,
     freeScootDealtDoubles: 6,
@@ -7144,7 +7256,8 @@ input.input-highlight-warning {
     scoreLimit: 500,
     isChipsTable: false,
     pointsPerChip: 10,
-    honorsPerChip: 10
+    honorsPerChip: 10,
+    chipRounding: 'round'
   };
   const RULE_PRESETS = {
     classic: { ...DEFAULT_RULES, presetName: 'Classic South Indian' },
@@ -7163,8 +7276,8 @@ input.input-highlight-warning {
       honorsEnabled: false
     }
   };
-  const CHIPS_RULE_KEYS = new Set(['isChipsTable', 'pointsPerChip', 'honorsPerChip']);
-  const MODE_OVERLAY_KEYS = new Set(['isChipsTable', 'pointsPerChip', 'honorsPerChip', 'eliminationEnabled', 'scoreLimit']);
+  const CHIPS_RULE_KEYS = new Set(['isChipsTable', 'pointsPerChip', 'honorsPerChip', 'chipRounding']);
+  const MODE_OVERLAY_KEYS = new Set(['isChipsTable', 'pointsPerChip', 'honorsPerChip', 'chipRounding', 'eliminationEnabled', 'scoreLimit']);
   function clampRuleInt(val, min, max, fallback) {
     const n = Number(val);
     if (!Number.isFinite(n)) return fallback;
@@ -7234,6 +7347,7 @@ input.input-highlight-warning {
       allowTunnelaAsPure: true,
       allow3TunellasShow: src.allow3TunellasShow !== false,
       allowDoublesShow,
+      allowCancelDeclaration: src.allowCancelDeclaration !== false,
       dealtDoublesForShow,
       drawnDoublesForShow: Math.max(dealtDoublesForShow, drawnDoublesForShow),
       freeScootDealtDoubles,
@@ -7245,7 +7359,10 @@ input.input-highlight-warning {
       scoreLimit: clampRuleInt(src.scoreLimit, 100, 5000, DEFAULT_RULES.scoreLimit),
       isChipsTable: Boolean(src.isChipsTable),
       pointsPerChip: clampRuleInt(src.pointsPerChip, 1, 100, DEFAULT_RULES.pointsPerChip),
-      honorsPerChip: clampRuleInt(src.honorsPerChip, 1, 100, DEFAULT_RULES.honorsPerChip)
+      honorsPerChip: clampRuleInt(src.honorsPerChip, 1, 100, DEFAULT_RULES.honorsPerChip),
+      chipRounding: (src.chipRounding === 'floor' || src.chipRounding === 'ceil' || src.chipRounding === 'round')
+        ? src.chipRounding
+        : DEFAULT_RULES.chipRounding
     };
   }
   let customLobbyRules = { ...DEFAULT_RULES };
@@ -7270,10 +7387,12 @@ input.input-highlight-warning {
     return Math.min(MAX_PLAYERS, Math.max(2, Math.floor((total - MIN_NON_HAND_CARDS) / Math.max(13, cardsPerPlayer))));
   }
   function applyRuleFieldChange(base, key, val) {
-    if (key === 'isChipsTable' || key === 'pointsPerChip' || key === 'honorsPerChip') {
+    if (key === 'isChipsTable' || key === 'pointsPerChip' || key === 'honorsPerChip' || key === 'chipRounding') {
       const normalized = key === 'isChipsTable'
         ? Boolean(val === true || val === 'true')
-        : clampRuleInt(val, 1, 100, DEFAULT_RULES[key]);
+        : (key === 'chipRounding'
+          ? ((val === 'floor' || val === 'ceil' || val === 'round') ? val : DEFAULT_RULES.chipRounding)
+          : clampRuleInt(val, 1, 100, DEFAULT_RULES[key]));
       const next = sanitizeClientRules({ ...base, [key]: normalized });
       next.presetName = inferPresetName(next);
       return next;
@@ -7414,6 +7533,7 @@ input.input-highlight-warning {
         `<span class="join-preview-badge">${chipsText}</span>`,
         r.eliminationEnabled ? `<span class="join-preview-badge is-gold">🏆 Tournament ≤${r.scoreLimit}</span>` : '',
         `<span class="join-preview-badge">${r.honorsEnabled === false ? 'No Honors' : 'Honors On'}</span>`,
+        r.allowCancelDeclaration === false ? `<span class="join-preview-badge">No Cancel Declare</span>` : '',
         `<span class="join-preview-badge">${dwText}</span>`
       ].filter(Boolean).join('');
       preview.className = `join-room-preview ${data.hasStarted ? 'is-busy' : 'is-open'}`;
@@ -7446,6 +7566,7 @@ input.input-highlight-warning {
       isChipsTable: customLobbyRules.isChipsTable,
       pointsPerChip: customLobbyRules.pointsPerChip,
       honorsPerChip: customLobbyRules.honorsPerChip,
+      chipRounding: customLobbyRules.chipRounding,
       eliminationEnabled: customLobbyRules.eliminationEnabled,
       scoreLimit: customLobbyRules.scoreLimit
     });
@@ -7544,6 +7665,7 @@ input.input-highlight-warning {
             <label class="rules-field">Table Type<select onchange="updateLobbyRuleField('isChipsTable', this.value === 'true')"><option value="false" ${!r.isChipsTable ? 'selected' : ''}>Friendly (No Chips)</option><option value="true" ${r.isChipsTable ? 'selected' : ''}>🪙 Chips Table</option></select></label>
             <label class="rules-field ${chipsDimClass}" title="How many penalty points equal 1 Chip on a Chips Table">Points per 1 Chip<input type="number" min="1" max="100" value="${r.pointsPerChip}" onchange="updateLobbyRuleField('pointsPerChip', this.value)"></label>
             <label class="rules-field ${chipsDimClass}" title="How many Honors points equal 1 Chip on a Chips Table">Honors per 1 Chip<input type="number" min="1" max="100" value="${r.honorsPerChip}" onchange="updateLobbyRuleField('honorsPerChip', this.value)"></label>
+            <label class="rules-field ${chipsDimClass}" title="How fractional Chips are rounded (Round: e.g. 15 pts = 1 Chip, 16 pts = 2 Chips)">Chip Rounding<select onchange="updateLobbyRuleField('chipRounding', this.value)"><option value="round" ${r.chipRounding === 'round' ? 'selected' : ''}>Round (15→1, 16→2)</option><option value="floor" ${r.chipRounding === 'floor' ? 'selected' : ''}>Round Down</option><option value="ceil" ${r.chipRounding === 'ceil' ? 'selected' : ''}>Round Up</option></select></label>
           </div>
         </div>
 
@@ -7596,6 +7718,7 @@ input.input-highlight-warning {
             <label class="rules-check-item"><input type="checkbox" ${r.blockDiscardedJokerPickup ? 'checked' : ''} onchange="updateLobbyRuleField('blockDiscardedJokerPickup', this.checked)"> Block picking up discarded Jokers from open pile</label>
             <label class="rules-check-item" style="${doublesLocked ? 'opacity:0.55;' : ''}"><input type="checkbox" ${r.allowDoublesShow ? 'checked' : ''} ${doublesLocked ? 'disabled' : ''} onchange="updateLobbyRuleField('allowDoublesShow', this.checked)"> ${doublesLocked ? 'Allow Doubles Show &amp; Free Scoot (Disabled below 21 cards)' : `Allow Doubles Show (${r.dealtDoublesForShow} dealt / ${r.drawnDoublesForShow} drawn) &amp; Free Scoot (${r.freeScootDealtDoubles}/${r.freeGameDrawnDoubles})`}</label>
             <label class="rules-check-item"><input type="checkbox" ${r.allow3TunellasShow ? 'checked' : ''} onchange="updateLobbyRuleField('allow3TunellasShow', this.checked)"> Allow 3 Tunellas Instant Show</label>
+            <label class="rules-check-item" title="When unchecked, Cancel in Declaration mode is replaced with Forfeit (${r.forfeitPenalty} pts)"><input type="checkbox" ${r.allowCancelDeclaration ? 'checked' : ''} onchange="updateLobbyRuleField('allowCancelDeclaration', this.checked)"> Allow Cancel Declaration (when unchecked, Cancel is replaced with Forfeit &mdash; ${r.forfeitPenalty} pts)</label>
           </div>
         </div>
       </div>`;
@@ -7787,9 +7910,20 @@ input.input-highlight-warning {
   let pendingChipsJoinAfterAuth = false;
   let firebaseAuthRuntime = null;
 
+  function convertClientPointsToChips(points, perChip, rounding = 'round') {
+    const pts = Math.max(0, Number(points) || 0);
+    if (pts <= 0) return 0;
+    const div = Math.max(1, Number(perChip) || 1);
+    if (rounding === 'floor') return Math.floor(pts / div);
+    if (rounding === 'ceil') return Math.ceil(pts / div);
+    const q = Math.floor(pts / div);
+    const rem = pts - (q * div);
+    return (rem * 2 > div) ? (q + 1) : q;
+  }
+
   function getClientTournamentBuyIn(r) {
     const cfg = r || DEFAULT_RULES;
-    return Math.max(1, Math.floor((Number(cfg.scoreLimit) || 500) / Math.max(1, Number(cfg.pointsPerChip) || 10)));
+    return Math.max(1, convertClientPointsToChips(cfg.scoreLimit || 500, cfg.pointsPerChip || 10, cfg.chipRounding));
   }
 
   function renderTournamentPotDisplay() {
@@ -7859,9 +7993,10 @@ input.input-highlight-warning {
         note.style.display = 'block';
         const buyIn = getClientTournamentBuyIn(r);
         const honorsBit = r.honorsEnabled ? `${r.honorsPerChip} honors` : 'Honors Off';
+        const roundSuffix = r.chipRounding === 'floor' ? ' • Round Down' : (r.chipRounding === 'ceil' ? ' • Round Up' : '');
         const rateTxt = r.eliminationEnabled
-          ? `Buy-in: ${buyIn} Chips • ${honorsBit}`
-          : (r.honorsEnabled ? `${r.pointsPerChip} pts • ${r.honorsPerChip} honors = 1 Chip` : `${r.pointsPerChip} pts = 1 Chip • Honors Off`);
+          ? `Buy-in: ${buyIn} Chips • ${honorsBit}${roundSuffix}`
+          : (r.honorsEnabled ? `${r.pointsPerChip} pts • ${r.honorsPerChip} honors = 1 Chip${roundSuffix}` : `${r.pointsPerChip} pts = 1 Chip • Honors Off${roundSuffix}`);
         note.innerHTML = currentAuthUser
           ? `🪙 <strong>${escapeHtml(rateTxt)}</strong> &bull; Balance: <strong>${Number(currentAuthUser.chips || 0).toLocaleString()} Chips</strong>`
           : `🪙 <strong>${escapeHtml(rateTxt)}</strong> (Sign in required)`;
@@ -8663,6 +8798,12 @@ input.input-highlight-warning {
     myHand = [];
     userStands = [];
     selectedCardId = null;
+    dropConfirming = false;
+    if (dropConfirmTimer) {
+      clearTimeout(dropConfirmTimer);
+      dropConfirmTimer = null;
+    }
+    if (typeof disarmGameBackGuard === 'function') disarmGameBackGuard();
     declarationMode = false;
     declarationGroups = [];
     declarationSelectedIds.clear();
@@ -9184,6 +9325,7 @@ input.input-highlight-warning {
             document.getElementById('lobbyView').style.display = 'none';
             document.getElementById('gameView').style.display = 'flex';
             soundSystem.updateUI();
+            if (typeof armGameBackGuard === 'function') armGameBackGuard();
           }
 
           // Save confirmed player ID and active session state (never overwriting host's customLobbyRules)
@@ -9404,7 +9546,7 @@ input.input-highlight-warning {
         renderAll(null);
       }
 
-      if (msg.type === 'DECLARATION_FORFEITED') { declarationMode=false; declarationGroups=[]; resetDeclarationAuxState(); selectedCardId = null; alert('Declaration forfeited. Penalty: 100 points. Play continues.'); renderAll(null); }
+      if (msg.type === 'DECLARATION_FORFEITED') { declarationMode=false; declarationGroups=[]; resetDeclarationAuxState(); selectedCardId = null; alert(`Declaration forfeited. Penalty: ${msg.penalty ?? getActiveRules().forfeitPenalty} points. Play continues.`); renderAll(null); }
       if (msg.type === 'SHOW_RESULT') {
         declarationMode = false;
         declarationGroups = [];
@@ -9963,7 +10105,7 @@ input.input-highlight-warning {
   }
 
   function getStandsStorageKey() {
-    const room = (roomState?.id || getCurrentLobbyRoomId() || 'FAMILY').trim().toUpperCase();
+    const room = (roomState?.id || getCurrentLobbyRoomId() || 'CLUB-1').trim().toUpperCase();
     const hand = roomState?.handNumber || 1;
     return `rummy_stands_${room}_${hand}`;
   }
@@ -11289,7 +11431,7 @@ input.input-highlight-warning {
     if (n.includes('kavita')) return '👩‍🦰';
     if (n.includes('sonia')) return '👱‍♀️';
     if (n.includes('priya')) return '👩';
-    if (n.includes('aarav')) return '🧔';
+    if (n.includes('aarav') || n === 'mo') return '🧔';
     if (n.includes('rohan')) return '👨';
     if (n.includes('vikram')) return '🧑';
     const emojis = ['🧑', '👩', '🧔', '👱‍♀️', '👨‍🦱', '👩‍💼'];
@@ -11825,7 +11967,15 @@ input.input-highlight-warning {
       btnDrop.style.background = '';
       btnDrop.style.borderColor = '';
       const canDropNow = !myEliminated && (canDraw || (isFreeGameDrawn && canDiscard));
+      if (declarationMode || !canDropNow || myDropped || myForfeited || myEliminated) {
+        dropConfirming = false;
+        if (dropConfirmTimer) {
+          clearTimeout(dropConfirmTimer);
+          dropConfirmTimer = null;
+        }
+      }
       btnDrop.classList.toggle('btn-disabled', declarationMode || !canDropNow || myDropped || myForfeited || myEliminated);
+      btnDrop.classList.toggle('is-confirming', Boolean(dropConfirming));
         const b = btnDrop.querySelector('b');
         const s = btnDrop.querySelector('.action-sub');
         if (b && !dropConfirming) {
@@ -11940,7 +12090,7 @@ input.input-highlight-warning {
                   <span>🏆</span> Declare ${handSize}-Card Show
                 </div>
                 <div class="declare-subtitle">
-                  Adjacent cards on your stands are raised into groups automatically. Leave 1 card lowered as your <b>Finish Discard</b> (no honor points count on the finish card).
+                  Adjacent cards on your stands are raised into groups automatically. Leave 1 card lowered as your <b>Finish Discard</b> (no honor points count on the finish card).${rRule.allowCancelDeclaration === false ? ` <b>Cancel is disabled</b> on this table (Forfeit = ${rRule.forfeitPenalty} pts).` : ''}
                 </div>
               </div>
             </div>`;
@@ -12992,7 +13142,7 @@ input.input-highlight-warning {
               </span>
             `}
           </div>
-          <div style="display:inline-flex; align-items:center; gap:6px;">
+          <div style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
             ${isGroupingPhase ? `
               <button type="button" class="sticky-submit-btn ${isGroupingReady ? 'is-ready-pulse' : ''}" onclick="submitGroupingMeld()">
                 ✅ Submit Groups ${isGroupingReady ? '✨' : ''}
@@ -13000,7 +13150,11 @@ input.input-highlight-warning {
               <button type="button" class="sticky-submit-btn ${isShowReady ? 'is-ready-pulse' : ''}" onclick="onGuidedPracticeAction('DECLARE_ATTEMPT'); declareShow()">
                 🏆 Submit Declaration ${isShowReady ? '✨' : ''}
               </button>
-              <button type="button" class="stand-close-btn" onclick="cancelDeclaration()">✕ Cancel</button>
+              ${rRule.allowCancelDeclaration !== false ? `
+                <button type="button" class="sticky-cancel-btn" onclick="cancelDeclaration()" title="Return to your turn without declaring">✕ Cancel</button>
+              ` : `
+                <button type="button" class="sticky-forfeit-btn" onclick="promptForfeitDeclaration()" title="Cancel is disabled on this table — forfeit hand (${rRule.forfeitPenalty} pts)">🚩 Forfeit (${rRule.forfeitPenalty} pts)</button>
+              `}
             `}
           </div>
         </div>
@@ -13012,7 +13166,7 @@ input.input-highlight-warning {
               ${autoArrangeLabel}
             </button>
             ${preAutoArrangeStandsSnapshot ? `
-              <button type="button" class="stand-close-btn" onclick="undoAutoArrangeStands()" title="Restore your previous stand layout">
+              <button type="button" class="sticky-secondary-btn" onclick="undoAutoArrangeStands()" title="Restore your previous stand layout">
                 ↩ Undo Arrange
               </button>` : ''}
           </div>
@@ -17196,6 +17350,7 @@ input.input-highlight-warning {
     ws.send(JSON.stringify({ type: 'DRAW_DISCARD' })); 
   }
   let dropConfirming = false;
+  let dropConfirmTimer = null;
   function dropHand() {
     const r = getActiveRules();
     const myId = isDemo ? 'p_demo' : getMyPlayerId();
@@ -17233,20 +17388,27 @@ input.input-highlight-warning {
 
     if (!dropConfirming) {
       dropConfirming = true;
+      if (dropConfirmTimer) clearTimeout(dropConfirmTimer);
       const btn = document.getElementById('btnDrop');
       if (btn) {
+        btn.classList.add('is-confirming');
         const b = btn.querySelector('b');
         const s = btn.querySelector('.action-sub');
         if (b) b.innerText = isFreeScoot ? `Confirm Free Scoot (0 pts)?` : `Confirm ${label} (${penalty} pts)?`;
-        if (s) s.innerText = isFreeScoot ? 'Tap again to fold (0 pts, 0 honors)' : 'Tap again to fold hand';
+        if (s) s.innerText = isFreeScoot ? 'Tap again within 10s (0 pts, 0 honors)' : 'Tap again within 10s to fold';
       }
-      setTimeout(() => {
+      dropConfirmTimer = setTimeout(() => {
+        dropConfirmTimer = null;
         dropConfirming = false;
         renderAll(null);
-      }, 4500);
+      }, 10000);
       return;
     }
     dropConfirming = false;
+    if (dropConfirmTimer) {
+      clearTimeout(dropConfirmTimer);
+      dropConfirmTimer = null;
+    }
     if (isDemo) {
       if (myP) {
         myP.hasDropped = true;
@@ -17524,14 +17686,14 @@ input.input-highlight-warning {
       if (waitModal) {
         waitModal.style.display = 'flex';
         if (waitTitle) waitTitle.innerText = '🏆 Declaration Accepted!';
-        if (waitSub) waitSub.innerText = 'Waiting for opponents (Kavita, Sonia, Aarav) to group their cards...';
+        if (waitSub) waitSub.innerText = 'Waiting for opponents (Kavita, Sonia, Mo) to group their cards...';
         if (waitProg) waitProg.innerText = '1 / 4 players ready';
         if (playersList) {
           playersList.innerHTML = `
             <div class="wait-player-row ready"><span>You</span><span>✅ Declared (Ready)</span></div>
             <div class="wait-player-row waiting" id="demoWait_p2"><span>Kavita</span><span>⏳ Grouping cards...</span></div>
             <div class="wait-player-row waiting" id="demoWait_p3"><span>Sonia</span><span>⏳ Grouping cards...</span></div>
-            <div class="wait-player-row waiting" id="demoWait_p4"><span>Aarav</span><span>⏳ Grouping cards...</span></div>
+            <div class="wait-player-row waiting" id="demoWait_p4"><span>Mo</span><span>⏳ Grouping cards...</span></div>
           `;
         }
       }
@@ -17550,7 +17712,7 @@ input.input-highlight-warning {
 
       setTimeout(() => {
         const row = document.getElementById('demoWait_p4');
-        if (row) { row.className = 'wait-player-row ready'; row.innerHTML = '<span>Aarav</span><span>✅ Ready</span>'; }
+        if (row) { row.className = 'wait-player-row ready'; row.innerHTML = '<span>Mo</span><span>✅ Ready</span>'; }
         if (waitProg) waitProg.innerText = '4 / 4 players ready';
       }, 2000);
 
@@ -17558,13 +17720,13 @@ input.input-highlight-warning {
         isDemoGroupingWait = false;
         if (waitModal) waitModal.style.display = 'none';
 
-        const aaravGroups = [
+        const moGroups = [
           { type: 'PURE_SEQUENCE', cards: [{ id: 'a1', suit: '♠', rank: '10' }, { id: 'a2', suit: '♠', rank: 'J' }, { id: 'a3', suit: '♠', rank: 'Q' }] },
           { type: 'PURE_SEQUENCE', cards: [{ id: 'a4', suit: '♥', rank: '3' }, { id: 'a5', suit: '♥', rank: '4' }, { id: 'a6', suit: '♥', rank: '5' }] },
           { type: 'PURE_SEQUENCE', cards: [{ id: 'a7', suit: '♣', rank: 'A' }, { id: 'a8', suit: '♣', rank: '2' }, { id: 'a9', suit: '♣', rank: '3' }] },
           { type: 'SET', cards: [{ id: 'a10', suit: '♦', rank: 'K' }, { id: 'a11', suit: '♠', rank: 'K' }, { id: 'a12', suit: '♣', rank: 'K' }] }
         ];
-        const aaravHand = [
+        const moHand = [
           { id: 'a1', suit: '♠', rank: '10' }, { id: 'a2', suit: '♠', rank: 'J' }, { id: 'a3', suit: '♠', rank: 'Q' },
           { id: 'a4', suit: '♥', rank: '3' }, { id: 'a5', suit: '♥', rank: '4' }, { id: 'a6', suit: '♥', rank: '5' },
           { id: 'a7', suit: '♣', rank: 'A' }, { id: 'a8', suit: '♣', rank: '2' }, { id: 'a9', suit: '♣', rank: '3' },
@@ -17573,7 +17735,7 @@ input.input-highlight-warning {
           { id: 'a16', suit: '♦', rank: '5' }, { id: 'a17', suit: '♥', rank: '2' }, { id: 'a18', suit: '♠', rank: '4' },
           { id: 'a19', suit: '♣', rank: '6' }, { id: 'a20', suit: '♦', rank: '2' }, { id: 'a21', suit: '♥', rank: '6' }
         ];
-        const aaravDeadwood = calculateCurrentDeadwood(aaravGroups, aaravHand).points;
+        const moDeadwood = calculateCurrentDeadwood(moGroups, moHand).points;
 
         const kavitaGroups = [
           { type: 'PURE_SEQUENCE', cards: [{ id: 'pr1', suit: '♦', rank: 'A' }, { id: 'pr2', suit: '♦', rank: '2' }, { id: 'pr3', suit: '♦', rank: '3' }] },
@@ -17599,7 +17761,7 @@ input.input-highlight-warning {
           winnerMaal,
           results: [
             { name: roomState.turnPlayerName || 'You', status: 'WINNER', points: 0, net: demoHonorsOn ? `Won + collects ${winnerMaal.total} Honors from each paying loser` : 'Won hand (0 penalty pts • Honors off)' },
-            { name: 'Aarav', status: 'LOST', points: aaravDeadwood + winnerMaal.total, deadwood: aaravDeadwood, net: demoHonorsOn ? `Pays ${aaravDeadwood + winnerMaal.total} pts (${aaravDeadwood} deadwood + ${winnerMaal.total} winner Honors)` : `Pays ${aaravDeadwood} deadwood pts` },
+            { name: 'Mo', status: 'LOST', points: moDeadwood + winnerMaal.total, deadwood: moDeadwood, net: demoHonorsOn ? `Pays ${moDeadwood + winnerMaal.total} pts (${moDeadwood} deadwood + ${winnerMaal.total} winner Honors)` : `Pays ${moDeadwood} deadwood pts` },
             { name: 'Kavita', status: 'LOST', points: kavitaDeadwood + winnerMaal.total, deadwood: kavitaDeadwood, net: demoHonorsOn ? `Pays ${kavitaDeadwood + winnerMaal.total} pts (${kavitaDeadwood} deadwood + ${winnerMaal.total} winner Honors)` : `Pays ${kavitaDeadwood} deadwood pts` },
             { name: 'Sonia', status: 'DROPPED', points: 30 + winnerMaal.total, dropPenalty: 30, deadwood: 0, net: demoHonorsOn ? `Pays ${30 + winnerMaal.total} pts (30 First Drop + ${winnerMaal.total} winner Honors)` : 'Pays 30 drop pts' }
           ],
@@ -17612,11 +17774,11 @@ input.input-highlight-warning {
               hand: myHand
             },
             {
-              name: 'Aarav',
+              name: 'Mo',
               isWinner: false,
-              deadwood: aaravDeadwood,
-              groups: aaravGroups,
-              hand: aaravHand
+              deadwood: moDeadwood,
+              groups: moGroups,
+              hand: moHand
             },
             {
               name: 'Kavita',
@@ -18451,6 +18613,7 @@ input.input-highlight-warning {
               <label class="rules-field">Table Type<select ${disAttr} onchange="updateModalRuleField('isChipsTable', this.value === 'true')"><option value="false" ${!r.isChipsTable ? 'selected' : ''}>Friendly (No Chips)</option><option value="true" ${r.isChipsTable ? 'selected' : ''}>🪙 Chips Table (Sign-In)</option></select></label>
               <label class="rules-field ${chipsDimClass}" title="How many penalty points equal 1 Chip">Points per 1 Chip<input type="number" min="1" max="100" value="${r.pointsPerChip}" ${disAttr} onchange="updateModalRuleField('pointsPerChip', this.value)"></label>
               <label class="rules-field ${chipsDimClass}" title="How many Honors points equal 1 Chip">Honors per 1 Chip<input type="number" min="1" max="100" value="${r.honorsPerChip}" ${disAttr} onchange="updateModalRuleField('honorsPerChip', this.value)"></label>
+              <label class="rules-field ${chipsDimClass}" title="How fractional Chips are rounded (Round: e.g. 15 pts = 1 Chip, 16 pts = 2 Chips)">Chip Rounding<select ${disAttr} onchange="updateModalRuleField('chipRounding', this.value)"><option value="round" ${r.chipRounding === 'round' ? 'selected' : ''}>Round (15→1, 16→2)</option><option value="floor" ${r.chipRounding === 'floor' ? 'selected' : ''}>Round Down</option><option value="ceil" ${r.chipRounding === 'ceil' ? 'selected' : ''}>Round Up</option></select></label>
             </div>
           </div>
 
@@ -18521,6 +18684,7 @@ input.input-highlight-warning {
               <label class="rules-check-item"><input type="checkbox" ${r.blockDiscardedJokerPickup ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('blockDiscardedJokerPickup', this.checked)"> Block picking up discarded Jokers from open pile</label>
               <label class="rules-check-item" style="${doublesLocked ? 'opacity:0.55;' : ''}"><input type="checkbox" ${r.allowDoublesShow ? 'checked' : ''} ${doublesDisAttr} onchange="updateModalRuleField('allowDoublesShow', this.checked)"> ${doublesLocked ? 'Allow Doubles Show &amp; Free Scoot (Disabled below 21 cards)' : 'Allow Doubles Show &amp; Free Scoot / Free Game'}</label>
               <label class="rules-check-item"><input type="checkbox" ${r.allow3TunellasShow ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('allow3TunellasShow', this.checked)"> Allow 3 Tunellas Instant Show</label>
+              <label class="rules-check-item" title="When unchecked, Cancel in Declaration mode is replaced with Forfeit (${r.forfeitPenalty} pts)"><input type="checkbox" ${r.allowCancelDeclaration ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('allowCancelDeclaration', this.checked)"> Allow Cancel Declaration (when unchecked, Cancel is replaced with Forfeit &mdash; ${r.forfeitPenalty} pts)</label>
             </div>
           </div>
         </div>
@@ -18540,6 +18704,7 @@ input.input-highlight-warning {
       isChipsTable: base.isChipsTable,
       pointsPerChip: base.pointsPerChip,
       honorsPerChip: base.honorsPerChip,
+      chipRounding: base.chipRounding,
       eliminationEnabled: base.eliminationEnabled,
       scoreLimit: base.scoreLimit
     });
@@ -18962,10 +19127,11 @@ input.input-highlight-warning {
     }
 
     const m = data.winnerMaal?.details || {};
+    const roundNoteRes = rCfgRes.chipRounding === 'floor' ? ' (Round Down)' : (rCfgRes.chipRounding === 'ceil' ? ' (Round Up)' : ' (Rounded)');
     const chipsConvHtml = data.chipsSettled
       ? (data.honorsOnlyChips || rCfgRes.eliminationEnabled
-        ? `<div style="margin-top:4px; font-size:11.5px; color:#fde68a; font-weight:700;">🪙 Chips Tournament: Honors settled per hand (${rCfgRes.honorsPerChip} honors = 1 Chip) &bull; Penalty pts track toward ${rCfgRes.scoreLimit} limit for 🏆 Pot</div>`
-        : `<div style="margin-top:4px; font-size:11.5px; color:#fde68a; font-weight:700;">🪙 Chips Table Conversion: ${rCfgRes.pointsPerChip} penalty pts = 1 Chip${rCfgRes.honorsEnabled ? ` &bull; ${rCfgRes.honorsPerChip} honors = 1 Chip` : ' &bull; Honors Off'}</div>`)
+        ? `<div style="margin-top:4px; font-size:11.5px; color:#fde68a; font-weight:700;">🪙 Chips Tournament: Honors settled per hand (${rCfgRes.honorsPerChip} honors = 1 Chip${roundNoteRes}) &bull; Penalty pts track toward ${rCfgRes.scoreLimit} limit for 🏆 Pot</div>`
+        : `<div style="margin-top:4px; font-size:11.5px; color:#fde68a; font-weight:700;">🪙 Chips Table Conversion: ${rCfgRes.pointsPerChip} penalty pts = 1 Chip${rCfgRes.honorsEnabled ? ` &bull; ${rCfgRes.honorsPerChip} honors = 1 Chip` : ' &bull; Honors Off'}${roundNoteRes}</div>`)
       : '';
     document.getElementById('maalDetails').innerHTML = rCfgRes.honorsEnabled
       ? `
@@ -19578,7 +19744,7 @@ input.input-highlight-warning {
       { id: 'p_demo', playerId: 'p_demo', name: document.getElementById('playerName')?.value || 'You', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 },
       { id: 'p_2', playerId: 'p_2', name: 'Kavita', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 },
       { id: 'p_3', playerId: 'p_3', name: 'Sonia', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 },
-      { id: 'p_4', playerId: 'p_4', name: 'Aarav', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 }
+      { id: 'p_4', playerId: 'p_4', name: 'Mo', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 }
     ];
     updateSessionHeaderBadge();
     renderGameHeroSubtitle();
@@ -19600,7 +19766,7 @@ input.input-highlight-warning {
       rules: rDemoInit,
       handNumber: 1,
       starterIndex: 0,
-      dealerId: 'p_4', // Aarav (dealer), so turn starts clockwise at 'p_demo' (You)
+      dealerId: 'p_4', // Mo (dealer), so turn starts clockwise at 'p_demo' (You)
       status: 'PLAYING',
       turnPlayerId: 'p_demo',
       turnPlayerName: document.getElementById('playerName').value || 'You',
@@ -19625,7 +19791,7 @@ input.input-highlight-warning {
         { id: 'p_demo', name: document.getElementById('playerName').value || 'You', cardCount: demoHandSize, hasDropped: false, hasForfeited: false, dropType: null, dropPenalty: 0, turnsTaken: 0, readyForNextHand: false },
         { id: 'p_2', name: 'Kavita', cardCount: demoHandSize, hasDropped: false, hasForfeited: false, dropType: null, dropPenalty: 0, turnsTaken: 2, readyForNextHand: false },
         { id: 'p_3', name: 'Sonia', cardCount: demoHandSize, hasDropped: false, hasForfeited: false, dropType: null, dropPenalty: 0, turnsTaken: 2, readyForNextHand: false },
-        { id: 'p_4', name: 'Aarav', cardCount: demoHandSize, hasDropped: false, hasForfeited: false, dropType: null, dropPenalty: 0, turnsTaken: 1, readyForNextHand: false }
+        { id: 'p_4', name: 'Mo', cardCount: demoHandSize, hasDropped: false, hasForfeited: false, dropType: null, dropPenalty: 0, turnsTaken: 1, readyForNextHand: false }
       ]
     };
 
@@ -19679,6 +19845,7 @@ input.input-highlight-warning {
 
     document.getElementById('lobbyView').style.display = 'none';
     document.getElementById('gameView').style.display = 'flex';
+    if (typeof armGameBackGuard === 'function') armGameBackGuard();
     const connectionStatus = document.getElementById('connectionStatus');
     if (connectionStatus) {
       connectionStatus.innerText = 'Demo Preview';
@@ -20996,10 +21163,10 @@ input.input-highlight-warning {
         badge: '💡 Table Guide',
         title: 'Waiting in Lobby',
         compact: seated < 2
-          ? `Share Room Code ${roomState?.id || 'FAMILY'} (need 2+ players to start)`
+          ? `Share Room Code ${roomState?.id || 'CLUB-1'} (need 2+ players to start)`
           : (isHost ? 'Tap Start Game to deal the first hand' : `Waiting for ${hostLbl} to start the table`),
         msg: seated < 2
-          ? `Share Room Code <strong>${escapeHtml(roomState?.id || 'FAMILY')}</strong> so family members join the same private table — Rummy requires <strong>at least 2 players</strong> before dealing cards.`
+          ? `Share Room Code <strong>${escapeHtml(roomState?.id || 'CLUB-1')}</strong> so family members join the same private table — Rummy requires <strong>at least 2 players</strong> before dealing cards.`
           : (isHost
             ? `${seated} players seated! Tap <strong>Start Game</strong> to deal ${handSize} cards each and reveal the Cut Joker.`
             : `${seated} players seated! Waiting for table host <strong>${hostLbl}</strong> to tap <strong>Start Game</strong> and deal ${handSize} cards each.`),
@@ -21307,12 +21474,20 @@ input.input-highlight-warning {
   // --- Progressive Web App (PWA): Service Worker, In-App Install Prompt & Offline Banner ---
   (function initPwaSupport() {
     let deferredInstallPrompt = null;
-    const isStandalone = Boolean(
+    const ua = window.navigator.userAgent || '';
+    const checkStandalone = () => Boolean(
       (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
       window.navigator.standalone === true
     );
-    const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent || '') ||
+    let isStandalone = checkStandalone();
+    const isIOS = /iphone|ipad|ipod/i.test(ua) ||
       (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+    const isAndroidOrTouch = isIOS ||
+      /android|tablet|mobile|silk|kindle/i.test(ua) ||
+      (window.navigator.maxTouchPoints > 1 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const isEmbeddedIframe = (() => {
+      try { return window.self !== window.top; } catch (_) { return true; }
+    })();
 
     function isInstallDismissed() {
       try { return sessionStorage.getItem('rummy_pwa_install_dismissed') === '1'; } catch (_) { return false; }
@@ -21322,6 +21497,7 @@ input.input-highlight-warning {
       const bar = document.getElementById('pwaInstallBar');
       const btn = document.getElementById('btnPwaInstall');
       if (!bar) return;
+      isStandalone = checkStandalone();
       if (isStandalone || isInstallDismissed()) {
         bar.style.display = 'none';
         return;
@@ -21331,6 +21507,9 @@ input.input-highlight-warning {
         bar.style.display = 'flex';
       } else if (isIOS) {
         if (btn) btn.innerText = 'Add to Home';
+        bar.style.display = 'flex';
+      } else if (isAndroidOrTouch || isEmbeddedIframe) {
+        if (btn) btn.innerText = 'Install App';
         bar.style.display = 'flex';
       } else {
         bar.style.display = 'none';
@@ -21344,6 +21523,36 @@ input.input-highlight-warning {
       pill.style.display = offline ? 'inline-flex' : 'none';
     }
 
+    function openInstallGuideModal() {
+      const modal = document.getElementById('iosInstallModal');
+      const titleEl = document.getElementById('pwaGuideTitle');
+      const bodyEl = document.getElementById('pwaGuideBody');
+      if (!modal) return;
+      if (titleEl && bodyEl) {
+        if (isEmbeddedIframe) {
+          titleEl.innerText = '📲 Open in Browser to Install';
+          bodyEl.innerHTML =
+            'App installation is blocked inside an embedded preview.<br /><br />' +
+            '1. Open the app URL directly in <strong>Chrome</strong> or <strong>Safari</strong>.<br />' +
+            '2. Tap <strong>Install App</strong> or open the browser menu (<strong>⋮</strong>) &rarr; <strong>Add to home screen</strong> &rarr; <strong>Install</strong>.';
+        } else if (isIOS) {
+          titleEl.innerText = '📲 Install on iPhone / iPad';
+          bodyEl.innerHTML =
+            '1. Tap the <strong>Share</strong> button in Safari&rsquo;s toolbar.<br />' +
+            '2. Scroll down and tap <strong>Add to Home Screen</strong>.<br />' +
+            '3. Tap <strong>Add</strong> to launch <strong>21 Rummy</strong> full-screen anytime.';
+        } else {
+          titleEl.innerText = '📲 Install on Android / Tablet';
+          bodyEl.innerHTML =
+            '1. Tap your browser menu (<strong>⋮</strong> in top-right of Chrome, or <strong>≡</strong> in Samsung Internet).<br />' +
+            '2. Tap <strong>Add to home screen</strong> (or <strong>Install app</strong>).<br />' +
+            '3. Tap <strong>Install</strong> so <strong>21 Rummy</strong> opens full-screen and works offline.<br />' +
+            '<span style="display:block; margin-top:8px; font-size:11.5px; color:#9cb5a8;">Tip: Make sure you are not in Incognito mode or an in-app browser. If you already added a shortcut before, remove it first or launch directly from Chrome&rsquo;s menu.</span>';
+        }
+      }
+      modal.style.display = 'flex';
+    }
+
     window.triggerPwaInstall = async function triggerPwaInstall() {
       if (deferredInstallPrompt) {
         try {
@@ -21353,13 +21562,10 @@ input.input-highlight-warning {
             deferredInstallPrompt = null;
             updateInstallBar();
           }
+          return;
         } catch (_) {}
-        return;
       }
-      if (isIOS) {
-        const modal = document.getElementById('iosInstallModal');
-        if (modal) modal.style.display = 'flex';
-      }
+      openInstallGuideModal();
     };
 
     window.dismissPwaInstallBar = function dismissPwaInstallBar() {
@@ -21384,6 +21590,13 @@ input.input-highlight-warning {
       if (bar) bar.style.display = 'none';
     });
 
+    if (window.matchMedia) {
+      try {
+        const mq = window.matchMedia('(display-mode: standalone)');
+        mq.addEventListener?.('change', updateInstallBar);
+      } catch (_) {}
+    }
+
     window.addEventListener('online', updateOfflineBanner);
     window.addEventListener('offline', updateOfflineBanner);
 
@@ -21391,10 +21604,88 @@ input.input-highlight-warning {
     updateOfflineBanner();
 
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
-      });
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
+  })();
+
+  // --- Mobile & Tablet Back-Gesture Guard while at Game Table ---
+  (function initBackGestureGuard() {
+    let guardArmed = false;
+    let toastTimer = null;
+
+    function isInActiveGame() {
+      const gv = document.getElementById('gameView');
+      return Boolean(gv && gv.style.display !== 'none');
+    }
+
+    function showBackGuardToast(msg) {
+      const el = document.getElementById('backGuardToast');
+      if (!el) return;
+      el.innerText = msg || 'Back gesture blocked during game — use Leave to exit';
+      el.style.display = 'block';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.style.display = 'none';
+        toastTimer = null;
+      }, 2600);
+    }
+
+    function closeTopOpenModalIfAny() {
+      const modals = [
+        ['confirmModal', () => typeof closeConfirmModal === 'function' && closeConfirmModal()],
+        ['iosInstallModal', () => typeof closeIosInstallModal === 'function' && closeIosInstallModal()],
+        ['authModal', () => typeof closeAuthModal === 'function' && closeAuthModal()],
+        ['rulesModal', () => typeof closeRulesModal === 'function' && closeRulesModal()],
+        ['maalModal', () => typeof closeMaalModal === 'function' && closeMaalModal()],
+        ['sessionScoresModal', () => typeof closeSessionScoresModal === 'function' && closeSessionScoresModal()]
+      ];
+      for (const [id, closeFn] of modals) {
+        const el = document.getElementById(id);
+        if (el && el.style.display === 'flex') {
+          closeFn();
+          return true;
+        }
+      }
+      return false;
+    }
+
+    window.armGameBackGuard = function armGameBackGuard() {
+      guardArmed = true;
+      try {
+        if (!window.history.state || !window.history.state.rummyGameGuard) {
+          window.history.pushState({ rummyGameGuard: true }, '', window.location.href);
+        }
+      } catch (_) {}
+    };
+
+    window.disarmGameBackGuard = function disarmGameBackGuard() {
+      guardArmed = false;
+      const toast = document.getElementById('backGuardToast');
+      if (toast) toast.style.display = 'none';
+      try {
+        if (window.history.state && window.history.state.rummyGameGuard) {
+          window.history.replaceState(null, '', window.location.href);
+        }
+      } catch (_) {}
+    };
+
+    window.addEventListener('popstate', () => {
+      if (!guardArmed || !isInActiveGame()) return;
+      try {
+        window.history.pushState({ rummyGameGuard: true }, '', window.location.href);
+      } catch (_) {}
+      if (!closeTopOpenModalIfAny()) {
+        showBackGuardToast('Back gesture blocked during game — tap Leave to exit');
+      }
+    });
+
+    window.addEventListener('beforeunload', (e) => {
+      if (!isInActiveGame() || isDemo || isDeliberateExit) return;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
   })();
 </script>
 </body>
