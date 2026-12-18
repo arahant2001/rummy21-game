@@ -5615,7 +5615,7 @@ input.input-highlight-warning {
   <div id="demoControls" class="demo-controls" style="display:none">
     <span class="demo-controls-title">🧪 Test Table Turns</span>
     <button class="tool-btn" onclick="demoMyTurn()">My Turn (Bottom)</button>
-    <button class="tool-btn" onclick="demoOpponentTurn('Kavita')">Kavita (Left)</button>
+    <button class="tool-btn" onclick="demoOpponentTurn('Kay')">Kay (Left)</button>
     <button class="tool-btn" onclick="demoOpponentTurn('Sonia')">Sonia (Top)</button>
     <button class="tool-btn" onclick="demoOpponentTurn('Mo')">Mo (Right)</button>
     <button class="tool-btn tool-btn-highlight" onclick="simulateOpponentDeclare()" title="Simulate an opponent declaring to test grouping & wait sign">⚡ Opponent Declares</button>
@@ -11705,7 +11705,7 @@ input.input-highlight-warning {
   function getPlayerAvatarEmoji(name) {
     const n = (name || '').toLowerCase().trim();
     if (n === 'you' || n === 'me') return '🧑‍💼';
-    if (n.includes('kavita')) return '👩‍🦰';
+    if (n.includes('kavita') || n === 'kay') return '👩‍🦰';
     if (n.includes('sonia')) return '👱‍♀️';
     if (n.includes('priya')) return '👩';
     if (n.includes('aarav') || n === 'mo') return '🧔';
@@ -15286,7 +15286,7 @@ input.input-highlight-warning {
           playersList.innerHTML = `
             <div class="wait-player-row ready"><span>${roomState?.winnerName || 'Opponent'}</span><span>🏆 Declared (Winner)</span></div>
             <div class="wait-player-row ready"><span>You</span><span>✅ Groups Submitted</span></div>
-            <div class="wait-player-row ready"><span>Kavita</span><span>✅ Groups Submitted</span></div>
+            <div class="wait-player-row ready"><span>Kay</span><span>✅ Groups Submitted</span></div>
             <div class="wait-player-row waiting" id="demoWait_opp_last"><span>Sonia</span><span>⏳ Grouping cards...</span></div>
           `;
         }
@@ -15349,7 +15349,7 @@ input.input-highlight-warning {
     }
 
     function finishDemoRoundWithOpponentWinner() {
-      const winnerName = roomState?.winnerName || 'Kavita';
+      const winnerName = roomState?.winnerName || 'Kay';
       const winnerMaal = {
         total: 50,
         details: { marriages: 1, marriagePts: 50, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 }
@@ -17989,12 +17989,12 @@ input.input-highlight-warning {
       if (waitModal) {
         waitModal.style.display = 'flex';
         if (waitTitle) waitTitle.innerText = '🏆 Declaration Accepted!';
-        if (waitSub) waitSub.innerText = 'Waiting for opponents (Kavita, Sonia, Mo) to group their cards...';
+        if (waitSub) waitSub.innerText = 'Waiting for opponents (Kay, Sonia, Mo) to group their cards...';
         if (waitProg) waitProg.innerText = '1 / 4 players ready';
         if (playersList) {
           playersList.innerHTML = `
             <div class="wait-player-row ready"><span>You</span><span>✅ Declared (Ready)</span></div>
-            <div class="wait-player-row waiting" id="demoWait_p2"><span>Kavita</span><span>⏳ Grouping cards...</span></div>
+            <div class="wait-player-row waiting" id="demoWait_p2"><span>Kay</span><span>⏳ Grouping cards...</span></div>
             <div class="wait-player-row waiting" id="demoWait_p3"><span>Sonia</span><span>⏳ Grouping cards...</span></div>
             <div class="wait-player-row waiting" id="demoWait_p4"><span>Mo</span><span>⏳ Grouping cards...</span></div>
           `;
@@ -18003,7 +18003,7 @@ input.input-highlight-warning {
 
       setTimeout(() => {
         const row = document.getElementById('demoWait_p2');
-        if (row) { row.className = 'wait-player-row ready'; row.innerHTML = '<span>Kavita</span><span>✅ Ready</span>'; }
+        if (row) { row.className = 'wait-player-row ready'; row.innerHTML = '<span>Kay</span><span>✅ Ready</span>'; }
         if (waitProg) waitProg.innerText = '2 / 4 players ready';
       }, 700);
 
@@ -18054,7 +18054,7 @@ input.input-highlight-warning {
           { id: 'pr16', suit: '♦', rank: '6' }, { id: 'pr17', suit: '♣', rank: '5' }, { id: 'pr18', suit: '♠', rank: '2' },
           { id: 'pr19', suit: '♥', rank: '4' }, { id: 'pr20', suit: '♦', rank: '7' }, { id: 'pr21', suit: '♣', rank: 'A' }
         ];
-        // Kavita has only 1 pure sequence (< 3). Therefore, all cards apart from jokers,
+        // Kay has only 1 pure sequence (< 3). Therefore, all cards apart from jokers,
         // pure sequences of 4+ cards, and tunellas are counted as deadwood!
         const kavitaDeadwood = calculateCurrentDeadwood(kavitaGroups, kavitaHand).points;
 
@@ -18065,7 +18065,7 @@ input.input-highlight-warning {
           results: [
             { name: roomState.turnPlayerName || 'You', status: 'WINNER', points: 0, net: demoHonorsOn ? `Won + collects ${winnerMaal.total} Honors from each paying loser` : 'Won hand (0 penalty pts • Honors off)' },
             { name: 'Mo', status: 'LOST', points: moDeadwood + winnerMaal.total, deadwood: moDeadwood, net: demoHonorsOn ? `Pays ${moDeadwood + winnerMaal.total} pts (${moDeadwood} deadwood + ${winnerMaal.total} winner Honors)` : `Pays ${moDeadwood} deadwood pts` },
-            { name: 'Kavita', status: 'LOST', points: kavitaDeadwood + winnerMaal.total, deadwood: kavitaDeadwood, net: demoHonorsOn ? `Pays ${kavitaDeadwood + winnerMaal.total} pts (${kavitaDeadwood} deadwood + ${winnerMaal.total} winner Honors)` : `Pays ${kavitaDeadwood} deadwood pts` },
+            { name: 'Kay', status: 'LOST', points: kavitaDeadwood + winnerMaal.total, deadwood: kavitaDeadwood, net: demoHonorsOn ? `Pays ${kavitaDeadwood + winnerMaal.total} pts (${kavitaDeadwood} deadwood + ${winnerMaal.total} winner Honors)` : `Pays ${kavitaDeadwood} deadwood pts` },
             { name: 'Sonia', status: 'DROPPED', points: 30 + winnerMaal.total, dropPenalty: 30, deadwood: 0, net: demoHonorsOn ? `Pays ${30 + winnerMaal.total} pts (30 First Drop + ${winnerMaal.total} winner Honors)` : 'Pays 30 drop pts' }
           ],
           revealedHands: [
@@ -18084,7 +18084,7 @@ input.input-highlight-warning {
               hand: moHand
             },
             {
-              name: 'Kavita',
+              name: 'Kay',
               isWinner: false,
               deadwood: kavitaDeadwood,
               groups: kavitaGroups,
@@ -20045,7 +20045,7 @@ input.input-highlight-warning {
     hasInitializedGroupingPhase = false;
     globalSessionScores = [
       { id: 'p_demo', playerId: 'p_demo', name: document.getElementById('playerName')?.value || 'You', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 },
-      { id: 'p_2', playerId: 'p_2', name: 'Kavita', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 },
+      { id: 'p_2', playerId: 'p_2', name: 'Kay', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 },
       { id: 'p_3', playerId: 'p_3', name: 'Sonia', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 },
       { id: 'p_4', playerId: 'p_4', name: 'Mo', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 }
     ];
@@ -20082,17 +20082,17 @@ input.input-highlight-warning {
         papluRank: '8',
         nichluRank: '6'
       },
-      topDiscard: { id: 'c_disc', suit: '♦', rank: 'K', rankValue: 13, isPoochie: false, discardedBy: 'Kavita' },
+      topDiscard: { id: 'c_disc', suit: '♦', rank: 'K', rankValue: 13, isPoochie: false, discardedBy: 'Kay' },
       discardHistory: [
-        { id: 'c_h1', suit: '♣', rank: '4', rankValue: 4, isPoochie: false, discardedBy: 'Kavita' },
+        { id: 'c_h1', suit: '♣', rank: '4', rankValue: 4, isPoochie: false, discardedBy: 'Kay' },
         { id: 'c_h2', suit: '♥', rank: '9', rankValue: 9, isPoochie: false, discardedBy: 'Sonia' },
-        { id: 'c_h3', suit: '♠', rank: 'Q', rankValue: 12, isPoochie: false, discardedBy: 'Kavita' },
+        { id: 'c_h3', suit: '♠', rank: 'Q', rankValue: 12, isPoochie: false, discardedBy: 'Kay' },
         { id: 'c_h4', suit: '♦', rank: '2', rankValue: 2, isPoochie: false, discardedBy: 'Sonia' }
       ],
       deckCount: Math.max(10, demoTotalCards - (4 * demoHandSize) - 2),
       players: [
         { id: 'p_demo', name: document.getElementById('playerName').value || 'You', cardCount: demoHandSize, hasDropped: false, hasForfeited: false, dropType: null, dropPenalty: 0, turnsTaken: 0, readyForNextHand: false },
-        { id: 'p_2', name: 'Kavita', cardCount: demoHandSize, hasDropped: false, hasForfeited: false, dropType: null, dropPenalty: 0, turnsTaken: 2, readyForNextHand: false },
+        { id: 'p_2', name: 'Kay', cardCount: demoHandSize, hasDropped: false, hasForfeited: false, dropType: null, dropPenalty: 0, turnsTaken: 2, readyForNextHand: false },
         { id: 'p_3', name: 'Sonia', cardCount: demoHandSize, hasDropped: false, hasForfeited: false, dropType: null, dropPenalty: 0, turnsTaken: 2, readyForNextHand: false },
         { id: 'p_4', name: 'Mo', cardCount: demoHandSize, hasDropped: false, hasForfeited: false, dropType: null, dropPenalty: 0, turnsTaken: 1, readyForNextHand: false }
       ]
@@ -20386,7 +20386,7 @@ input.input-highlight-warning {
     // Pop the next buried card from discard history if available
     const prevDiscard = (roomState.discardHistory && roomState.discardHistory.length > 0)
       ? roomState.discardHistory.pop()
-      : { id: 'c_prev_' + Date.now(), suit: '♣', rank: '9', rankValue: 9, isPoochie: false, discardedBy: 'Kavita' };
+      : { id: 'c_prev_' + Date.now(), suit: '♣', rank: '9', rankValue: 9, isPoochie: false, discardedBy: 'Kay' };
 
     roomState.topDiscard = prevDiscard;
     roomState.turnStage = 'DISCARD';
