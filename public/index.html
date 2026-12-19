@@ -4102,6 +4102,30 @@ input.input-highlight-warning {
   border: 1px solid rgba(217, 182, 92, 0.4);
   color: #f1d27a;
 }
+.ui-tour-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ui-tour-voice-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #cbd5e1;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.ui-tour-voice-btn.is-voice-on {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: rgba(74, 222, 128, 0.55);
+  color: #bbf7d0;
+}
 .ui-tour-close-x {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -4351,6 +4375,19 @@ input.input-highlight-warning {
   outline: 2px solid rgba(241, 210, 122, 0.9) !important;
   outline-offset: 2px;
 }
+@keyframes coachNarrationSpotlight {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.98), 0 0 22px rgba(251, 191, 36, 0.72), 0 0 38px rgba(50, 197, 138, 0.42);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(52, 211, 153, 0.98), 0 0 30px rgba(52, 211, 153, 0.85), 0 0 46px rgba(251, 191, 36, 0.50);
+  }
+}
+.coach-narration-focus {
+  animation: coachNarrationSpotlight 1.1s ease-in-out infinite !important;
+  outline: 3px solid rgba(251, 191, 36, 0.98) !important;
+  outline-offset: 3px;
+}
 .coach-covered-target {
   outline: 2.5px dashed #fb7185 !important;
   outline-offset: 3px;
@@ -4502,6 +4539,14 @@ input.input-highlight-warning {
 .live-coach-icon-btn:hover {
   background: rgba(255, 255, 255, 0.18);
   color: #ffffff;
+}
+.live-coach-icon-btn.is-voice-on {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: rgba(74, 222, 128, 0.55);
+  color: #bbf7d0;
+}
+.live-coach-icon-btn.is-voice-on.is-speaking {
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.32);
 }
 .live-coach-body {
   padding: 8px 12px 10px;
@@ -5339,6 +5384,9 @@ input.input-highlight-warning {
       <button type="button" class="auth-status-btn" id="lobbyAuthBtn" onclick="openAccountOrAuthModal()" title="Sign in with Google or Email to get 5,000 starting Chips">
         <span id="lobbyAuthIcon">👤</span> <span id="lobbyAuthLabel">Guest · Sign In</span>
       </button>
+      <button type="button" class="lobby-rules-btn" onclick="openBeginnerVideoModal()" title="Watch the 75-second beginner video guide">
+        <span>🎬 Video Guide</span>
+      </button>
       <button type="button" class="lobby-rules-btn" onclick="openRulesModal()" title="Read complete 21-Card Rummy rules and guide">
         <span>📖 Rules</span>
       </button>
@@ -5525,6 +5573,24 @@ input.input-highlight-warning {
       3. Tap <strong>Add</strong> to launch <strong>21 Rummy</strong> full-screen anytime.
     </div>
     <button type="button" class="btn-primary" style="width:100%; margin-top:14px;" onclick="closeIosInstallModal()">Got it</button>
+  </div>
+</div>
+
+<!-- Beginner Video Guide Modal -->
+<div id="beginnerVideoModal" class="modal" style="z-index:260;" onclick="if(event.target===this) closeBeginnerVideoModal()">
+  <div class="modal-content auth-modal-card" style="max-width:780px; width:94vw;">
+    <div class="maal-modal-header">
+      <div class="maal-modal-title-group">
+        <h2 class="modal-winner" style="margin:0; font-size:18px;">🎬 Beginner Video Guide</h2>
+        <span class="maal-modal-subtitle">Start/Join &bull; Table &amp; Stands &bull; Arrange &bull; Play &amp; Show (1 min 16 sec)</span>
+      </div>
+      <button type="button" class="maal-modal-close" onclick="closeBeginnerVideoModal()" aria-label="Close">✕</button>
+    </div>
+    <video id="beginnerGuideVideo" data-src="/beginner-guide.mp4" controls playsinline preload="none" style="width:100%; margin-top:12px; border-radius:12px; border:1px solid rgba(241,210,122,0.28); background:#05160e; aspect-ratio:16/9; display:block;"></video>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; align-items:center; justify-content:space-between;">
+      <a href="/beginner-guide.mp4" download="21-card-rummy-beginner-guide.mp4" class="btn-primary" style="width:auto; padding:10px 16px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; font-size:13px;">⬇ Download MP4 (2.8 MB)</a>
+      <button type="button" class="tool-btn" style="padding:10px 16px;" onclick="closeBeginnerVideoModal()">Close</button>
+    </div>
   </div>
 </div>
 
@@ -6404,7 +6470,11 @@ input.input-highlight-warning {
   <div id="uiTourBubble" class="ui-tour-bubble">
     <div class="ui-tour-header">
       <span id="uiTourStepBadge" class="ui-tour-step-badge">Step 1 of 8</span>
-      <button type="button" id="uiTourCloseBtn" class="ui-tour-close-x" onclick="endUITour()" aria-label="Close UI Tour" title="Exit tour">✕</button>
+      <div class="ui-tour-header-actions">
+        <button type="button" id="uiTourVoiceBtn" class="ui-tour-voice-btn" onclick="toggleTourVoiceNarration(event)" title="Toggle spoken voice narration">🔊 Voice</button>
+        <button type="button" class="ui-tour-voice-btn" onclick="replayCurrentTourVoice(event)" title="Replay narration for this step" aria-label="Replay narration">↺</button>
+        <button type="button" id="uiTourCloseBtn" class="ui-tour-close-x" onclick="endUITour()" aria-label="Close UI Tour" title="Exit tour">✕</button>
+      </div>
     </div>
     <h3 id="uiTourTitle" class="ui-tour-title">UI Tour</h3>
     <div id="uiTourBody" class="ui-tour-body"></div>
@@ -9123,7 +9193,7 @@ input.input-highlight-warning {
     }
     const coachElReset = document.getElementById('liveCoachPanel');
     if (coachElReset) coachElReset.classList.remove('is-visible', 'is-tutorial');
-    document.querySelectorAll('.coach-pulse').forEach(el => el.classList.remove('coach-pulse'));
+    document.querySelectorAll('.coach-pulse, .coach-narration-focus').forEach(el => el.classList.remove('coach-pulse', 'coach-narration-focus'));
     document.getElementById('gameView').style.display = 'none';
     document.getElementById('lobbyView').style.display = 'block';
     setEnterTableLoading(false);
@@ -20650,6 +20720,9 @@ input.input-highlight-warning {
 
     positionUITourOverlay(targetEl);
     requestAnimationFrame(() => positionUITourOverlay(resolveUITourTarget(step.selector)));
+    syncTourVoiceButtons();
+    const rawBody = typeof step.body === 'function' ? step.body() : step.body;
+    speakGuideIfEnabled(`${step.title}. ${rawBody}`, `uitour:${uiTourStepIdx}`, false);
   }
 
   function runCurrentStepExit() {
@@ -20715,6 +20788,7 @@ input.input-highlight-warning {
 
   function endUITour() {
     if (!uiTourActive) return;
+    stopTourVoiceNarration();
     runCurrentStepExit();
     uiTourActive = false;
     declarationMode = false;
@@ -20823,36 +20897,51 @@ input.input-highlight-warning {
       id: 'TABLE_INTRO',
       autoComplete: true,
       scrollTarget: '#rummyTableFelt',
-      title: 'Step 0a: Meet the Table',
-      badge: 'Step 0a/0d • Table',
+      title: 'Intro: Meet the Table',
+      badge: 'Intro 1/3 • Table',
       compact: () => 'The Table holds opponents, Stock Deck, Cut Joker & Discard pile',
       instruction: () => `<strong>The Table</strong> is the shared playing surface everyone sees:
         <ul class="coach-bullets">
           <li><strong>Around the felt:</strong> Opponents sit around the top &amp; sides, the glowing banner shows whose turn it is, and <strong>D</strong> marks the Dealer.</li>
           <li><strong>Center piles:</strong> Draw mystery cards from the <strong>Stock Deck</strong>, spot the <strong>Cut Joker</strong> tucked beneath it (which sets wild cards for this hand), and use the <strong>Discard Pile</strong> to throw away a card or pick up the top open discard.</li>
         </ul>`,
+      narrationCues: () => [
+        { targets: ['#rummyTableFelt'], text: 'Intro: Meet the Table. The Table is the shared playing surface everyone sees.' },
+        { targets: ['#opponentSeatsArea', '#tableTurnBanner'], text: 'Around the felt, opponents sit around the top and sides, the glowing banner shows whose turn it is, and D marks the Dealer.' },
+        { targets: ['#stockDeckBtn'], text: 'In the center, draw mystery cards from the Stock Deck.' },
+        { targets: ['#cutCardContainer'], text: 'Spot the Cut Joker tucked beneath it, which sets wild cards for this hand.' },
+        { targets: ['#discardContainer'], text: 'And use the Discard Pile to throw away a card or pick up the top open discard.' }
+      ],
       targets: () => ['#rummyTableFelt', '#opponentSeatsArea', '#stockDeckBtn', '#cutCardContainer', '#discardContainer']
     },
     {
       id: 'HAND_INTRO',
       autoComplete: true,
       scrollTarget: '.hand-heading',
-      title: 'Step 0b: Where Your Cards Are',
-      badge: 'Step 0b/0d • Your Hand',
+      title: 'Intro: Where Your Cards Are',
+      badge: 'Intro 2/3 • Your Hand',
       compact: () => `Your ${getConfiguredHandSize()} private cards live below the table rim`,
       instruction: () => `<strong>Your Hand</strong> sits directly below the table rim — these <strong>${getConfiguredHandSize()} cards are private</strong> and visible only to you:
         <ul class="coach-bullets">
           <li><strong>Arrange toolbar:</strong> Right above your cards, use <strong>Sort</strong>, <strong>Pairs</strong>, <strong>Size</strong>, and <strong>Stand</strong> buttons to organize anytime.</li>
           <li><strong>Your Move buttons:</strong> Below your cards are <strong>Scoot</strong> (fold early), <strong>Discard</strong> (end your turn), and <strong>Show / Declare</strong> (win the hand).</li>
         </ul>`,
+      narrationCues: () => {
+        const hs = getConfiguredHandSize();
+        return [
+          { targets: ['.hand-heading', '#standsContainer'], text: `Intro: Where Your Cards Are. Your Hand sits directly below the table rim. These ${hs} cards are private and visible only to you.` },
+          { targets: ['.stands-toolbar'], text: 'Right above your cards, use Sort, Pairs, Size, and Stand buttons to organize anytime.' },
+          { targets: ['#btnDrop', '#btnDiscard', '#btnDeclare'], text: 'Below your cards are Scoot to fold early, Discard to end your turn, and Show or Declare to win the hand.' }
+        ];
+      },
       targets: () => ['.hand-heading', '#standsContainer', '.stands-toolbar']
     },
     {
       id: 'STAND_INTRO',
       autoComplete: true,
       scrollTarget: '#stand-rack-0',
-      title: 'Step 0c: What is a Stand?',
-      badge: 'Step 0c/0d • Stands',
+      title: 'Intro: What is a Stand?',
+      badge: 'Intro 3/3 • Stands',
       compact: () => 'Stands are private card trays for splitting your hand into neat groups',
       instruction: () => `Think of a <strong>Stand</strong> like a wooden Rummy or Scrabble rack — a private tray holding part of your hand so ${getConfiguredHandSize()} cards stay easy to scan:
         <div class="coach-stand-diagram" aria-label="Illustration of three card stands organizing a hand">
@@ -20873,13 +20962,21 @@ input.input-highlight-warning {
           </div>
         </div>
         Drag cards between stands, tap <strong>+ Add Stand</strong> for a fresh tray, or switch <strong>1/2/3 Stands</strong> &amp; <strong>2 Cols</strong> anytime — stands are purely for organizing and never change your score until you declare.`,
+      narrationCues: () => {
+        const hs = getConfiguredHandSize();
+        return [
+          { targets: ['#stand-rack-0', '#stand-rack-1'], text: `Intro: What is a Stand? Think of a Stand like a wooden Rummy or Scrabble rack, a private tray holding part of your hand so ${hs} cards stay easy to scan.` },
+          { targets: ['.stands-toolbar button[onclick*="addNewStand"]'], text: 'Drag cards between stands, or tap Add Stand for a fresh tray.' },
+          { targets: ['.stands-toolbar .toolbar-right'], text: 'Or switch 1, 2, or 3 Stands and 2 Cols anytime. Stands are purely for organizing and never change your score until you declare.' }
+        ];
+      },
       targets: () => ['#stand-rack-0', '#stand-rack-1', '.stands-toolbar .toolbar-right']
     },
     {
       id: 'EVALUATE',
       scrollTarget: '.stands-toolbar',
-      title: 'Step 0d: Arrange & Evaluate Hand',
-      badge: 'Step 0d/0d • Play or Scoot?',
+      title: 'Step 1: Arrange & Evaluate Hand',
+      badge: '1/7 • Play or Scoot?',
       unlockHint: () => 'Tap Sort Suit/Rank, Pairs, or Scoot to unlock Next',
       compact: () => isGuidedStepCompleted('EVALUATE')
         ? 'Hand evaluated — tap Next ▶ to play & draw (or check Scoot)'
@@ -20894,6 +20991,24 @@ input.input-highlight-warning {
         const freeScootNote = r.allowDoublesShow ? ` (or 0 pts with ${r.freeScootDealtDoubles}+ Doubles)` : '';
         return `<strong>Hand snapshot:</strong> ${ev.pureCount} Pure Run(s), ${ev.wildCount} Joker(s), ${ev.doublesCount} Pair(s), ${ev.maalPts} Honors pts — <em>${ev.verdict}</em>. In a real game, tap <strong>Scoot</strong> before drawing to fold for ${r.firstDrop} pts${freeScootNote}. Tap <strong>Next ▶</strong> to play this hand and draw!`;
       },
+      narrationCues: () => {
+        const ev = summarizeGuidedHandForEvaluation();
+        const r = ev.rules;
+        if (!isGuidedStepCompleted('EVALUATE')) {
+          const dwEvalText = (r.maxDeadwood !== null && r.maxDeadwood > 0) ? `up to ${r.maxDeadwood} points` : 'uncapped';
+          return [
+            { targets: ['#standsContainer'], text: 'Step 1: Arrange and Evaluate Hand. Before drawing on your first turn, arrange your cards to evaluate your chances of winning.' },
+            { targets: ['.stands-toolbar button[onclick*="sortHand"]', '.stands-toolbar button[onclick*="groupDoublesIntoStands"]'], text: 'Tap Sort Suit/Rank, Pairs, or organize your stands.' },
+            { targets: ['#btnDrop'], text: `Strong Jokers and Pure Runs mean Play. A weak hand means Scoot early for a fixed ${r.firstDrop} point First Drop instead of risking ${dwEvalText} deadwood.` }
+          ];
+        }
+        const freeScootNote = r.allowDoublesShow ? ` or 0 points with ${r.freeScootDealtDoubles} or more Doubles` : '';
+        return [
+          { targets: ['#standsContainer'], text: `Hand snapshot: ${ev.pureCount} Pure Runs, ${ev.wildCount} Jokers, ${ev.doublesCount} Pairs, and ${ev.maalPts} Honors points. ${ev.verdict}.` },
+          { targets: ['#btnDrop'], text: `In a real game, tap Scoot before drawing to fold for ${r.firstDrop} points${freeScootNote}.` },
+          { targets: ['#liveCoachPanel .live-coach-btn.primary'], text: 'Tap Next to play this hand and draw!' }
+        ];
+      },
       targets: () => isGuidedStepCompleted('EVALUATE')
         ? ['#btnDrop', '#standsContainer']
         : ['.stands-toolbar button[onclick*="sortHand"]', '.stands-toolbar button[onclick*="groupDoublesIntoStands"]', '#btnDrop', '#standsContainer']
@@ -20901,8 +21016,8 @@ input.input-highlight-warning {
     {
       id: 'DRAW',
       scrollTarget: '#stockDeckBtn',
-      title: 'Step 1: Draw a Card',
-      badge: '1/6 • Your Turn',
+      title: 'Step 2: Draw a Card',
+      badge: '2/7 • Your Turn',
       unlockHint: () => isDiscardedJoker(roomState?.topDiscard)
         ? 'Tap or double-tap Stock Deck to draw'
         : 'Draw 1 card from Stock Deck or Discard pile',
@@ -20915,33 +21030,53 @@ input.input-highlight-warning {
           ? 'Tap the <strong>Stock Deck</strong> to draw because the visible discard is a 🔒 locked Joker — taking a discarded Joker breaks the table rule.'
           : `Tap the <strong>Stock Deck</strong> or top <strong>Discard</strong> to draw your ${formatOrdinal(getConfiguredHandSize() + 1)} card. Drawing first gives you a candidate card before choosing what to discard.`;
       },
+      narrationCues: () => {
+        const locked = isDiscardedJoker(roomState?.topDiscard);
+        if (locked) {
+          return [
+            { targets: ['#stockDeckBtn'], text: 'Step 2: Draw a Card. Tap the Stock Deck to draw because the visible discard is a locked Joker. Taking a discarded Joker breaks the table rule.' }
+          ];
+        }
+        return [
+          { targets: ['#stockDeckBtn'], text: 'Step 2: Draw a Card. Tap the Stock Deck.' },
+          { targets: ['#discardContainer'], text: `Or tap the top Discard to draw your ${formatOrdinal(getConfiguredHandSize() + 1)} card. Drawing first gives you a candidate card before choosing what to discard.` }
+        ];
+      },
       targets: () => isDiscardedJoker(roomState?.topDiscard) ? ['#stockDeckBtn'] : ['#stockDeckBtn', '#discardContainer']
     },
     {
       id: 'SELECT',
       scrollTarget: '#standsContainer',
-      title: 'Step 2: Highlight a Card',
-      badge: '2/6 • Select',
+      title: 'Step 3: Highlight a Card',
+      badge: '3/7 • Select',
       unlockHint: () => 'Tap any card in your hand below to select it',
       compact: () => `Tap any card in your hand (${getHandCount()} held) to select & reveal Move Pad`,
       instruction: () => `You now hold ${getHandCount()} cards. Tap one card to select it — highlighting reveals the Move Pad and tells the game which card you want to move or discard.`,
+      narrationCues: () => [
+        { targets: ['#stand-cards-0 .card', '#standsContainer'], text: `Step 3: Highlight a Card. You now hold ${getHandCount()} cards. Tap one card to select it.` },
+        { targets: ['#standsContainer'], text: 'Highlighting reveals the Move Pad and tells the game which card you want to move or discard.' }
+      ],
       targets: () => ['#stand-cards-0 .card', '#standsContainer']
     },
     {
       id: 'MOVE_PAD',
       scrollTarget: '#reorderBar',
-      title: 'Step 3: Organize Your Hand',
-      badge: '3/6 • Move & Sort',
+      title: 'Step 4: Organize Your Hand',
+      badge: '4/7 • Move & Sort',
       unlockHint: () => 'Tap a Move Pad arrow, Stand button, Move Group, or Sort',
       compact: () => 'Use Move Pad arrows, Move Group, or Sort Suit/Rank to arrange cards',
       instruction: () => 'Use the Move Pad arrows or stand buttons to move your selected card. You can also tap <strong>⬇ Move Group</strong> or <strong>↕ Sort Suit/Rank</strong>. Organizing helps you spot runs and sets without ending your turn.',
+      narrationCues: () => [
+        { targets: ['#reorderBar .reorder-nav-group', '#standMoveOptions'], text: 'Step 4: Organize Your Hand. Use the Move Pad arrows or stand buttons to move your selected card.' },
+        { targets: ['.stand-move-group-btn', '.stands-toolbar button[onclick*="sortHand"]'], text: 'You can also tap Move Group or Sort Suit/Rank. Organizing helps you spot runs and sets without ending your turn.' }
+      ],
       targets: () => ['#reorderBar .reorder-nav-group', '#standMoveOptions', '.stand-move-group-btn', '.stands-toolbar button[onclick*="sortHand"]']
     },
     {
       id: 'DISCARD',
       scrollTarget: '#btnDiscard',
-      title: 'Step 4: Discard a Card',
-      badge: '4/6 • End Turn',
+      title: 'Step 5: Discard a Card',
+      badge: '5/7 • End Turn',
       unlockHint: () => selectedCardId
         ? 'Tap Discard Card (or Discard pile) to end your turn'
         : 'Select an unneeded card in your hand, then tap Discard Card',
@@ -20949,26 +21084,46 @@ input.input-highlight-warning {
       instruction: () => selectedCardId
         ? `Tap <strong>Discard Card</strong> (or the Discard pile). Because you drew an extra card, you must discard 1 card to finish your turn and return to ${getConfiguredHandSize()} cards.`
         : `Tap a card you do not need to select it, then tap <strong>Discard Card</strong>. A turn is not complete until you discard back down to ${getConfiguredHandSize()} cards.`,
+      narrationCues: () => {
+        const hs = getConfiguredHandSize();
+        if (selectedCardId) {
+          return [
+            { targets: ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn'], text: 'Step 5: Discard a Card. Tap Discard Card.' },
+            { targets: ['#discardContainer'], text: `Or tap the Discard pile. Because you drew an extra card, you must discard 1 card to finish your turn and return to ${hs} cards.` }
+          ];
+        }
+        return [
+          { targets: ['#standsContainer'], text: 'Step 5: Discard a Card. Tap a card you do not need to select it.' },
+          { targets: ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn'], text: `Then tap Discard Card. A turn is not complete until you discard back down to ${hs} cards.` }
+        ];
+      },
       targets: () => ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn', '#discardContainer', '#standsContainer']
     },
     {
       id: 'SEQUENCE',
       scrollTarget: '.stands-toolbar',
-      title: 'Step 5: Spot a Pure Sequence',
-      badge: '5/6 • Pure Run',
+      title: 'Step 6: Spot a Pure Sequence',
+      badge: '6/7 • Pure Run',
       unlockHint: () => 'Tap 2 Cols or Sort Suit/Rank to inspect Pure Runs',
       compact: () => 'Spot 3+ consecutive same-suit cards with no Joker (try 2 Cols or Sort)',
       instruction: () => {
         const reqPure = getActiveRules().minPureSequences || 3;
         return `This is a <strong>pure sequence</strong>: three or more consecutive cards of the same suit, with no Joker. Because your table requires at least <strong>${reqPure}</strong> pure sequences before winning, look for green <strong>💎 Pure Run</strong> badges — tap <strong>2 Cols</strong> or <strong>Sort Suit/Rank</strong> to spot runs faster.`;
       },
+      narrationCues: () => {
+        const reqPure = getActiveRules().minPureSequences || 3;
+        return [
+          { targets: ['#stand-rack-0', '#standsContainer'], text: `Step 6: Spot a Pure Sequence. This is a pure sequence: three or more consecutive cards of the same suit, with no Joker. Because your table requires at least ${reqPure} pure sequences before winning, look for green Pure Run badges.` },
+          { targets: ['#btnStandColumns', '.stands-toolbar button[onclick*="sortHand"]'], text: 'Tap 2 Cols or Sort Suit/Rank to spot runs faster.' }
+        ];
+      },
       targets: () => ['#btnStandColumns', '.stands-toolbar button[onclick*="sortHand"]', '#stand-rack-0', '#standsContainer']
     },
     {
       id: 'DECLARE',
       scrollTarget: '#btnDeclare',
-      title: 'Step 6: Try Show / Declare',
-      badge: '6/6 • Show Practice',
+      title: 'Step 7: Try Show / Declare',
+      badge: '7/7 • Show Practice',
       unlockHint: () => !guidedPractice.declarationOpened
         ? 'Tap Show / Declare below your hand to open Grouping Mode'
         : 'Tap 🏆 Submit Declaration (penalty-free practice check)',
@@ -20985,6 +21140,24 @@ input.input-highlight-warning {
           return `Grouping Mode is open. Review the groups, then tap <strong>🏆 Submit Declaration</strong> once to see the validation result. This is a practice hand, so there are zero penalties.`;
         }
         return 'You tried submitting a declaration and completed the hands-on lesson! Tap <strong>Finish ✓</strong> or <strong>🏠 Return to Lobby</strong> whenever you are ready.';
+      },
+      narrationCues: () => {
+        const hs = getConfiguredHandSize();
+        const reqPure = getActiveRules().minPureSequences || 3;
+        if (!guidedPractice.declarationOpened) {
+          return [
+            { targets: ['#btnDeclare'], text: `Step 7: Try Show or Declare. Tap Show / Declare to open Grouping Mode. The game checks for at least ${reqPure} pure sequences and all ${hs} cards grouped; opening this mode is penalty-free.` }
+          ];
+        }
+        if (!guidedPractice.declarationAttempted) {
+          return [
+            { targets: ['.guide-me-btn-trigger', 'button[onclick*="autoGroupFullHand"]'], text: 'Grouping Mode is open. Review the groups.' },
+            { targets: ['.sticky-submit-btn'], text: 'Then tap Submit Declaration once to see the validation result. This is a practice hand, so there are zero penalties.' }
+          ];
+        }
+        return [
+          { targets: ['#liveCoachPanel .live-coach-btn.primary'], text: 'You tried submitting a declaration and completed the hands-on lesson! Tap Finish or Return to Lobby whenever you are ready.' }
+        ];
       },
       targets: () => guidedPractice.declarationOpened
         ? ['.guide-me-btn-trigger', 'button[onclick*="autoGroupFullHand"]', '.sticky-submit-btn']
@@ -21044,6 +21217,7 @@ input.input-highlight-warning {
 
   function dismissLiveCoach(e) {
     if (e && e.stopPropagation) e.stopPropagation();
+    stopTourVoiceNarration();
     if (guidedPractice.active) {
       skipGuidedPractice();
       return;
@@ -21132,7 +21306,7 @@ input.input-highlight-warning {
   }
 
   function applyCoachPulseTargets(selectors) {
-    document.querySelectorAll('.coach-pulse').forEach(el => el.classList.remove('coach-pulse'));
+    document.querySelectorAll('.coach-pulse, .coach-narration-focus').forEach(el => el.classList.remove('coach-pulse', 'coach-narration-focus'));
     const list = Array.isArray(selectors) ? selectors : [];
     liveCoachLastTargets = list;
 
@@ -21262,7 +21436,7 @@ input.input-highlight-warning {
       roomState.turnPlayerId = 'p_demo';
       roomState.turnPlayerName = document.getElementById('playerName')?.value || 'You';
       roomState.turnStage = 'DRAW';
-      roomState.lastAction = 'Guided Practice started • Step 0a: Meet the Table, Your Hand & Stands';
+      roomState.lastAction = 'Guided Practice started • Intro: Meet the Table, Your Hand & Stands';
     }
     const connEl = document.getElementById('connectionStatus');
     if (connEl) {
@@ -21292,6 +21466,7 @@ input.input-highlight-warning {
   }
 
   function returnToLobbyFromPractice() {
+    stopTourVoiceNarration();
     resetToLobbyScreen('');
   }
 
@@ -21350,7 +21525,7 @@ input.input-highlight-warning {
     const nextStep = getCurrentGuidedStep();
     const hs = getConfiguredHandSize();
     if (nextStep?.id === 'SELECT' && !guidedPractice.completedSteps[guidedPractice.stepIdx]) {
-      selectedCardId = null; // Clear auto-selected drawn card so single tap highlights and completes Step 2
+      selectedCardId = null; // Clear auto-selected drawn card so single tap highlights and completes Step 3
     } else if (nextStep?.id === 'MOVE_PAD' && !selectedCardId && userStands?.[0]?.[0]) {
       selectedCardId = userStands[0][0].id;
     } else if (nextStep?.id === 'DISCARD' && myHand.length < hs + 1 && roomState) {
@@ -21371,6 +21546,7 @@ input.input-highlight-warning {
   }
 
   function skipGuidedPractice() {
+    stopTourVoiceNarration();
     guidedPractice.active = false;
     guidedPractice.completed = false;
     guidedPractice.completedSteps = [];
@@ -21598,6 +21774,365 @@ input.input-highlight-warning {
     };
   }
 
+  // --- Voice Narration for UI Tour & Guided Lesson (Offline Browser SpeechSynthesis) ---
+  const TOUR_VOICE_STORAGE_KEY = 'rummy_tour_voice_enabled';
+  const speechSupported = () => typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+  let tourVoiceEnabled = (() => {
+    try {
+      const saved = localStorage.getItem(TOUR_VOICE_STORAGE_KEY);
+      return saved === null ? true : saved === '1';
+    } catch (_) {
+      return true;
+    }
+  })();
+  let lastSpokenGuideKey = null;
+  let lastSpokenGuideText = '';
+  let lastSpokenGuideCues = null;
+  let lastSpokenGuideFallbackTargets = null;
+  let activeNarrationCueTargets = null;
+  let isNarrationFocusActive = false;
+  let isGuideSpeakingNow = false;
+  let narrationRunId = 0;
+  let narrationPauseTimer = null;
+
+  function cleanSpeechText(rawHtmlOrText) {
+    if (!rawHtmlOrText) return '';
+    const tmp = document.createElement('div');
+    tmp.innerHTML = String(rawHtmlOrText);
+    let txt = (tmp.textContent || tmp.innerText || '');
+    txt = txt
+      .replace(/(\d+|A|J|Q|K)♠/g, '$1 of Spades')
+      .replace(/(\d+|A|J|Q|K)♥/g, '$1 of Hearts')
+      .replace(/(\d+|A|J|Q|K)♦/g, '$1 of Diamonds')
+      .replace(/(\d+|A|J|Q|K)♣/g, '$1 of Clubs')
+      .replace(/♠/g, ' Spades ')
+      .replace(/♥/g, ' Hearts ')
+      .replace(/♦/g, ' Diamonds ')
+      .replace(/♣/g, ' Clubs ')
+      .replace(/\bSuit\/Rank\b/gi, 'Suit and Rank')
+      .replace(/\bShow\s*\/\s*Declare\b/gi, 'Show or Declare')
+      .replace(/\s+\/\s+/g, ' or ')
+      .replace(/&rarr;|→|▶|◀/g, ' ')
+      .replace(/•|·/g, '. ')
+      .replace(/:\s+/g, ', ')
+      .replace(/[—–]/g, ', ')
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return txt;
+  }
+
+  function getPreferredNarrationVoice() {
+    if (!speechSupported()) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+    const enVoices = voices.filter(v => /^en(-|_|$)/i.test(v.lang || ''));
+    const pool = enVoices.length ? enVoices : voices;
+
+    const scoreVoice = (v) => {
+      const name = String(v?.name || '');
+      const lang = String(v?.lang || '').toLowerCase();
+      let score = 0;
+
+      // Penalize novelty, legacy desktop, and harsh robotic engines
+      if (/espeak|festival|flite|robot|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|pipe organ|trinoids|whisper|zarvox|wobble|superstar|jester|organ|fred|ralph|kathy|junior|princess|bruce|agnes|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i.test(name)) {
+        score -= 200;
+      }
+      if (/microsoft\s+(david|mark|zira|george|hazel|richard|susan|heera|ravi)\b/i.test(name) && !/natural|neural|online/i.test(name)) {
+        score -= 45;
+      }
+
+      // Strongly reward modern neural / natural / enhanced / studio voices
+      if (/online\s*\(natural\)|neural|wavenet|studio|natural/i.test(name)) score += 120;
+      else if (/premium|enhanced|\bhd\b/i.test(name)) score += 105;
+
+      // Prefer warm, soft, clear international voices
+      if (/\b(ava|sonia|libby|emma|aria|jenny|natasha|neerja|serena|moira|tessa|claire|fiona)\b/i.test(name)) score += 62;
+      else if (/google\s+uk\s+english\s+female/i.test(name)) score += 58;
+      else if (/\b(samantha|karen|allison|zoe|martha|catherine|emily|clara|mia|maya|olivia|priya|veena|rishi|oliver)\b/i.test(name)) score += 46;
+      else if (/google\s+(uk|au|in)\s+english/i.test(name)) score += 40;
+      else if (/google\s+us\s+english/i.test(name)) score += 28;
+      else if (/google\s+english/i.test(name)) score += 24;
+
+      if (/female/i.test(name)) score += 12;
+      if (!v.localService && /google|online|natural|neural/i.test(name)) score += 18;
+
+      // Gentle preference for neutral/internationally clear English accents
+      if (/^en-gb\b/.test(lang)) score += 18;
+      else if (/^en-(au|ie)\b/.test(lang)) score += 14;
+      else if (/^en-in\b/.test(lang)) score += 12;
+      else if (/^en-(nz|za|sg|ca)\b/.test(lang)) score += 10;
+      else if (/^en-us\b/.test(lang)) score += 6;
+
+      if (v.default) score += 2;
+      return score;
+    };
+
+    let best = pool[0];
+    let bestScore = -Infinity;
+    for (const v of pool) {
+      const s = scoreVoice(v);
+      if (s > bestScore) {
+        bestScore = s;
+        best = v;
+      }
+    }
+    return best;
+  }
+
+  function createNarrationUtterance(text, voice) {
+    const utter = new SpeechSynthesisUtterance(text);
+    const chosenVoice = voice || getPreferredNarrationVoice();
+    if (chosenVoice) utter.voice = chosenVoice;
+    utter.lang = chosenVoice?.lang || 'en-GB';
+    // Slightly slower, softer tone for clarity across international listeners
+    utter.rate = 0.89;
+    utter.pitch = 0.96;
+    utter.volume = 0.92;
+    return utter;
+  }
+
+  function clearNarrationFocusHighlights() {
+    document.querySelectorAll('.coach-narration-focus').forEach(el => el.classList.remove('coach-narration-focus'));
+  }
+
+  function applyNarrationCueHighlight(selectors) {
+    clearNarrationFocusHighlights();
+    const list = Array.isArray(selectors) ? selectors : [];
+    activeNarrationCueTargets = list;
+    const gameViewVisible = document.getElementById('gameView')?.style?.display !== 'none';
+    if (!gameViewVisible || !guidedPractice.active || liveCoachMinimized || !tourVoiceEnabled) return;
+
+    document.querySelectorAll('.coach-pulse').forEach(el => el.classList.remove('coach-pulse'));
+    let firstMatched = null;
+    list.forEach(sel => {
+      if (!sel) return;
+      try {
+        const el = document.querySelector(sel);
+        if (el && !el.disabled && !el.classList.contains('btn-disabled') && el.style.display !== 'none') {
+          el.classList.add('coach-narration-focus');
+          if (!firstMatched && !el.closest('#liveCoachPanel')) firstMatched = el;
+        }
+      } catch (_) {}
+    });
+
+    if (firstMatched && typeof firstMatched.getBoundingClientRect === 'function') {
+      try {
+        const rect = firstMatched.getBoundingClientRect();
+        const vh = window.innerHeight || 800;
+        if (rect.width > 0 && rect.height > 0 && (rect.top < 56 || rect.bottom > vh - 24)) {
+          firstMatched.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      } catch (_) {}
+    }
+  }
+
+  function restoreNormalGuideHighlights() {
+    activeNarrationCueTargets = null;
+    isNarrationFocusActive = false;
+    clearNarrationFocusHighlights();
+    if (guidedPractice.active && !liveCoachMinimized && Array.isArray(lastSpokenGuideFallbackTargets)) {
+      applyCoachPulseTargets(lastSpokenGuideFallbackTargets);
+    }
+  }
+
+  function syncTourVoiceButtons() {
+    const supported = speechSupported();
+    const uiBtn = document.getElementById('uiTourVoiceBtn');
+    if (uiBtn) {
+      uiBtn.style.display = supported ? 'inline-flex' : 'none';
+      uiBtn.classList.toggle('is-voice-on', tourVoiceEnabled);
+      uiBtn.classList.toggle('is-speaking', tourVoiceEnabled && isGuideSpeakingNow);
+      uiBtn.textContent = tourVoiceEnabled ? (isGuideSpeakingNow ? '🔊 Speaking' : '🔊 Voice') : '🔇 Muted';
+    }
+    const coachBtn = document.getElementById('liveCoachVoiceBtn');
+    if (coachBtn) {
+      coachBtn.style.display = supported ? 'inline-flex' : 'none';
+      coachBtn.classList.toggle('is-voice-on', tourVoiceEnabled);
+      coachBtn.classList.toggle('is-speaking', tourVoiceEnabled && isGuideSpeakingNow);
+      coachBtn.textContent = tourVoiceEnabled ? '🔊' : '🔇';
+      coachBtn.title = tourVoiceEnabled ? 'Voice narration ON — tap to mute' : 'Voice narration muted — tap to turn on';
+    }
+  }
+
+  function stopTourVoiceNarration(restoreHighlights = true) {
+    narrationRunId++;
+    if (narrationPauseTimer) {
+      clearTimeout(narrationPauseTimer);
+      narrationPauseTimer = null;
+    }
+    isGuideSpeakingNow = false;
+    lastSpokenGuideKey = null;
+    if (speechSupported()) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    if (restoreHighlights) {
+      restoreNormalGuideHighlights();
+    } else {
+      activeNarrationCueTargets = null;
+      isNarrationFocusActive = false;
+      clearNarrationFocusHighlights();
+    }
+    syncTourVoiceButtons();
+  }
+
+  function speakGuideIfEnabled(rawText, key, force = false) {
+    const cleaned = cleanSpeechText(rawText);
+    if (!cleaned) return;
+    lastSpokenGuideText = cleaned;
+    lastSpokenGuideCues = null;
+    if (!speechSupported()) return;
+    if (!force && !tourVoiceEnabled) {
+      syncTourVoiceButtons();
+      return;
+    }
+    if (!force && key && key === lastSpokenGuideKey) return;
+    narrationRunId++;
+    const myRunId = narrationRunId;
+    activeNarrationCueTargets = null;
+    isNarrationFocusActive = false;
+    clearNarrationFocusHighlights();
+    if (narrationPauseTimer) {
+      clearTimeout(narrationPauseTimer);
+      narrationPauseTimer = null;
+    }
+    lastSpokenGuideKey = key || cleaned.slice(0, 48);
+    try {
+      window.speechSynthesis.cancel();
+      const utter = createNarrationUtterance(cleaned);
+      utter.onstart = () => { if (myRunId !== narrationRunId) return; isGuideSpeakingNow = true; syncTourVoiceButtons(); };
+      utter.onend = () => { if (myRunId !== narrationRunId) return; isGuideSpeakingNow = false; syncTourVoiceButtons(); };
+      utter.onerror = () => { if (myRunId !== narrationRunId) return; isGuideSpeakingNow = false; syncTourVoiceButtons(); };
+      window.speechSynthesis.speak(utter);
+    } catch (_) {
+      if (myRunId === narrationRunId) isGuideSpeakingNow = false;
+    }
+    syncTourVoiceButtons();
+  }
+
+  function speakGuideSequence(cues, fallbackTargets, key, force = false) {
+    const validCues = (Array.isArray(cues) ? cues : [])
+      .map(c => ({
+        targets: Array.isArray(c?.targets) ? c.targets : [],
+        text: cleanSpeechText(c?.text || '')
+      }))
+      .filter(c => c.text.length > 0);
+    if (!validCues.length) return;
+
+    lastSpokenGuideCues = validCues;
+    lastSpokenGuideFallbackTargets = Array.isArray(fallbackTargets) ? fallbackTargets : [];
+    lastSpokenGuideText = validCues.map(c => c.text).join(' ');
+
+    if (!speechSupported() || (!force && !tourVoiceEnabled)) {
+      activeNarrationCueTargets = null;
+      isNarrationFocusActive = false;
+      clearNarrationFocusHighlights();
+      syncTourVoiceButtons();
+      return;
+    }
+    if (!force && key && key === lastSpokenGuideKey) return;
+
+    narrationRunId++;
+    const myRunId = narrationRunId;
+    if (narrationPauseTimer) {
+      clearTimeout(narrationPauseTimer);
+      narrationPauseTimer = null;
+    }
+    lastSpokenGuideKey = key || lastSpokenGuideText.slice(0, 48);
+    isGuideSpeakingNow = true;
+    isNarrationFocusActive = true;
+
+    try {
+      window.speechSynthesis.cancel();
+    } catch (_) {}
+
+    const voice = getPreferredNarrationVoice();
+    const speakAt = (idx) => {
+      if (myRunId !== narrationRunId || !guidedPractice.active || !tourVoiceEnabled) return;
+      if (idx >= validCues.length) {
+        isGuideSpeakingNow = false;
+        restoreNormalGuideHighlights();
+        syncTourVoiceButtons();
+        return;
+      }
+      const cue = validCues[idx];
+      applyNarrationCueHighlight(cue.targets);
+      syncTourVoiceButtons();
+      try {
+        const utter = createNarrationUtterance(cue.text, voice);
+        utter.onstart = () => {
+          if (myRunId !== narrationRunId) return;
+          isGuideSpeakingNow = true;
+          isNarrationFocusActive = true;
+          applyNarrationCueHighlight(cue.targets);
+          syncTourVoiceButtons();
+        };
+        utter.onend = () => {
+          if (myRunId !== narrationRunId) return;
+          narrationPauseTimer = setTimeout(() => {
+            narrationPauseTimer = null;
+            if (myRunId !== narrationRunId) return;
+            speakAt(idx + 1);
+          }, 220);
+        };
+        utter.onerror = () => {
+          if (myRunId !== narrationRunId) return;
+          isGuideSpeakingNow = false;
+          restoreNormalGuideHighlights();
+          syncTourVoiceButtons();
+        };
+        window.speechSynthesis.speak(utter);
+      } catch (_) {
+        if (myRunId !== narrationRunId) return;
+        isGuideSpeakingNow = false;
+        restoreNormalGuideHighlights();
+        syncTourVoiceButtons();
+      }
+    };
+
+    speakAt(0);
+  }
+
+  function toggleTourVoiceNarration(e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    tourVoiceEnabled = !tourVoiceEnabled;
+    try { localStorage.setItem(TOUR_VOICE_STORAGE_KEY, tourVoiceEnabled ? '1' : '0'); } catch (_) {}
+    if (!tourVoiceEnabled) {
+      stopTourVoiceNarration(true);
+    } else if (guidedPractice.active && Array.isArray(lastSpokenGuideCues) && lastSpokenGuideCues.length) {
+      speakGuideSequence(lastSpokenGuideCues, lastSpokenGuideFallbackTargets, `manual:${Date.now()}`, true);
+    } else if (lastSpokenGuideText) {
+      speakGuideIfEnabled(lastSpokenGuideText, `manual:${Date.now()}`, true);
+    }
+    syncTourVoiceButtons();
+  }
+
+  function replayCurrentTourVoice(e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    if (!tourVoiceEnabled) {
+      tourVoiceEnabled = true;
+      try { localStorage.setItem(TOUR_VOICE_STORAGE_KEY, '1'); } catch (_) {}
+    }
+    if (guidedPractice.active && Array.isArray(lastSpokenGuideCues) && lastSpokenGuideCues.length) {
+      speakGuideSequence(lastSpokenGuideCues, lastSpokenGuideFallbackTargets, `replay:${Date.now()}`, true);
+      return;
+    }
+    if (!lastSpokenGuideText) return;
+    speakGuideIfEnabled(lastSpokenGuideText, `replay:${Date.now()}`, true);
+  }
+
+  if (speechSupported()) {
+    try { window.speechSynthesis.onvoiceschanged = () => syncTourVoiceButtons(); } catch (_) {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopTourVoiceNarration(true);
+  });
+  window.addEventListener('beforeunload', () => stopTourVoiceNarration(false));
+
+  window.toggleTourVoiceNarration = toggleTourVoiceNarration;
+  window.replayCurrentTourVoice = replayCurrentTourVoice;
+  window.stopTourVoiceNarration = stopTourVoiceNarration;
+
   function renderLiveCoach() {
     const panel = document.getElementById('liveCoachPanel');
     updateCoachToggleButton();
@@ -21609,6 +22144,7 @@ input.input-highlight-warning {
     if (!showCoach) {
       panel.classList.remove('is-visible', 'is-tutorial', 'is-minimized', 'pos-bottom', 'pos-below-board', 'is-covering-target');
       applyCoachPulseTargets([]);
+      if (!uiTourActive) stopTourVoiceNarration();
       return;
     }
 
@@ -21636,6 +22172,11 @@ input.input-highlight-warning {
     const expandTitle = liveCoachMinimized ? 'Expand full instruction & controls' : 'Switch to compact one-line bar';
     const quickUncoverPos = pos === 'below-board' ? 'bottom' : 'below-board';
     const quickUncoverLabel = pos === 'below-board' ? 'Move to Bottom' : 'Move Below Board';
+    const showVoiceBtn = speechSupported();
+    const voiceBtnHtml = showVoiceBtn
+      ? `<button type="button" id="liveCoachVoiceBtn" class="live-coach-icon-btn ${tourVoiceEnabled ? 'is-voice-on' : ''} ${tourVoiceEnabled && isGuideSpeakingNow ? 'is-speaking' : ''}" onclick="toggleTourVoiceNarration(event)" title="${tourVoiceEnabled ? 'Voice narration ON — tap to mute' : 'Voice narration muted — tap to turn on'}" aria-label="Toggle voice narration">${tourVoiceEnabled ? '🔊' : '🔇'}</button>` +
+        `<button type="button" class="live-coach-icon-btn" onclick="replayCurrentTourVoice(event)" title="Replay spoken instruction" aria-label="Replay narration">↺</button>`
+      : '';
 
     if (guidedPractice.active) {
       panel.classList.add('is-tutorial');
@@ -21674,6 +22215,7 @@ input.input-highlight-warning {
             <span id="liveCoachOverlapChip" class="live-coach-overlap-chip">⚠️ Covering</span>
           </div>
           <div class="live-coach-head-btns">
+            ${voiceBtnHtml}
             <button type="button" class="live-coach-icon-btn" onclick="cycleLiveCoachPosition(event)" title="${escapeHtml(posMeta.title)}" aria-label="${escapeHtml(posMeta.title)}">${posMeta.icon}<span class="live-coach-pos-text"> ${posMeta.label}</span></button>
             <button type="button" class="live-coach-icon-btn" onclick="minimizeLiveCoach(event)" title="${expandTitle}" aria-label="${expandTitle}" aria-expanded="${!liveCoachMinimized}">${expandLabel}</button>
             <button type="button" class="live-coach-icon-btn" onclick="dismissLiveCoach(event)" title="Exit Guided Lesson" aria-label="Exit lesson">✕</button>
@@ -21702,7 +22244,20 @@ input.input-highlight-warning {
             </div>
           </div>
         </div>`;
-      applyCoachPulseTargets(targets);
+      const speechKey = !step.autoComplete && isStepReady
+        ? `guided:${guidedPractice.stepIdx}:done`
+        : `guided:${guidedPractice.stepIdx}`;
+      const cues = !step.autoComplete && isStepReady
+        ? [{ targets: ['#liveCoachPanel .live-coach-btn.primary'], text: `Done! Tap ${isLastStep ? 'Finish' : 'Next'} to continue.` }]
+        : (typeof step.narrationCues === 'function' ? step.narrationCues() : [{ targets, text: `${step.title}. ${msgHtml}` }]);
+
+      if (tourVoiceEnabled && isGuideSpeakingNow && isNarrationFocusActive && speechKey === lastSpokenGuideKey && Array.isArray(activeNarrationCueTargets)) {
+        liveCoachLastTargets = targets;
+        applyNarrationCueHighlight(activeNarrationCueTargets);
+      } else {
+        applyCoachPulseTargets(targets);
+      }
+      speakGuideSequence(cues, targets, speechKey, false);
       return;
     }
 
@@ -21717,6 +22272,7 @@ input.input-highlight-warning {
           <span id="liveCoachOverlapChip" class="live-coach-overlap-chip">⚠️ Covering</span>
         </div>
         <div class="live-coach-head-btns">
+          ${voiceBtnHtml}
           <button type="button" class="live-coach-icon-btn" onclick="cycleLiveCoachPosition(event)" title="${escapeHtml(posMeta.title)}" aria-label="${escapeHtml(posMeta.title)}">${posMeta.icon}<span class="live-coach-pos-text"> ${posMeta.label}</span></button>
           <button type="button" class="live-coach-icon-btn" onclick="minimizeLiveCoach(event)" title="${expandTitle}" aria-label="${expandTitle}" aria-expanded="${!liveCoachMinimized}">${expandLabel}</button>
           <button type="button" class="live-coach-icon-btn" onclick="dismissLiveCoach(event)" title="Turn Guide Off" aria-label="Close guide">✕</button>
@@ -21748,6 +22304,8 @@ input.input-highlight-warning {
         </div>
       </div>`;
     applyCoachPulseTargets(data.targets);
+    lastSpokenGuideText = cleanSpeechText(`${data.title}. ${data.msg}`);
+    syncTourVoiceButtons();
   }
 
   window.setLiveCoachPosition = setLiveCoachPosition;
@@ -21953,9 +22511,32 @@ input.input-highlight-warning {
 
     window.showBriefToast = showBackGuardToast;
 
+    window.openBeginnerVideoModal = function openBeginnerVideoModal() {
+      const modal = document.getElementById('beginnerVideoModal');
+      const vid = document.getElementById('beginnerGuideVideo');
+      if (typeof stopTourVoiceNarration === 'function') stopTourVoiceNarration();
+      if (modal) modal.style.display = 'flex';
+      if (vid) {
+        if (!vid.getAttribute('src') && vid.dataset.src) {
+          vid.src = vid.dataset.src;
+        }
+        try { vid.currentTime = 0; vid.play().catch(() => {}); } catch (_) {}
+      }
+    };
+
+    window.closeBeginnerVideoModal = function closeBeginnerVideoModal() {
+      const modal = document.getElementById('beginnerVideoModal');
+      const vid = document.getElementById('beginnerGuideVideo');
+      if (vid) {
+        try { vid.pause(); } catch (_) {}
+      }
+      if (modal) modal.style.display = 'none';
+    };
+
     function closeTopOpenModalIfAny() {
       const modals = [
         ['confirmModal', () => typeof closeConfirmModal === 'function' && closeConfirmModal()],
+        ['beginnerVideoModal', () => typeof closeBeginnerVideoModal === 'function' && closeBeginnerVideoModal()],
         ['inviteJoinModal', () => typeof closeInviteJoinModal === 'function' && closeInviteJoinModal(true)],
         ['iosInstallModal', () => typeof closeIosInstallModal === 'function' && closeIosInstallModal()],
         ['authModal', () => typeof closeAuthModal === 'function' && closeAuthModal()],
