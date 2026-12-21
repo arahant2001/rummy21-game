@@ -3911,7 +3911,9 @@ input.input-highlight-warning {
 .rule-help-popover {
   position: fixed;
   z-index: 12050;
-  width: min(320px, calc(100vw - 24px));
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
   padding: 12px 13px;
   border-radius: 12px;
   background: linear-gradient(180deg, rgba(16, 30, 24, 0.98), rgba(9, 18, 14, 0.99));
@@ -3965,6 +3967,29 @@ input.input-highlight-warning {
 }
 .rule-help-popover-row--why strong {
   color: #93c5fd;
+}
+.rule-help-popover-row--terms {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.rule-help-popover-row--terms strong {
+  color: #f8dfa0;
+  margin-bottom: 3px;
+}
+.rule-help-terms-list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  line-height: 1.38;
+}
+.rule-help-terms-list b {
+  color: #fde68a;
+  font-weight: 700;
 }
 .rules-section .rules-check-row {
   margin-top: 0;
@@ -22938,12 +22963,19 @@ input.input-highlight-warning {
     poochiesPerDeck: {
       title: 'Poochies Per Deck',
       what: 'Sets how many printed Jokers (Poochies) are added to each 52-card deck (0, 1, or 2).',
-      why: 'More Poochies create faster hands and higher Honors swings; 0 Poochies makes a stricter, slower game.'
+      why: 'More Poochies create faster hands and higher Honors swings; 0 Poochies makes a stricter, slower game.',
+      terms: [
+        { term: 'Poochie', def: 'A printed Joker card (★ PJ). It acts as a wild card in any sequence or set and earns Honors points.' }
+      ]
     },
     minPureSequences: {
       title: 'Min Pure Groups',
       what: 'Sets how many Pure Sequences (or Tunnelas) are required for a valid Show/Declaration.',
-      why: 'Default is 3 for 21-card play (2 is recommended under 18 cards). Lowering it speeds up shorter hands.'
+      why: 'Default is 3 for 21-card play (2 is recommended under 18 cards). Lowering it speeds up shorter hands.',
+      terms: [
+        { term: 'Pure Sequence', def: '3+ consecutive cards of the same suit with no wild Joker used as a substitute.' },
+        { term: 'Tunella', def: 'Three identical cards (same rank and suit), which also counts as a Pure Group.' }
+      ]
     },
     groupingTimeSec: {
       title: 'Grouping Timer',
@@ -22953,22 +22985,40 @@ input.input-highlight-warning {
     firstMiddleDrop: {
       title: 'First / Middle Drop Penalties',
       what: 'Fixed penalty points charged when a player Scoots (drops) before drawing on their first turn (First Drop) or on a later turn (Middle Drop).',
-      why: 'Rewards players for evaluating weak starting hands early and keeping risk-reward balanced.'
+      why: 'Rewards players for evaluating weak starting hands early and keeping risk-reward balanced.',
+      terms: [
+        { term: 'Scoot (Drop)', def: 'Voluntarily folding out of the current hand to pay a fixed penalty instead of risking higher deadwood points.' }
+      ]
     },
     maxDeadwood: {
       title: 'Max Deadwood Cap',
       what: 'Caps the maximum penalty points for ungrouped deadwood cards when someone else wins. Leave blank for No Cap.',
-      why: 'Prevents a single unlucky hand from ruining a player’s score — popular in club play.'
+      why: 'Prevents a single unlucky hand from ruining a player’s score — popular in club play.',
+      terms: [
+        { term: 'Deadwood', def: 'Penalty points from unprotected cards (A/K/Q/J/10 = 10 pts; 2–9 = face value; Jokers = 0 pts).' }
+      ]
     },
     honorsEnabled: {
       title: 'Consider Honor Points (Maal)',
       what: 'When turned off, Honors (Maal) score 0 bonus points. Paplu, Taplu, Pukka Joker, and Poochies still stay active as wild Jokers.',
-      why: 'Great for simpler or lower-variance family games focused purely on making sequences and sets.'
+      why: 'Great for simpler or lower-variance family games focused purely on making sequences and sets.',
+      terms: [
+        { term: 'Honors (Maal)', def: 'Bonus points paid to the winner for special Joker/honor cards held in their winning hand.' },
+        { term: 'Pukka Joker (Tiplu)', def: 'Cards matching the exact rank and suit of the Cut Card.' },
+        { term: 'Paplu / Taplu', def: 'Same suit as the Cut Card, one rank above (Paplu) or one rank below (Taplu).' },
+        { term: 'Poochie', def: 'Printed Joker card (★ PJ).' }
+      ]
     },
     tieredHonors: {
       title: 'Tiered Honors (1 / 2 / 3)',
       what: 'Sets escalating bonus points when you hold 1, 2, or 3+ copies of the same honor card (Pukka Joker, Poochie, or Paplu/Taplu).',
-      why: 'Rewards players more generously for collecting multiples instead of linear points.'
+      why: 'Rewards players more generously for collecting multiples instead of linear points.',
+      terms: [
+        { term: 'Pukka Joker (Tiplu)', def: 'Exact same rank and suit as the revealed Cut Card.' },
+        { term: 'Paplu / Taplu', def: 'Same suit as the Cut Card, one rank higher (Paplu) or one rank lower (Taplu).' },
+        { term: 'Poochie', def: 'Printed Joker card (★ PJ).' },
+        { term: 'Marriage', def: 'Taplu + Pukka Joker + Paplu held together as a special bonus group.' }
+      ]
     },
     eliminationEnabled: {
       title: 'Tournament Elimination & Score Limit',
@@ -22978,37 +23028,66 @@ input.input-highlight-warning {
     doublesThresholds: {
       title: 'Dealt / Drawn Doubles Show',
       what: 'Number of matching pairs (identical rank & suit) required to win instantly with a Doubles Show — either right off the initial deal (Dealt) or after drawing (Drawn).',
-      why: 'Lets you tune how rare and exciting a Doubles Show victory is (only available with 21+ cards).'
+      why: 'Lets you tune how rare and exciting a Doubles Show victory is (only available with 21+ cards).',
+      terms: [
+        { term: 'Double (Pair)', def: 'Two cards with the exact same rank and suit (or two Poochies).' },
+        { term: 'Doubles Show', def: 'An alternate instant win using enough Doubles instead of normal sequences and sets.' }
+      ]
     },
     freeScootThresholds: {
       title: 'Free Scoot / Free Game Thresholds',
       what: 'Minimum matching pairs needed to drop for 0 penalty points — either before drawing (Free Scoot) or after drawing (Free Game).',
-      why: 'Protects players dealt awkward pair-heavy hands from paying a drop penalty when they can’t build sequences.'
+      why: 'Protects players dealt awkward pair-heavy hands from paying a drop penalty when they can’t build sequences.',
+      terms: [
+        { term: 'Free Scoot', def: 'Folding before your first draw for 0 penalty points and 0 Honors owed.' },
+        { term: 'Free Game', def: 'Folding after drawing (or finishing protected in grouping) for 0 deadwood points.' },
+        { term: 'Double (Pair)', def: 'Two identical cards (same rank and suit).' }
+      ]
     },
     count3CardPureAsDeadwood: {
       title: 'Count 3-Card Pure Sequences as Deadwood',
       what: 'When checked, 3-card Pure Sequences still count as penalty deadwood if you haven’t formed the minimum required Pure Groups (4+ card pure runs and Tunnelas stay protected).',
-      why: 'Enforces stricter classic scoring so players commit to full sets of pure runs rather than hiding points in small 3-card runs.'
+      why: 'Enforces stricter classic scoring so players commit to full sets of pure runs rather than hiding points in small 3-card runs.',
+      terms: [
+        { term: 'Pure Sequence', def: '3+ consecutive cards of the same suit with no Joker substitution.' },
+        { term: 'Tunella', def: 'Three identical cards (same rank and suit), always protected from deadwood.' },
+        { term: 'Deadwood', def: 'Penalty points from unprotected cards (A/K/Q/J/10 = 10 pts; 2–9 = face value).' }
+      ]
     },
     blockDiscardedJokerPickup: {
       title: 'Block Picking Up Discarded Jokers',
       what: 'When checked, you cannot pick up a Joker (wild card) discarded by the previous player from the open pile. The initial face-up open card at the start of the hand can still be picked up.',
-      why: 'Stops lucky free Jokers from the discard pile and forces smarter discards and draw decisions.'
+      why: 'Stops lucky free Jokers from the discard pile and forces smarter discards and draw decisions.',
+      terms: [
+        { term: 'Joker (Wild)', def: 'Any Poochie, Pukka Joker, Paplu, or Taplu determined by the Cut Card.' },
+        { term: 'Cut Card', def: 'The card revealed at the start of a hand that defines all wild Jokers and Honors.' }
+      ]
     },
     allowDoublesShow: {
       title: 'Allow Doubles Show & Free Scoot',
       what: 'Enables winning with enough identical rank-and-suit pairs and dropping for 0 pts with pair-heavy hands. Disabled automatically below 21 cards.',
-      why: 'Adds a classic 21-card Marriage Rummy alternate win condition and mercy drop.'
+      why: 'Adds a classic 21-card Marriage Rummy alternate win condition and mercy drop.',
+      terms: [
+        { term: 'Double (Pair)', def: 'Two cards of the exact same rank and suit (or two Poochies).' },
+        { term: 'Free Scoot / Free Game', def: 'A 0-point drop/protection granted for holding enough Doubles.' }
+      ]
     },
     allow3TunellasShow: {
       title: 'Allow 3 Tunellas Instant Show',
       what: 'Lets a player declare an instant Show with 3 Tunnelas (three-of-a-kind of identical rank and suit).',
-      why: 'Rewards an extremely rare hand with an immediate win instead of waiting for regular sequences.'
+      why: 'Rewards an extremely rare hand with an immediate win instead of waiting for regular sequences.',
+      terms: [
+        { term: 'Tunella', def: 'Three identical cards of the exact same rank and suit (e.g., three 9♥).' }
+      ]
     },
     allowCancelDeclaration: {
       title: 'Allow Cancel Declaration',
       what: 'When checked, clicking Show/Declare by mistake lets you tap Cancel and return to your hand. When unchecked (Classic default), Cancel is replaced with Forfeit (100-pt penalty).',
-      why: 'Turning this off prevents players from peeking at Show mode or backing out of a committed declaration — stricter, fairer club play. Casual Family leaves it on for forgiveness.'
+      why: 'Turning this off prevents players from peeking at Show mode or backing out of a committed declaration — stricter, fairer club play. Casual Family leaves it on for forgiveness.',
+      terms: [
+        { term: 'Declare (Show)', def: 'Entering final grouping mode to win the hand with your arranged cards.' },
+        { term: 'Forfeit', def: 'Backing out of a locked Declaration, paying the fixed 100-point forfeit penalty.' }
+      ]
     }
   };
 
@@ -23047,6 +23126,9 @@ input.input-highlight-warning {
     activeRuleHelpBtnEl = btn;
     if (btn) btn.classList.add('is-active');
 
+    const termsHtml = Array.isArray(doc.terms) && doc.terms.length > 0
+      ? `<div class="rule-help-popover-row rule-help-popover-row--terms"><strong>Terms</strong><ul class="rule-help-terms-list">${doc.terms.map(t => `<li><b>${escapeHtml(t.term)}:</b> ${escapeHtml(t.def)}</li>`).join('')}</ul></div>`
+      : '';
     pop.innerHTML = `
       <div class="rule-help-popover-head">
         <div class="rule-help-popover-title">${escapeHtml(doc.title)}</div>
@@ -23054,6 +23136,7 @@ input.input-highlight-warning {
       </div>
       <div class="rule-help-popover-row"><strong>What changes</strong>${escapeHtml(doc.what)}</div>
       <div class="rule-help-popover-row rule-help-popover-row--why"><strong>Why use it</strong>${escapeHtml(doc.why)}</div>
+      ${termsHtml}
     `;
     pop.style.display = 'block';
     pop.style.left = '12px';
