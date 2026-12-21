@@ -460,6 +460,7 @@ export function createAuthAndChipsStore({
   const memUsers = new Map(); // id -> row
   const memSessions = new Map(); // tokenHash -> { userId, expiresAt }
   const memLedger = []; // { id, userId, roomId, handNumber, delta, balanceAfter, reason, createdAt }
+  const memPausedTournaments = new Map(); // roomId -> paused row
   let memLedgerSeq = 1;
 
   async function runSchemaSql(executor) {
@@ -513,6 +514,28 @@ export function createAuthAndChipsStore({
     `);
     await executor.query(`
       CREATE INDEX IF NOT EXISTS idx_rummy_chip_ledger_user_created ON rummy_chip_ledger(user_id, id DESC)
+    `);
+    await executor.query(`
+      CREATE TABLE IF NOT EXISTS rummy_paused_tournaments (
+        room_id TEXT PRIMARY KEY,
+        host_user_id TEXT,
+        host_name TEXT,
+        is_chips_table BOOLEAN NOT NULL DEFAULT FALSE,
+        tournament_pot INTEGER NOT NULL DEFAULT 0,
+        hand_number INTEGER NOT NULL DEFAULT 0,
+        player_user_ids TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+        state_json JSONB NOT NULL,
+        paused_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        expires_at TIMESTAMPTZ NOT NULL
+      )
+    `);
+    await executor.query(`
+      CREATE INDEX IF NOT EXISTS idx_rummy_paused_tournaments_expires
+      ON rummy_paused_tournaments(expires_at)
+    `);
+    await executor.query(`
+      CREATE INDEX IF NOT EXISTS idx_rummy_paused_tournaments_player_uids
+      ON rummy_paused_tournaments USING GIN (player_user_ids)
     `);
     // Backfill historical play timestamps and distinct room session counts from chip ledger once
     await executor.query(`
@@ -1421,6 +1444,190 @@ export function createAuthAndChipsStore({
     return res.rows.map(row => toPublicUser(row));
   }
 
+  function toPausedTournamentRecord(row) {
+    if (!row) return null;
+    const state = (row.state_json && typeof row.state_json === 'object') ? row.state_json : (row.state || {});
+    return {
+      roomId: row.room_id ?? row.roomId,
+      hostUserId: row.host_user_id ?? row.hostUserId ?? null,
+      hostName: row.host_name ?? row.hostName ?? null,
+      isChipsTable: Boolean(row.is_chips_table ?? row.isChipsTable),
+      tournamentPot: Math.max(0, Math.floor(Number(row.tournament_pot ?? row.tournamentPot) || 0)),
+      handNumber: Math.max(0, Math.floor(Number(row.hand_number ?? row.handNumber) || 0)),
+      playerUserIds: Array.isArray(row.player_user_ids ?? row.playerUserIds) ? (row.player_user_ids ?? row.playerUserIds) : [],
+      state,
+      pausedAt: row.paused_at ?? row.pausedAt ?? null,
+      expiresAt: row.expires_at ?? row.expiresAt ?? null
+    };
+  }
+
+  function toPausedTournamentSummary(rec) {
+    if (!rec) return null;
+    const players = Array.isArray(rec.state?.players) ? rec.state.players : [];
+    const activeCount = players.filter(p => p && !p.isEliminated && !p.hasLeft).length;
+    return {
+      roomId: rec.roomId,
+      hostUserId: rec.hostUserId,
+      hostName: rec.hostName,
+      isChipsTable: rec.isChipsTable,
+      tournamentPot: rec.tournamentPot,
+      tournamentBuyIn: Math.max(0, Math.floor(Number(rec.state?.tournamentBuyIn) || 0)),
+      scoreLimit: Math.max(0, Math.floor(Number(rec.state?.rules?.scoreLimit) || 500)),
+      handNumber: rec.handNumber,
+      playerCount: players.filter(p => p && !p.hasLeft).length,
+      activeCount,
+      playerNames: players.filter(p => p && !p.hasLeft).map(p => String(p.name || '')).filter(Boolean),
+      pausedAt: rec.pausedAt,
+      expiresAt: rec.expiresAt
+    };
+  }
+
+  async function savePausedTournament({
+    roomId,
+    hostUserId = null,
+    hostName = null,
+    isChipsTable = false,
+    tournamentPot = 0,
+    handNumber = 0,
+    playerUserIds = [],
+    state = {},
+    expiresAt
+  }) {
+    const cleanRoomId = String(roomId || '').trim().toUpperCase().slice(0, 64);
+    if (!cleanRoomId) throw new Error('roomId is required.');
+    const cleanUserIds = Array.from(new Set((playerUserIds || []).filter(Boolean).map(String)));
+    const nowDate = new Date();
+    const expDate = expiresAt instanceof Date ? expiresAt : new Date(expiresAt || (Date.now() + 7 * 24 * 60 * 60 * 1000));
+    const safePot = Math.max(0, Math.floor(Number(tournamentPot) || 0));
+    const safeHand = Math.max(0, Math.floor(Number(handNumber) || 0));
+    const safeHostName = hostName ? String(hostName).slice(0, 64) : null;
+    const safeHostUid = hostUserId ? String(hostUserId) : null;
+
+    if (!pool) {
+      const rec = {
+        roomId: cleanRoomId,
+        hostUserId: safeHostUid,
+        hostName: safeHostName,
+        isChipsTable: Boolean(isChipsTable),
+        tournamentPot: safePot,
+        handNumber: safeHand,
+        playerUserIds: cleanUserIds,
+        state: JSON.parse(JSON.stringify(state || {})),
+        pausedAt: nowDate.toISOString(),
+        expiresAt: expDate.toISOString()
+      };
+      memPausedTournaments.set(cleanRoomId, rec);
+      return rec;
+    }
+
+    await ensureSchema();
+    const res = await pool.query(
+      `INSERT INTO rummy_paused_tournaments (
+         room_id, host_user_id, host_name, is_chips_table, tournament_pot,
+         hand_number, player_user_ids, state_json, paused_at, expires_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7::text[], $8::jsonb, NOW(), $9)
+       ON CONFLICT (room_id) DO UPDATE SET
+         host_user_id = EXCLUDED.host_user_id,
+         host_name = EXCLUDED.host_name,
+         is_chips_table = EXCLUDED.is_chips_table,
+         tournament_pot = EXCLUDED.tournament_pot,
+         hand_number = EXCLUDED.hand_number,
+         player_user_ids = EXCLUDED.player_user_ids,
+         state_json = EXCLUDED.state_json,
+         paused_at = NOW(),
+         expires_at = EXCLUDED.expires_at
+       RETURNING *`,
+      [cleanRoomId, safeHostUid, safeHostName, Boolean(isChipsTable), safePot, safeHand, cleanUserIds, JSON.stringify(state || {}), expDate]
+    );
+    return toPausedTournamentRecord(res.rows[0]);
+  }
+
+  async function getPausedTournament(roomId) {
+    const cleanRoomId = String(roomId || '').trim().toUpperCase().slice(0, 64);
+    if (!cleanRoomId) return null;
+
+    if (!pool) {
+      const rec = memPausedTournaments.get(cleanRoomId) || null;
+      return rec ? JSON.parse(JSON.stringify(rec)) : null;
+    }
+
+    await ensureSchema();
+    const res = await pool.query(
+      `SELECT * FROM rummy_paused_tournaments WHERE room_id = $1`,
+      [cleanRoomId]
+    );
+    return res.rows[0] ? toPausedTournamentRecord(res.rows[0]) : null;
+  }
+
+  async function deletePausedTournament(roomId) {
+    const cleanRoomId = String(roomId || '').trim().toUpperCase().slice(0, 64);
+    if (!cleanRoomId) return null;
+
+    if (!pool) {
+      const existing = memPausedTournaments.get(cleanRoomId) || null;
+      memPausedTournaments.delete(cleanRoomId);
+      return existing ? JSON.parse(JSON.stringify(existing)) : null;
+    }
+
+    await ensureSchema();
+    const res = await pool.query(
+      `DELETE FROM rummy_paused_tournaments WHERE room_id = $1 RETURNING *`,
+      [cleanRoomId]
+    );
+    return res.rows[0] ? toPausedTournamentRecord(res.rows[0]) : null;
+  }
+
+  async function listPausedTournamentsForUser(userId) {
+    const cleanUid = String(userId || '').trim();
+    if (!cleanUid) return [];
+    const nowMs = Date.now();
+
+    if (!pool) {
+      const list = [];
+      for (const rec of memPausedTournaments.values()) {
+        if ((Date.parse(rec.expiresAt) || 0) <= nowMs) continue;
+        if (rec.hostUserId === cleanUid || (rec.playerUserIds || []).includes(cleanUid)) {
+          list.push(toPausedTournamentSummary(rec));
+        }
+      }
+      return list.sort((a, b) => (Date.parse(b.pausedAt || 0) || 0) - (Date.parse(a.pausedAt || 0) || 0));
+    }
+
+    await ensureSchema();
+    const res = await pool.query(
+      `SELECT *
+       FROM rummy_paused_tournaments
+       WHERE expires_at > NOW()
+         AND (host_user_id = $1 OR $1 = ANY(player_user_ids))
+       ORDER BY paused_at DESC
+       LIMIT 25`,
+      [cleanUid]
+    );
+    return res.rows.map(r => toPausedTournamentSummary(toPausedTournamentRecord(r)));
+  }
+
+  async function popExpiredPausedTournaments() {
+    const nowMs = Date.now();
+    if (!pool) {
+      const expired = [];
+      for (const [k, rec] of memPausedTournaments.entries()) {
+        if ((Date.parse(rec.expiresAt) || 0) <= nowMs) {
+          expired.push(JSON.parse(JSON.stringify(rec)));
+          memPausedTournaments.delete(k);
+        }
+      }
+      return expired;
+    }
+
+    await ensureSchema();
+    const res = await pool.query(
+      `DELETE FROM rummy_paused_tournaments
+       WHERE expires_at <= NOW()
+       RETURNING *`
+    );
+    return (res.rows || []).map(r => toPausedTournamentRecord(r));
+  }
+
   return {
     isPersisted() {
       return Boolean(pool);
@@ -1448,6 +1655,11 @@ export function createAuthAndChipsStore({
     refundTournamentPot,
     recordUsersActivity,
     listAllUsersForDev,
+    savePausedTournament,
+    getPausedTournament,
+    deletePausedTournament,
+    listPausedTournamentsForUser,
+    popExpiredPausedTournaments,
     async close() {
       if (pool && typeof pool.end === 'function') {
         await pool.end();

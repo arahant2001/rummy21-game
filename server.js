@@ -45,22 +45,48 @@ app.get('/health', (req, res) => {
 });
 
 // Lightweight public table lookup for Lobby "Join Table" preview (non-sensitive room metadata only)
-app.get('/api/rooms/:roomId', (req, res) => {
+app.get('/api/rooms/:roomId', async (req, res) => {
   const code = String(req.params.roomId || '').trim().toUpperCase();
-  if (!code || !rooms.has(code)) {
+  if (!code) {
     return res.status(200).json({ exists: false, roomId: code });
   }
-  const room = rooms.get(code);
-  const r = sanitizeRules(room.rules || DEFAULT_RULES);
-  const seatedPlayers = (room.players || []).filter(p => p && !p.hasLeft);
+  let room = rooms.get(code) || null;
+  let pausedRec = null;
+  if (!room) {
+    try {
+      pausedRec = await authStore.getPausedTournament(code);
+      if (pausedRec) {
+        const expMs = Date.parse(pausedRec.expiresAt || 0) || 0;
+        if (expMs > 0 && expMs <= Date.now()) {
+          void cleanupExpiredPausedTournaments().catch(() => {});
+          pausedRec = null;
+        }
+      }
+    } catch (_) {
+      pausedRec = null;
+    }
+  }
+  if (!room && !pausedRec) {
+    return res.status(200).json({ exists: false, roomId: code });
+  }
+  const sourceState = room || pausedRec.state || {};
+  const r = sanitizeRules(sourceState.rules || DEFAULT_RULES);
+  const seatedPlayers = (sourceState.players || []).filter(p => p && !p.hasLeft);
+  const activeCount = seatedPlayers.filter(p => !p.isEliminated).length;
+  const isPaused = Boolean((room && room.status === 'PAUSED') || (!room && pausedRec));
   return res.status(200).json({
     exists: true,
-    roomId: room.id,
-    status: room.status || 'LOBBY',
-    hasStarted: Boolean(room.hasStarted && room.status !== 'LOBBY'),
+    roomId: room ? room.id : pausedRec.roomId,
+    status: isPaused ? 'PAUSED' : (room.status || 'LOBBY'),
+    hasStarted: isPaused ? true : Boolean(room.hasStarted && room.status !== 'LOBBY'),
     playerCount: seatedPlayers.length,
+    activeCount,
     maxPlayers: getMaxPlayersForRules(r),
-    creatorName: room.creatorName || seatedPlayers[0]?.name || null,
+    creatorName: sourceState.creatorName || seatedPlayers[0]?.name || pausedRec?.hostName || null,
+    handNumber: Number(sourceState.handNumber ?? pausedRec?.handNumber) || 1,
+    tournamentPot: Number(sourceState.tournamentPot ?? pausedRec?.tournamentPot) || 0,
+    pausedAt: isPaused ? (room?.pausedAt || pausedRec?.pausedAt || null) : null,
+    expiresAt: isPaused ? (room?.expiresAt || pausedRec?.expiresAt || null) : null,
     rules: {
       presetName: r.presetName,
       decks: r.decks,
@@ -87,6 +113,7 @@ const ROOM_INACTIVITY_TIMEOUT_MS = Math.max(
   1000,
   parseInt(process.env.ROOM_INACTIVITY_TIMEOUT_MS || String(60 * 60 * 1000), 10) || (60 * 60 * 1000)
 );
+const PAUSED_TOURNAMENT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 // --- Player Auth (Google via Firebase ID Token + Email/Password) & Chips API ---
 const USER_SESSION_COOKIE = 'rummy_session';
@@ -505,6 +532,84 @@ app.get('/api/auth/chips-history', async (req, res) => {
   }
   const history = await authStore.getChipHistory(current.id, 30);
   return res.json({ user: current, history });
+});
+
+function hasValidSameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  if (req.headers['x-requested-with']) return true;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+  if (!host) return false;
+  try {
+    return new URL(String(origin)).host.toLowerCase() === host;
+  } catch (_) {
+    return false;
+  }
+}
+
+app.get('/api/tournaments/paused', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const token = extractUserSessionToken(req);
+  const current = token ? await authStore.getUserBySessionToken(token).catch(() => null) : null;
+  if (!current) {
+    return res.status(401).json({ error: 'Sign in required.' });
+  }
+  await cleanupExpiredPausedTournaments().catch(() => {});
+  const tournaments = await authStore.listPausedTournamentsForUser(current.id);
+  return res.json({ tournaments });
+});
+
+app.post('/api/tournaments/paused/:roomId/end', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!hasValidSameOrigin(req)) {
+    return res.status(403).json({ error: 'Cross-origin request rejected.' });
+  }
+  const token = extractUserSessionToken(req);
+  const current = token ? await authStore.getUserBySessionToken(token).catch(() => null) : null;
+  if (!current) {
+    return res.status(401).json({ error: 'Sign in required.' });
+  }
+  const roomId = String(req.params.roomId || '').trim().toUpperCase().slice(0, 64);
+  if (!roomId) {
+    return res.status(400).json({ error: 'Room code is required.' });
+  }
+  const existing = await authStore.getPausedTournament(roomId);
+  if (!existing) {
+    return res.status(404).json({ error: 'Paused tournament not found or already resumed.' });
+  }
+  if (!existing.hostUserId || existing.hostUserId !== current.id) {
+    return res.status(403).json({ error: 'Only the tournament host can end and refund this saved tournament.' });
+  }
+  // Atomically delete first so concurrent calls can never double-refund the pot
+  const removed = await authStore.deletePausedTournament(roomId);
+  if (!removed) {
+    return res.status(404).json({ error: 'Paused tournament was already ended or resumed.' });
+  }
+  const state = removed.state || {};
+  let refundedPotAmt = 0;
+  if (state.tournamentPotActive && !state.tournamentPotAwarded && Number(state.tournamentPot) > 0 && Array.isArray(state.tournamentPotContributors) && state.tournamentPotContributors.length > 0) {
+    const r = await authStore.refundTournamentPot({
+      roomId,
+      contributions: state.tournamentPotContributors,
+      reason: `Saved tournament ${roomId} ended by ${current.displayName} — Tournament Pot refund`
+    });
+    refundedPotAmt = r.refundedTotal || 0;
+  }
+  const liveRoom = rooms.get(roomId);
+  if (liveRoom && liveRoom.status === 'PAUSED') {
+    const closeMsg = refundedPotAmt > 0
+      ? `${current.displayName} ended the paused tournament. Tournament Pot (${refundedPotAmt} Chips) was refunded to players.`
+      : `${current.displayName} ended the paused tournament.`;
+    (liveRoom.players || []).forEach(p => {
+      if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+        try { p.ws.send(JSON.stringify({ type: 'ROOM_CLOSED', message: closeMsg })); } catch (_) {}
+      }
+    });
+    clearRoomTimers(liveRoom);
+    rooms.delete(roomId);
+  }
+  const freshUser = await authStore.getUserById(current.id).catch(() => current);
+  return res.json({ ok: true, roomId, refundedPotAmt, user: freshUser });
 });
 
 // --- Developer Rooms Backdoor Auth & Inspector ---
@@ -967,6 +1072,12 @@ function touchRoomActivity(room) {
   }
   room.inactivityTimer = setTimeout(() => {
     if (!rooms.has(room.id) || rooms.get(room.id) !== room) return;
+    // Paused tournaments are persisted in DB until 7-day expiry: drop only the idle in-memory copy without refunding
+    if (room.status === 'PAUSED') {
+      clearRoomTimers(room);
+      rooms.delete(room.id);
+      return;
+    }
     if (room.tournamentPotActive && !room.tournamentPotAwarded && room.tournamentPot > 0 && Array.isArray(room.tournamentPotContributors) && room.tournamentPotContributors.length > 0) {
       void refundRoomTournamentPot(room, `Table "${room.id}" inactivity timeout — Tournament Pot refund`).catch(() => {});
     }
@@ -984,6 +1095,167 @@ function touchRoomActivity(room) {
     clearRoomTimers(room);
     rooms.delete(room.id);
   }, ROOM_INACTIVITY_TIMEOUT_MS);
+}
+
+function isRoomHost(room, playerId, authUser = null) {
+  if (!room) return false;
+  if (room.creatorId && playerId && room.creatorId === playerId) return true;
+  if (room.creatorUserId && authUser?.id && room.creatorUserId === authUser.id) return true;
+  return !room.creatorId && !room.creatorUserId;
+}
+
+function serializePausedTournament(room) {
+  const rConfig = sanitizeRules(room.rules || DEFAULT_RULES);
+  const creatorPlayer = (room.players || []).find(p => p && p.id === room.creatorId) || null;
+  const hostUserId = room.creatorUserId || creatorPlayer?.userId || null;
+  const hostName = room.creatorName || creatorPlayer?.name || null;
+  const seatedPlayers = (room.players || []).filter(p => p && !p.hasLeft);
+  const playerUserIds = Array.from(new Set(seatedPlayers.map(p => p.userId).filter(Boolean)));
+  const cleanSessionScores = {};
+  Object.entries(room.sessionScores || {}).forEach(([k, sc]) => {
+    if (sc && typeof sc === 'object') cleanSessionScores[k] = { ...sc };
+  });
+  return {
+    hostUserId,
+    hostName,
+    playerUserIds,
+    state: {
+      id: room.id,
+      creatorId: room.creatorId || null,
+      creatorName: hostName,
+      creatorUserId: hostUserId,
+      createdAt: room.createdAt || Date.now(),
+      startedAt: room.startedAt || Date.now(),
+      rules: rConfig,
+      handNumber: Number(room.handNumber) || 1,
+      starterIndex: Number(room.starterIndex) || 0,
+      dealerId: room.dealerId || null,
+      winnerId: room.winnerId || null,
+      winnerName: room.winnerName || null,
+      tournamentBuyIn: Number(room.tournamentBuyIn) || 0,
+      tournamentPot: Number(room.tournamentPot) || 0,
+      tournamentPotActive: Boolean(room.tournamentPotActive),
+      tournamentPotAwarded: Boolean(room.tournamentPotAwarded),
+      tournamentPotContributors: Array.isArray(room.tournamentPotContributors)
+        ? room.tournamentPotContributors.map(c => ({ userId: c.userId, name: c.name, amount: Math.max(0, Math.floor(Number(c.amount) || 0)) }))
+        : [],
+      sessionScores: cleanSessionScores,
+      lastRoundResult: room.lastRoundResult ? JSON.parse(JSON.stringify(room.lastRoundResult)) : null,
+      players: seatedPlayers.map(p => ({
+        id: p.id,
+        name: p.name,
+        userId: p.userId || null,
+        isGuest: p.isGuest !== false,
+        chips: p.userId && Number.isFinite(Number(p.chips)) ? Number(p.chips) : null,
+        isEliminated: Boolean(p.isEliminated),
+        hasLeft: false
+      }))
+    }
+  };
+}
+
+function hydratePausedTournament(rec) {
+  const st = rec?.state || {};
+  const rConfig = sanitizeRules(st.rules || DEFAULT_RULES);
+  const players = (Array.isArray(st.players) ? st.players : []).map(p => ({
+    id: p.id,
+    name: p.name,
+    userId: p.userId || null,
+    isGuest: p.isGuest !== false,
+    chips: p.userId && Number.isFinite(Number(p.chips)) ? Number(p.chips) : null,
+    hand: [],
+    hasDropped: false,
+    hasForfeited: false,
+    isFreeScoot: false,
+    dropType: null,
+    dropPenalty: 0,
+    isGrouped: false,
+    isEliminated: Boolean(p.isEliminated),
+    hasLeft: false,
+    _inCurrentHand: false,
+    turnsTaken: 0,
+    readyForNextHand: false,
+    ws: null
+  }));
+  return {
+    id: rec.roomId,
+    status: 'PAUSED',
+    hasStarted: true,
+    hasPickedUpInHand: false,
+    creatorId: st.creatorId || players[0]?.id || null,
+    creatorName: st.creatorName || rec.hostName || players[0]?.name || null,
+    creatorUserId: st.creatorUserId || rec.hostUserId || null,
+    createdAt: st.createdAt || Date.now(),
+    startedAt: st.startedAt || Date.now(),
+    handStartedAt: null,
+    lastActivityAt: Date.now(),
+    pausedAt: rec.pausedAt || new Date().toISOString(),
+    expiresAt: rec.expiresAt || new Date(Date.now() + PAUSED_TOURNAMENT_TTL_MS).toISOString(),
+    rules: rConfig,
+    players,
+    deck: [],
+    discardPile: [],
+    cutCard: null,
+    turnIndex: 0,
+    turnStage: 'WAITING',
+    handNumber: Number(st.handNumber ?? rec.handNumber) || 1,
+    starterIndex: Number(st.starterIndex) || 0,
+    dealerId: st.dealerId || null,
+    winnerId: st.winnerId || null,
+    winnerName: st.winnerName || null,
+    tournamentFinished: false,
+    tournamentWinnerId: null,
+    tournamentWinnerName: null,
+    tournamentBuyIn: Number(st.tournamentBuyIn) || 0,
+    tournamentPot: Number(st.tournamentPot ?? rec.tournamentPot) || 0,
+    tournamentPotActive: Boolean(st.tournamentPotActive),
+    tournamentPotAwarded: Boolean(st.tournamentPotAwarded),
+    tournamentPotContributors: Array.isArray(st.tournamentPotContributors) ? [...st.tournamentPotContributors] : [],
+    sessionScores: (st.sessionScores && typeof st.sessionScores === 'object') ? { ...st.sessionScores } : {},
+    lastRoundResult: st.lastRoundResult || null,
+    lastAction: `Tournament paused after Hand #${Number(st.handNumber ?? rec.handNumber) || 1}. Waiting for players to resume.`,
+    _countedSessionUserIds: new Set(players.map(p => p.userId).filter(Boolean)),
+    _countedGuestNames: new Set(players.filter(p => !p.userId).map(p => normalizePlayerName(p.name)))
+  };
+}
+
+let _cleanupPausedInFlight = null;
+async function cleanupExpiredPausedTournaments() {
+  if (_cleanupPausedInFlight) return _cleanupPausedInFlight;
+  _cleanupPausedInFlight = (async () => {
+    const expiredList = await authStore.popExpiredPausedTournaments();
+    for (const rec of expiredList) {
+      const st = rec?.state || {};
+      const liveRoom = rooms.get(rec.roomId);
+      if (liveRoom && liveRoom.status === 'PAUSED') {
+        (liveRoom.players || []).forEach(p => {
+          if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+            try {
+              p.ws.send(JSON.stringify({
+                type: 'ROOM_CLOSED',
+                reason: 'paused_expired',
+                message: `Saved tournament "${rec.roomId}" expired after 7 days.${st.tournamentPotActive && !st.tournamentPotAwarded && Number(st.tournamentPot) > 0 ? ' Buy-In Pot was refunded.' : ''}`
+              }));
+            } catch (_) {}
+          }
+        });
+        clearRoomTimers(liveRoom);
+        rooms.delete(rec.roomId);
+      }
+      if (st.tournamentPotActive && !st.tournamentPotAwarded && Number(st.tournamentPot) > 0 && Array.isArray(st.tournamentPotContributors) && st.tournamentPotContributors.length > 0) {
+        await authStore.refundTournamentPot({
+          roomId: rec.roomId,
+          contributions: st.tournamentPotContributors,
+          reason: `Paused tournament ${rec.roomId} expired after 7 days — Buy-In Pot refund`
+        }).catch(err => {
+          console.error('[paused-tournament] Failed to refund expired pot:', rec.roomId, err?.message || 'Unknown error');
+        });
+      }
+    }
+  })().finally(() => {
+    _cleanupPausedInFlight = null;
+  });
+  return _cleanupPausedInFlight;
 }
 
 function recycleDiscardIntoStock(room) {
@@ -1045,6 +1317,9 @@ function getSafeRoom(room) {
     hasPickedUpInHand: Boolean(room.hasPickedUpInHand),
     creatorId: room.creatorId || null,
     creatorName: room.creatorName || null,
+    creatorUserId: room.creatorUserId || null,
+    pausedAt: room.pausedAt || null,
+    expiresAt: room.expiresAt || null,
     maxPlayers: getMaxPlayersForRules(rConfig),
     resolvedDecks: resolveDeckCount(rConfig, Math.max(2, (room.players || []).filter(p => p && !p.isEliminated && !p.hasLeft).length)),
     rules: rConfig,
@@ -1700,6 +1975,7 @@ function reassignCreatorIfNeeded(room) {
   const nextCreator = room.players.find(p => !p.hasLeft) || room.players[0] || null;
   room.creatorId = nextCreator ? nextCreator.id : null;
   room.creatorName = nextCreator ? nextCreator.name : null;
+  room.creatorUserId = nextCreator ? (nextCreator.userId || null) : null;
 }
 
 function dealNextHand(room) {
@@ -1889,7 +2165,28 @@ wss.on('connection', (ws, req) => {
         const fromSessionStorage = Boolean(data.fromSessionStorage);
         const isRejoin = Boolean(data.isRejoin);
         const intent = (data.intent === 'create' || data.intent === 'join') ? data.intent : null;
-        const existingRoom = rooms.get(roomId);
+        let existingRoom = rooms.get(roomId);
+        if (!existingRoom) {
+          const pausedRec = await authStore.getPausedTournament(roomId).catch(() => null);
+          if (pausedRec) {
+            const expMs = Date.parse(pausedRec.expiresAt || 0) || 0;
+            if (expMs > 0 && expMs <= Date.now()) {
+              await cleanupExpiredPausedTournaments().catch(() => {});
+            } else if (!isRejoin && intent === 'create') {
+              ws.send(JSON.stringify({
+                type: 'ROOM_EXISTS',
+                roomId,
+                creatorName: pausedRec.hostName || null,
+                message: `A paused tournament "${roomId}" is saved with this room code${pausedRec.hostName ? ` (hosted by ${pausedRec.hostName})` : ''}. Switch to Join Table to resume it, or choose a different room code.`
+              }));
+              return;
+            } else {
+              const hydrated = hydratePausedTournament(pausedRec);
+              rooms.set(roomId, hydrated);
+              existingRoom = hydrated;
+            }
+          }
+        }
 
         if (!isRejoin && intent === 'create' && existingRoom) {
           ws.send(JSON.stringify({
@@ -1923,8 +2220,11 @@ wss.on('connection', (ws, req) => {
             }));
             return;
           }
+          const alreadySeatedAccount = existingRoom
+            ? (existingRoom.players || []).some(p => p && p.userId === authUser.id)
+            : false;
           const requiredMinChips = targetRules.eliminationEnabled ? getTournamentBuyInChips(targetRules) : 1;
-          if ((authUser.chips || 0) < requiredMinChips) {
+          if (!alreadySeatedAccount && (authUser.chips || 0) < requiredMinChips) {
             ws.send(JSON.stringify({
               type: 'INSUFFICIENT_CHIPS',
               roomId,
@@ -1945,6 +2245,7 @@ wss.on('connection', (ws, req) => {
             hasStarted: false,
             creatorId: null,
             creatorName: null,
+            creatorUserId: null,
             createdAt: createdNow,
             startedAt: null,
             handStartedAt: null,
@@ -2021,6 +2322,10 @@ wss.on('connection', (ws, req) => {
           }
           playerId = existingPlayer.id;
           if (!userRoom.creatorId) {
+            userRoom.creatorId = existingPlayer.id;
+            userRoom.creatorName = existingPlayer.name;
+            userRoom.creatorUserId = existingPlayer.userId || null;
+          } else if (userRoom.creatorUserId && authUser && userRoom.creatorUserId === authUser.id) {
             userRoom.creatorId = existingPlayer.id;
             userRoom.creatorName = existingPlayer.name;
           }
@@ -2182,6 +2487,7 @@ wss.on('connection', (ws, req) => {
         if (!userRoom.creatorId) {
           userRoom.creatorId = newPlayer.id;
           userRoom.creatorName = newPlayer.name;
+          userRoom.creatorUserId = newPlayer.userId || null;
         }
         if (isReturningSeat) {
           userRoom.lastAction = `${newPlayer.name} rejoined the table.`;
@@ -2811,8 +3117,119 @@ wss.on('connection', (ws, req) => {
         }
       }
 
+      if (data.type === 'PAUSE_TOURNAMENT' && userRoom) {
+        if (!userRoom.rules?.eliminationEnabled || userRoom.tournamentFinished) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'Only active tournaments can be paused and saved.' }));
+          }
+          return;
+        }
+        if (userRoom.status !== 'ROUND_OVER') {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'Finish the current hand first before pausing the tournament.' }));
+          }
+          return;
+        }
+        if (!isRoomHost(userRoom, playerId, authUser)) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: `Only ${userRoom.creatorName || 'the host'} can pause and save the tournament.` }));
+          }
+          return;
+        }
+        const expiresAtDate = new Date(Date.now() + PAUSED_TOURNAMENT_TTL_MS);
+        const snapshot = serializePausedTournament(userRoom);
+        try {
+          await authStore.savePausedTournament({
+            roomId: userRoom.id,
+            hostUserId: snapshot.hostUserId,
+            hostName: snapshot.hostName,
+            isChipsTable: Boolean(userRoom.rules?.isChipsTable),
+            tournamentPot: Number(userRoom.tournamentPot) || 0,
+            handNumber: Number(userRoom.handNumber) || 1,
+            playerUserIds: snapshot.playerUserIds,
+            state: snapshot.state,
+            expiresAt: expiresAtDate
+          });
+        } catch (err) {
+          console.error('[paused-tournament] Failed to save tournament:', err?.message || 'Unknown error');
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'Could not save tournament right now. Please try again.' }));
+          }
+          return;
+        }
+        const potMsg = userRoom.tournamentPotActive && !userRoom.tournamentPotAwarded && Number(userRoom.tournamentPot) > 0
+          ? ` Buy-In pot (${Number(userRoom.tournamentPot).toLocaleString()} Chips) stays safely frozen.`
+          : '';
+        const pausedMsg = `⏸️ Tournament "${userRoom.id}" paused & saved after Hand #${userRoom.handNumber || 1}.${potMsg} Rejoin anytime within 7 days using code "${userRoom.id}".`;
+        userRoom.players.forEach(p => {
+          if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+            try {
+              p.ws.send(JSON.stringify({
+                type: 'TOURNAMENT_PAUSED',
+                roomId: userRoom.id,
+                handNumber: Number(userRoom.handNumber) || 1,
+                potAmount: Number(userRoom.tournamentPot) || 0,
+                expiresAt: expiresAtDate.toISOString(),
+                message: pausedMsg
+              }));
+            } catch (_) {}
+          }
+        });
+        clearRoomTimers(userRoom);
+        rooms.delete(userRoom.id);
+        return;
+      }
+
+      if (data.type === 'RESUME_TOURNAMENT' && userRoom && userRoom.status === 'PAUSED') {
+        if (!isRoomHost(userRoom, playerId, authUser)) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: `Only ${userRoom.creatorName || 'the host'} can resume the tournament.` }));
+          }
+          return;
+        }
+        const surviving = (userRoom.players || []).filter(p => p && !p.isEliminated && !p.hasLeft);
+        const onlineSurviving = surviving.filter(p => p.ws && p.ws.readyState === WebSocket.OPEN);
+        const offlineSurviving = surviving.filter(p => !p.ws || p.ws.readyState !== WebSocket.OPEN);
+        if (onlineSurviving.length < 2) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'At least 2 active players must be online to resume the tournament.' }));
+          }
+          return;
+        }
+        if (offlineSurviving.length > 0 && !data.force) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+              type: 'INVALID_MOVE',
+              message: `Waiting for ${offlineSurviving.map(p => p.name).join(', ')} to come online before resuming.`
+            }));
+          }
+          return;
+        }
+        // Atomically claim the saved snapshot so concurrent resume/end calls cannot race or double-refund
+        const claimedForResume = await authStore.deletePausedTournament(userRoom.id).catch(() => null);
+        if (!claimedForResume) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'This paused tournament was already resumed or ended.' }));
+          }
+          return;
+        }
+        for (const pl of onlineSurviving) {
+          if (pl.userId) {
+            const freshUser = await authStore.getUserById(pl.userId).catch(() => null);
+            if (freshUser) pl.chips = freshUser.chips;
+          }
+        }
+        userRoom.pausedAt = null;
+        userRoom.expiresAt = null;
+        userRoom.status = 'ROUND_OVER';
+        userRoom.lastAction = `▶️ Tournament resumed by ${userRoom.creatorName || 'Host'}!`;
+        dealNextHand(userRoom);
+        broadcastRoom(userRoom);
+        return;
+      }
+
       if (data.type === 'CLOSE_ROOM') {
-        if (userRoom.creatorId && userRoom.creatorId !== playerId) {
+        if (!isRoomHost(userRoom, playerId, authUser)) {
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({
               type: 'INVALID_MOVE',
@@ -2820,6 +3237,15 @@ wss.on('connection', (ws, req) => {
             }));
           }
           return;
+        }
+        if (userRoom.status === 'PAUSED') {
+          const claimedForClose = await authStore.deletePausedTournament(userRoom.id).catch(() => null);
+          if (!claimedForClose) {
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'This paused tournament was already ended or resumed.' }));
+            }
+            return;
+          }
         }
         const closingPlayer = userRoom.players.find(p => p.id === playerId);
         const closingName = closingPlayer ? closingPlayer.name : 'A player';
@@ -2846,6 +3272,18 @@ wss.on('connection', (ws, req) => {
       if (data.type === 'LEAVE_SESSION') {
         const leavingPlayer = userRoom.players.find(p => p.id === playerId);
         if (!leavingPlayer) return;
+
+        if (userRoom.status === 'PAUSED') {
+          leavingPlayer.ws = null;
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+              type: 'SESSION_LEFT',
+              message: `Left paused tournament "${userRoom.id}". Your seat and scores remain safely saved for 7 days.`
+            }));
+          }
+          broadcastRoom(userRoom);
+          return;
+        }
 
         const wasPlaying = userRoom.status === 'PLAYING' || userRoom.status === 'GROUPING';
 
@@ -3240,6 +3678,12 @@ server.listen(PORT, '0.0.0.0', () => {
     void statsStore.warmup();
   }
   if (authStore.isPersisted()) {
-    void authStore.warmup();
+    void authStore.warmup().then(() => cleanupExpiredPausedTournaments().catch(() => {}));
+  } else {
+    void cleanupExpiredPausedTournaments().catch(() => {});
   }
+  const pausedSweepTimer = setInterval(() => {
+    void cleanupExpiredPausedTournaments().catch(() => {});
+  }, 15 * 60 * 1000);
+  if (typeof pausedSweepTimer.unref === 'function') pausedSweepTimer.unref();
 });
