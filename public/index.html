@@ -3674,6 +3674,90 @@ body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
   font-size: 12px;
   cursor: pointer;
 }
+.paused-tourneys-section {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(217, 182, 92, 0.14), rgba(10, 38, 28, 0.85));
+  border: 1px solid rgba(241, 210, 122, 0.45);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+}
+.paused-tourneys-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef08a;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.paused-tourney-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(3, 14, 10, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.paused-tourney-card + .paused-tourney-card { margin-top: 6px; }
+.paused-tourney-info { font-size: 12px; line-height: 1.35; color: #e2e8f0; min-width: 0; }
+.paused-tourney-meta { font-size: 11px; color: #b8c9bf; margin-top: 2px; }
+.paused-tourney-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.btn-paused-resume {
+  background: linear-gradient(135deg, #22c55e, #15803d);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-paused-end {
+  background: rgba(244, 63, 94, 0.14);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.4);
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.paused-modal-content {
+  max-width: 680px !important;
+  width: 94vw !important;
+  padding: 24px 26px !important;
+  border-radius: 20px !important;
+  border-top: 4px solid #f1d27a !important;
+  box-shadow: 0 28px 70px rgba(0,0,0,0.72) !important;
+}
+.paused-presence-list {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.paused-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(217, 182, 92, 0.12);
+  border: 1px solid rgba(241, 210, 122, 0.35);
+  color: #fef08a;
+  font-size: 12px;
+  font-weight: 700;
+}
 @keyframes lobbyFieldShake {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-5px); }
@@ -4995,13 +5079,6 @@ input.input-highlight-warning {
   border-color: rgba(241, 210, 122, 0.55);
   color: #fef08a;
 }
-.table-type-note {
-  font-size: 11px;
-  color: #9cb5a8;
-  margin: 5px 2px 0;
-  line-height: 1.35;
-}
-.table-type-note.is-chips { color: #fde68a; }
 .lobby-mode-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -5106,45 +5183,85 @@ input.input-highlight-warning {
   border-color: rgba(241, 210, 122, 0.62);
   color: #fef3c7;
 }
-.lobby-tourney-inline {
+.create-seg-btn.is-tourney.is-active {
+  background: linear-gradient(135deg, rgba(241, 210, 122, 0.3), rgba(92, 66, 16, 0.92));
+  border-color: rgba(241, 210, 122, 0.72);
+  color: #fef3c7;
+  box-shadow: 0 1px 8px rgba(241, 210, 122, 0.16);
+}
+.lobby-tourney-card {
+  margin: 4px 0 9px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(3, 14, 10, 0.56);
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+.lobby-tourney-card.is-active {
+  border-color: rgba(241, 210, 122, 0.58);
+  background: linear-gradient(135deg, rgba(217, 182, 92, 0.12), rgba(6, 26, 18, 0.84));
+  box-shadow: 0 0 0 1px rgba(241, 210, 122, 0.14), 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+.lobby-tourney-head {
   display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.lobby-tourney-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f1f5f9;
+  letter-spacing: 0.01em;
+}
+.lobby-tourney-card.is-active .lobby-tourney-title { color: #fef08a; }
+.lobby-tourney-caption {
+  font-size: 10.5px;
+  font-weight: 650;
+  color: #9cb5a8;
+}
+.lobby-tourney-card.is-active .lobby-tourney-caption { color: #fde68a; }
+.lobby-tourney-limit {
+  display: none;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 2px 2px 9px;
-  padding: 2px 0;
-}
-.lobby-tourney-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 800;
-  color: #e2e8f0;
-  cursor: pointer;
-  user-select: none;
-}
-.lobby-tourney-check input { width: 15px; height: 15px; accent-color: #f1d27a; cursor: pointer; margin: 0; }
-.lobby-tourney-limit {
-  display: none;
-  align-items: center;
-  gap: 5px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(241, 210, 122, 0.22);
   font-size: 11px;
   font-weight: 700;
   color: #fde68a;
 }
-.lobby-tourney-inline.is-active .lobby-tourney-limit { display: inline-flex; }
+.lobby-tourney-card.is-active .lobby-tourney-limit { display: flex; }
+.lobby-tourney-limit-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
 .lobby-tourney-limit input {
   width: 68px;
   padding: 3px 6px;
   border-radius: 6px;
-  border: 1px solid rgba(241, 210, 122, 0.45);
-  background: rgba(3, 12, 8, 0.85);
+  border: 1px solid rgba(241, 210, 122, 0.48);
+  background: rgba(3, 12, 8, 0.88);
   color: #fef08a;
   font-size: 12px;
   font-weight: 800;
   text-align: center;
+}
+.lobby-tourney-limit-hint {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #b8c9bf;
+}
+.lobby-tourney-buyin {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef08a;
+  white-space: nowrap;
 }
 .btn-rand-code {
   padding: 0 10px;
@@ -5581,6 +5698,7 @@ input.input-highlight-warning {
       <button type="button" class="btn-rejoin-dismiss" onclick="dismissRejoinBanner()" title="Dismiss">✕</button>
     </div>
   </div>
+  <div id="pausedTournamentsSection" class="paused-tourneys-section" style="display:none;"></div>
 
   <label class="field-label" for="playerName" style="margin-top:8px;">Your Name</label>
   <input id="playerName" placeholder="Enter your name" value="" autocomplete="name" maxlength="32" oninput="clearLobbyFieldFeedback('name')" onkeydown="if (event.key === 'Enter') { event.preventDefault(); joinRoom(); }" />
@@ -5624,18 +5742,25 @@ input.input-highlight-warning {
             <button type="button" id="btnTypeFriendly" class="create-seg-btn is-friendly is-active" onclick="updateLobbyTableType(false)">🤝 Friendly</button>
             <button type="button" id="btnTypeChips" class="create-seg-btn is-chips" onclick="updateLobbyTableType(true)">🪙 Chips</button>
           </div>
-          <div id="lobbyTableTypeNote" class="table-type-note" style="display:none;"></div>
         </div>
 
-        <div id="lobbyTourneyBar" class="lobby-tourney-inline">
-          <label class="lobby-tourney-check" title="Track points toward an elimination cutoff without changing deadwood or other table rules">
-            <input type="checkbox" id="chkLobbyTournament" onchange="updateLobbyRuleField('eliminationEnabled', this.checked)" />
-            <span>🏆 Tournament Mode</span>
-          </label>
+        <div id="lobbyTourneyBar" class="lobby-tourney-card">
+          <div class="lobby-tourney-head">
+            <span class="lobby-tourney-title">Is this a tournament?</span>
+            <span id="lobbyTourneyCaption" class="lobby-tourney-caption">Continuous play</span>
+          </div>
+          <div class="create-seg-strip" role="radiogroup" aria-label="Is this a tournament?">
+            <button type="button" id="btnTourneyNo" class="create-seg-btn is-active" role="radio" aria-checked="true" onclick="updateLobbyRuleField('eliminationEnabled', false)">No</button>
+            <button type="button" id="btnTourneyYes" class="create-seg-btn is-tourney" role="radio" aria-checked="false" onclick="updateLobbyRuleField('eliminationEnabled', true)">🏆 Yes (Tournament)</button>
+          </div>
           <label class="lobby-tourney-limit" id="lobbyTourneyLimitWrap" title="Exceeding this cumulative score (excluding Honors) eliminates the player">
-            Cutoff:
-            <input type="number" id="lobbyTourneyScoreLimit" min="100" max="5000" step="50" value="500" onchange="updateLobbyRuleField('scoreLimit', this.value)" />
-            pts
+            <span class="lobby-tourney-limit-input">
+              Elimination cutoff:
+              <input type="number" id="lobbyTourneyScoreLimit" min="100" max="5000" step="50" value="500" onchange="updateLobbyRuleField('scoreLimit', this.value)" />
+              pts
+              <span class="lobby-tourney-limit-hint">(excl. Honors)</span>
+            </span>
+            <span id="lobbyTourneyBuyIn" class="lobby-tourney-buyin" style="display:none;"></span>
           </label>
         </div>
 
@@ -6032,6 +6157,9 @@ input.input-highlight-warning {
       <button id="btnContinueResults" class="btn-action btn-declare" onclick="continueFromResults()">
         <span id="btnContinueResultsText"><b>Continue</b><small class="action-sub">next hand</small></span>
       </button>
+      <button id="btnPauseTournamentResults" type="button" class="btn-action" style="display:none; background:rgba(217,182,92,0.16); border:1px solid rgba(241,210,122,0.55); color:#fef08a;" onclick="promptPauseTournament()">
+        <span><b>⏸️ Pause &amp; Save</b><small class="action-sub">resume within 7 days</small></span>
+      </button>
       <button id="btnReturnLobbyResults" type="button" class="btn-action" style="display:none; background:rgba(255,255,255,0.08); border:1px solid rgba(217,182,92,0.45); color:#f1d27a;" onclick="returnToLobbyFromPractice()">
         <span><b>🏠 Return to Lobby</b><small class="action-sub">back to start screen</small></span>
       </button>
@@ -6039,6 +6167,24 @@ input.input-highlight-warning {
     <div id="nextHandStatus" style="margin-top:10px; color:var(--text-secondary); font-size:12px; text-align:center;">
       Next hand will begin once all seated players hit Continue.
     </div>
+  </div>
+</div>
+
+<!-- Paused Tournament Resume Waiting Room Modal -->
+<div id="pausedTournamentModal" class="modal" style="display:none;">
+  <div class="modal-content paused-modal-content">
+    <h2 id="pausedModalTitle" class="modal-winner" style="margin:0; font-size:22px;">⏸️ Tournament Paused</h2>
+    <div id="pausedModalSummary" class="paused-summary-bar"></div>
+    <div style="margin-top:16px;">
+      <h3 style="font-size:13px; margin-bottom:8px; color:var(--accent-gold-soft); text-transform:uppercase; letter-spacing:0.5px;">Saved Standings</h3>
+      <div id="pausedModalLeaderboard"></div>
+    </div>
+    <div style="margin-top:16px; padding:12px 14px; border-radius:10px; background:rgba(255,255,255,0.035); border:1px solid rgba(217,182,92,0.25); text-align:center;">
+      <div style="font-size:12px; font-weight:800; color:#f1d27a;">Player Presence</div>
+      <div id="pausedModalPresence" class="paused-presence-list"></div>
+    </div>
+    <div id="pausedModalActions" style="margin-top:18px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;"></div>
+    <div id="pausedModalNote" style="margin-top:10px; color:var(--text-secondary); font-size:12px; text-align:center;"></div>
   </div>
 </div>
 
@@ -7817,15 +7963,20 @@ input.input-highlight-warning {
       joinPreviewRoomData = data;
       const r = data.rules || {};
       const hostBit = data.creatorName ? ` &bull; Host: <strong>${escapeHtml(data.creatorName)}</strong>` : '';
-      const statusHtml = data.hasStarted
-        ? `🟡 In progress: <strong>${escapeHtml(data.roomId)}</strong> (${data.playerCount}/${data.maxPlayers}${hostBit})`
-        : `🟢 Open: <strong>${escapeHtml(data.roomId)}</strong> (${data.playerCount}/${data.maxPlayers}${hostBit})`;
+      const isPausedPreview = data.status === 'PAUSED';
+      const pausedExpBit = isPausedPreview && data.expiresAt ? ` &bull; ${escapeHtml(formatPausedExpiry(data.expiresAt))}` : '';
+      const statusHtml = isPausedPreview
+        ? `⏸️ Paused Tournament: <strong>${escapeHtml(data.roomId)}</strong> (Hand #${Number(data.handNumber) || 1}${pausedExpBit}${hostBit})`
+        : (data.hasStarted
+          ? `🟡 In progress: <strong>${escapeHtml(data.roomId)}</strong> (${data.playerCount}/${data.maxPlayers}${hostBit})`
+          : `🟢 Open: <strong>${escapeHtml(data.roomId)}</strong> (${data.playerCount}/${data.maxPlayers}${hostBit})`);
       const dwText = r.maxDeadwood ? `${r.maxDeadwood} Penalty Cap` : 'No Penalty Cap';
       const chipsText = r.isChipsTable ? `🪙 Chips (${r.pointsPerChip}P / ${r.honorsPerChip}H)` : '🤝 Friendly';
       const badges = [
         `<span class="join-preview-badge">${escapeHtml(r.presetName || 'Classic South Indian')}</span>`,
         `<span class="join-preview-badge">${chipsText}</span>`,
         r.eliminationEnabled ? `<span class="join-preview-badge is-gold">🏆 Tournament ≤${r.scoreLimit}</span>` : '',
+        isPausedPreview && data.tournamentPot > 0 ? `<span class="join-preview-badge is-gold">Pot: ${Number(data.tournamentPot).toLocaleString()} Chips</span>` : '',
         `<span class="join-preview-badge">${r.honorsEnabled === false ? 'No Honors' : 'Honors On'}</span>`,
         r.allowCancelDeclaration === false ? `<span class="join-preview-badge">No Cancel Declare</span>` : '',
         `<span class="join-preview-badge">${dwText}</span>`
@@ -7899,8 +8050,11 @@ input.input-highlight-warning {
     const btnCasual = document.getElementById('btnPresetCasual');
     const styleDesc = document.getElementById('tableStyleDesc');
     const tourneyBar = document.getElementById('lobbyTourneyBar');
-    const tourneyChk = document.getElementById('chkLobbyTournament');
+    const tourneyNo = document.getElementById('btnTourneyNo');
+    const tourneyYes = document.getElementById('btnTourneyYes');
+    const tourneyCaption = document.getElementById('lobbyTourneyCaption');
     const tourneyLimit = document.getElementById('lobbyTourneyScoreLimit');
+    const isTourney = Boolean(r.eliminationEnabled);
     if (btnClassic) {
       btnClassic.classList.toggle('is-active', baseKey === 'classic');
       btnClassic.setAttribute('aria-checked', baseKey === 'classic' ? 'true' : 'false');
@@ -7915,8 +8069,18 @@ input.input-highlight-warning {
         ? 'Honors On, Club Rules'
         : (baseKey === 'casual' ? 'No Honors, Relaxed Rules' : 'Custom Rules Active');
     }
-    if (tourneyBar) tourneyBar.classList.toggle('is-active', Boolean(r.eliminationEnabled));
-    if (tourneyChk) tourneyChk.checked = Boolean(r.eliminationEnabled);
+    if (tourneyBar) tourneyBar.classList.toggle('is-active', isTourney);
+    if (tourneyNo) {
+      tourneyNo.classList.toggle('is-active', !isTourney);
+      tourneyNo.setAttribute('aria-checked', !isTourney ? 'true' : 'false');
+    }
+    if (tourneyYes) {
+      tourneyYes.classList.toggle('is-active', isTourney);
+      tourneyYes.setAttribute('aria-checked', isTourney ? 'true' : 'false');
+    }
+    if (tourneyCaption) {
+      tourneyCaption.innerText = isTourney ? 'Elimination mode' : 'Continuous play';
+    }
     if (tourneyLimit && document.activeElement !== tourneyLimit) {
       tourneyLimit.value = String(r.scoreLimit || 500);
     }
@@ -8264,26 +8428,18 @@ input.input-highlight-warning {
     const btnFriendly = document.getElementById('btnTypeFriendly');
     const btnChips = document.getElementById('btnTypeChips');
     const modeCap = document.getElementById('lobbyModeCaption');
-    const note = document.getElementById('lobbyTableTypeNote');
+    const buyInEl = document.getElementById('lobbyTourneyBuyIn');
     if (btnFriendly) btnFriendly.classList.toggle('is-active', !isChips);
     if (btnChips) btnChips.classList.toggle('is-active', isChips);
     if (modeCap) modeCap.innerText = isChips ? 'Sign-In Required' : 'No Chips • Guests OK';
-    if (note) {
-      note.classList.toggle('is-chips', isChips);
-      if (isChips) {
-        note.style.display = 'block';
+    if (buyInEl) {
+      if (isChips && r.eliminationEnabled) {
         const buyIn = getClientTournamentBuyIn(r);
-        const honorsBit = r.honorsEnabled ? `${r.honorsPerChip} honors` : 'Honors Off';
-        const roundSuffix = r.chipRounding === 'floor' ? ' • Round Down' : (r.chipRounding === 'ceil' ? ' • Round Up' : '');
-        const rateTxt = r.eliminationEnabled
-          ? `Buy-in: ${buyIn} Chips • ${honorsBit}${roundSuffix}`
-          : (r.honorsEnabled ? `${r.pointsPerChip} pts • ${r.honorsPerChip} honors = 1 Chip${roundSuffix}` : `${r.pointsPerChip} pts = 1 Chip • Honors Off${roundSuffix}`);
-        note.innerHTML = currentAuthUser
-          ? `🪙 <strong>${escapeHtml(rateTxt)}</strong> &bull; Balance: <strong>${Number(currentAuthUser.chips || 0).toLocaleString()} Chips</strong>`
-          : `🪙 <strong>${escapeHtml(rateTxt)}</strong> (Sign in required)`;
+        buyInEl.style.display = 'inline';
+        buyInEl.textContent = `🪙 Buy-in: ${buyIn} Chips`;
       } else {
-        note.style.display = 'none';
-        note.innerText = '';
+        buyInEl.style.display = 'none';
+        buyInEl.textContent = '';
       }
     }
   }
@@ -8311,6 +8467,277 @@ input.input-highlight-warning {
       nameInput.value = nameText;
     }
     updateLobbyTableTypeUI();
+    fetchPausedTournaments();
+  }
+
+  let cachedPausedTournaments = [];
+
+  function formatPausedExpiry(expiresAtIso) {
+    const expMs = Date.parse(expiresAtIso || 0) || 0;
+    if (!expMs) return 'Expires in 7d';
+    const remMs = Math.max(0, expMs - Date.now());
+    if (remMs <= 0) return 'Expiring soon';
+    const totalHours = Math.floor(remMs / (60 * 60 * 1000));
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    if (days >= 1) return `Expires in ${days}d ${hours}h`;
+    const mins = Math.max(1, Math.floor((remMs % (60 * 60 * 1000)) / 60000));
+    return totalHours >= 1 ? `Expires in ${totalHours}h ${mins}m` : `Expires in ${mins}m`;
+  }
+
+  async function fetchPausedTournaments() {
+    const wrap = document.getElementById('pausedTournamentsSection');
+    if (!wrap) return;
+    if (!currentAuthUser) {
+      cachedPausedTournaments = [];
+      wrap.style.display = 'none';
+      wrap.innerHTML = '';
+      return;
+    }
+    try {
+      const res = await fetch('/api/tournaments/paused', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({ tournaments: [] }));
+      cachedPausedTournaments = Array.isArray(data.tournaments) ? data.tournaments : [];
+      renderPausedTournamentsLobby();
+    } catch (_) {}
+  }
+
+  function renderPausedTournamentsLobby() {
+    const wrap = document.getElementById('pausedTournamentsSection');
+    if (!wrap) return;
+    if (!currentAuthUser || !cachedPausedTournaments.length) {
+      wrap.style.display = 'none';
+      wrap.innerHTML = '';
+      return;
+    }
+    const myUid = currentAuthUser.id;
+    wrap.style.display = 'block';
+    wrap.innerHTML = `
+      <div class="paused-tourneys-header">
+        <span>⏸️ Paused Tournaments (${cachedPausedTournaments.length})</span>
+        <span style="font-size:10px; color:#b8c9bf; text-transform:none; font-weight:600;">Saved 7 days</span>
+      </div>
+      ${cachedPausedTournaments.map(t => {
+        const isHost = Boolean(t.hostUserId && t.hostUserId === myUid);
+        const potBit = t.isChipsTable && t.tournamentPot > 0
+          ? ` • 🪙 Pot: ${Number(t.tournamentPot).toLocaleString()} Chips`
+          : (t.isChipsTable ? ' • 🪙 Chips' : ' • 🤝 Friendly');
+        const namesBit = (t.playerNames || []).slice(0, 4).map(n => escapeHtml(n)).join(', ')
+          + ((t.playerNames || []).length > 4 ? ` +${t.playerNames.length - 4}` : '');
+        const safeRoom = escapeHtml(t.roomId);
+        return `
+          <div class="paused-tourney-card">
+            <div class="paused-tourney-info">
+              <div><strong>${safeRoom}</strong> <span style="color:#fde68a; font-size:11px; font-weight:700;">Hand #${Number(t.handNumber) || 1}</span>${isHost ? ' <span style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(241,210,122,0.2); color:#fef08a;">Host</span>' : ''}</div>
+              <div class="paused-tourney-meta">${Number(t.activeCount || t.playerCount || 0)} active${potBit} &bull; ${escapeHtml(formatPausedExpiry(t.expiresAt))}</div>
+              ${namesBit ? `<div class="paused-tourney-meta">${namesBit}</div>` : ''}
+            </div>
+            <div class="paused-tourney-actions">
+              <button type="button" class="btn-paused-resume" data-room="${safeRoom}" onclick="resumePausedTournamentFromLobby(this.dataset.room)">Resume</button>
+              ${isHost ? `<button type="button" class="btn-paused-end" data-room="${safeRoom}" onclick="promptEndPausedTournamentFromLobby(this.dataset.room)" title="${t.tournamentPot > 0 ? 'End & refund pot' : 'Delete saved tournament'}">${t.tournamentPot > 0 ? 'End &amp; Refund' : 'End'}</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    `;
+  }
+
+  function resumePausedTournamentFromLobby(roomId) {
+    const code = String(roomId || '').trim().toUpperCase();
+    if (!code) return;
+    const joinInp = document.getElementById('joinRoomId');
+    if (joinInp) joinInp.value = code;
+    joinRoom({ intent: 'join', roomId: code, isRejoin: true });
+  }
+
+  function promptEndPausedTournamentFromLobby(roomId) {
+    const code = String(roomId || '').trim().toUpperCase();
+    const rec = cachedPausedTournaments.find(t => t.roomId === code);
+    if (!rec) return;
+    const hasPot = rec.isChipsTable && Number(rec.tournamentPot) > 0;
+    showConfirmModal({
+      icon: '🛑',
+      title: hasPot ? 'End Tournament & Refund Pot?' : 'End Saved Tournament?',
+      badgeText: code,
+      badgeClass: 'danger',
+      message: hasPot
+        ? `This permanently deletes saved tournament <strong>${escapeHtml(code)}</strong> and refunds the frozen <strong>🪙 ${Number(rec.tournamentPot).toLocaleString()} Chips Pot</strong> back to all contributing players.`
+        : `This permanently deletes saved tournament <strong>${escapeHtml(code)}</strong>. Current standings will not be recoverable.`,
+      actionText: hasPot ? 'End & Refund' : 'End Tournament',
+      actionClass: 'danger',
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`/api/tournaments/paused/${encodeURIComponent(code)}/end`, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'fetch' }
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            window.alert(data.error || 'Could not end saved tournament.');
+            return;
+          }
+          if (data.user) {
+            currentAuthUser = data.user;
+            updateAuthUI();
+          } else {
+            fetchPausedTournaments();
+          }
+          const msg = data.refundedPotAmt > 0
+            ? `Ended "${code}" and refunded ${Number(data.refundedPotAmt).toLocaleString()} Chips pot to players.`
+            : `Ended saved tournament "${code}".`;
+          showLobbyFieldFeedback({ kind: 'info', target: 'room', message: msg });
+        } catch (_) {
+          window.alert('Network error ending saved tournament.');
+        }
+      }
+    });
+  }
+
+  function promptPauseTournament() {
+    if (isDemo || !roomState || !roomState.rules?.eliminationEnabled || roomState.tournamentFinished) return;
+    if (!isCurrentUserRoomCreator()) {
+      window.alert(`Only ${roomState.creatorName || 'the host'} can pause and save the tournament.`);
+      return;
+    }
+    const potAmt = Number(roomState.tournamentPot) || 0;
+    const potNote = roomState.tournamentPotActive && !roomState.tournamentPotAwarded && potAmt > 0
+      ? `<br><br>Your frozen <strong>🪙 ${potAmt.toLocaleString()} Chips Pot</strong> stays locked safely in the tournament until you resume (or auto-refunds after 7 days if abandoned).`
+      : '';
+    showConfirmModal({
+      icon: '⏸️',
+      title: 'Pause & Save Tournament?',
+      badgeText: 'Saved for 7 Days',
+      badgeClass: 'info',
+      message: `Saves room <strong>${escapeHtml(roomState.id)}</strong> after Hand #${Number(roomState.handNumber) || 1} with all scores, eliminations, and rules intact.${potNote}<br><br>All players will be returned to the Lobby and can resume anytime within <strong>7 days</strong>.`,
+      actionText: 'Pause & Save',
+      actionClass: 'primary',
+      onConfirm: () => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'PAUSE_TOURNAMENT' }));
+        }
+      }
+    });
+  }
+
+  function renderPausedTournamentModal() {
+    const modal = document.getElementById('pausedTournamentModal');
+    if (!modal || !roomState || roomState.status !== 'PAUSED') return;
+    const titleEl = document.getElementById('pausedModalTitle');
+    const summaryEl = document.getElementById('pausedModalSummary');
+    const boardEl = document.getElementById('pausedModalLeaderboard');
+    const presEl = document.getElementById('pausedModalPresence');
+    const actEl = document.getElementById('pausedModalActions');
+    const noteEl = document.getElementById('pausedModalNote');
+
+    const handNum = Number(roomState.handNumber) || 1;
+    const potAmt = Number(roomState.tournamentPot) || 0;
+    const isHost = isCurrentUserRoomCreator();
+    const players = roomState.players || [];
+    const surviving = players.filter(p => !p.isEliminated);
+    const onlineSurviving = surviving.filter(p => p.connected);
+    const offlineSurviving = surviving.filter(p => !p.connected);
+
+    if (titleEl) titleEl.textContent = `⏸️ Tournament Paused — ${roomState.id}`;
+    if (summaryEl) {
+      const parts = [
+        `<span>After Hand #${handNum}</span>`,
+        `<span>${escapeHtml(formatPausedExpiry(roomState.expiresAt))}</span>`
+      ];
+      if (roomState.rules?.isChipsTable && potAmt > 0) {
+        parts.push(`<span>🪙 Frozen Pot: ${potAmt.toLocaleString()} Chips</span>`);
+      }
+      parts.push(`<span>Cutoff: ≤${Number(roomState.rules?.scoreLimit) || 500} pts</span>`);
+      summaryEl.innerHTML = parts.join('<span style="opacity:0.45;">&bull;</span>');
+    }
+    if (boardEl) {
+      boardEl.innerHTML = renderSessionLeaderboardHtml(globalSessionScores, handNum);
+    }
+    if (presEl) {
+      presEl.innerHTML = players.map(p => {
+        if (p.isEliminated) {
+          return `<div class="ready-pill" style="opacity:0.65; border-color:rgba(244,63,94,0.35); color:#fca5a5;"><span>💀</span><span><b>${escapeHtml(p.name)}</b>: OUT</span></div>`;
+        }
+        return `<div class="ready-pill ${p.connected ? 'is-ready' : 'is-waiting'}"><span>${p.connected ? '🟢' : '⚪'}</span><span><b>${escapeHtml(p.name)}</b>: ${p.connected ? 'Online' : 'Waiting'}</span></div>`;
+      }).join('');
+    }
+    if (actEl) {
+      const btns = [];
+      if (isHost) {
+        const canResume = onlineSurviving.length >= 2;
+        const allOnline = offlineSurviving.length === 0;
+        const label = allOnline ? '▶️ Resume Next Hand' : `▶️ Resume (${onlineSurviving.length}/${surviving.length})`;
+        btns.push(`<button type="button" class="btn-action btn-declare" ${canResume ? '' : 'disabled'} onclick="promptResumeTournament()"><span><b>${label}</b><small class="action-sub">${allOnline ? `deal Hand #${handNum + 1}` : (canResume ? 'start without missing' : 'need ≥2 online')}</small></span></button>`);
+        btns.push(`<button type="button" class="btn-action" style="background:rgba(244,63,94,0.16); border:1px solid rgba(244,63,94,0.45); color:#fda4af;" onclick="promptClosePausedTournament()"><span><b>${potAmt > 0 ? 'End &amp; Refund' : 'End Tournament'}</b><small class="action-sub">${potAmt > 0 ? 'refund Buy-In pot' : 'delete saved game'}</small></span></button>`);
+      }
+      btns.push(`<button type="button" class="btn-action" style="background:rgba(255,255,255,0.08); border:1px solid rgba(217,182,92,0.4); color:#f1d27a;" onclick="leavePausedTournament()"><span><b>🏠 Leave to Lobby</b><small class="action-sub">seat stays saved</small></span></button>`);
+      actEl.innerHTML = btns.join('');
+    }
+    if (noteEl) {
+      if (isHost) {
+        noteEl.textContent = offlineSurviving.length === 0
+          ? 'All active players are back online — click Resume Next Hand whenever ready.'
+          : `Waiting for ${offlineSurviving.map(p => p.name).join(', ')} to rejoin with room code "${roomState.id}".`;
+      } else {
+        noteEl.textContent = `Waiting for host (${roomState.creatorName || 'Host'}) to resume the next hand.`;
+      }
+    }
+    modal.style.display = 'flex';
+  }
+
+  function promptResumeTournament() {
+    if (!roomState || roomState.status !== 'PAUSED' || !isCurrentUserRoomCreator()) return;
+    const surviving = (roomState.players || []).filter(p => !p.isEliminated);
+    const offline = surviving.filter(p => !p.connected);
+    if (offline.length === 0) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'RESUME_TOURNAMENT', force: false }));
+      }
+      return;
+    }
+    showConfirmModal({
+      icon: '▶️',
+      title: 'Resume Without Missing Players?',
+      badgeText: `${offline.length} Offline`,
+      badgeClass: 'info',
+      message: `<strong>${offline.map(p => escapeHtml(p.name)).join(', ')}</strong> ${offline.length === 1 ? 'is' : 'are'} not online yet.<br><br>Resuming now removes offline players from the active deal and deals the next hand immediately.`,
+      actionText: 'Resume Anyway',
+      actionClass: 'primary',
+      onConfirm: () => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'RESUME_TOURNAMENT', force: true }));
+        }
+      }
+    });
+  }
+
+  function promptClosePausedTournament() {
+    if (!roomState || roomState.status !== 'PAUSED' || !isCurrentUserRoomCreator()) return;
+    const potAmt = Number(roomState.tournamentPot) || 0;
+    showConfirmModal({
+      icon: '🛑',
+      title: potAmt > 0 ? 'End Tournament & Refund Pot?' : 'End Saved Tournament?',
+      badgeText: roomState.id,
+      badgeClass: 'danger',
+      message: potAmt > 0
+        ? `This closes and deletes paused tournament <strong>${escapeHtml(roomState.id)}</strong> and refunds the <strong>🪙 ${potAmt.toLocaleString()} Chips Pot</strong> back to contributing players.`
+        : `This permanently closes and deletes paused tournament <strong>${escapeHtml(roomState.id)}</strong>.`,
+      actionText: potAmt > 0 ? 'End & Refund' : 'End Tournament',
+      actionClass: 'danger',
+      onConfirm: () => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'CLOSE_ROOM' }));
+        }
+      }
+    });
+  }
+
+  function leavePausedTournament() {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'LEAVE_SESSION' }));
+    } else {
+      resetToLobbyScreen('Left paused tournament. Your seat remains saved.');
+    }
   }
 
   function showAuthModalError(message) {
@@ -9318,6 +9745,8 @@ input.input-highlight-warning {
     if (typeof dismissTableNotice === 'function') dismissTableNotice();
     const resultModal = document.getElementById('resultModal');
     if (resultModal) resultModal.style.display = 'none';
+    const pausedModal = document.getElementById('pausedTournamentModal');
+    if (pausedModal) pausedModal.style.display = 'none';
     const groupingModal = document.getElementById('groupingWaitModal');
     if (groupingModal) groupingModal.style.display = 'none';
     const maalModal = document.getElementById('maalModal');
@@ -9347,6 +9776,7 @@ input.input-highlight-warning {
     renderLobbyRulesPanel();
     renderRulesButtonState();
     syncSoloPracticeLobbyOption();
+    fetchPausedTournaments();
     if (lobbyMode === 'join') scheduleJoinRoomPreview(true);
 
     if (message) {
@@ -9792,6 +10222,12 @@ input.input-highlight-warning {
         return;
       }
 
+      if (msg.type === 'TOURNAMENT_PAUSED') {
+        resetToLobbyScreen(msg.message || 'Tournament paused & saved for 7 days.');
+        fetchPausedTournaments();
+        return;
+      }
+
       if (msg.type === 'SESSION_LEFT') {
         resetToLobbyScreen(msg.message || 'You left the session.');
         return;
@@ -9874,16 +10310,33 @@ input.input-highlight-warning {
             renderRulesCustomizeTab();
           }
 
-          if (roomState?.status === 'ROUND_OVER') {
+          if (roomState?.status === 'PAUSED') {
             declarationMode = false;
             declarationGroups = [];
             resetDeclarationAuxState();
             hasInitializedGroupingPhase = false;
+            const resModal = document.getElementById('resultModal');
+            if (resModal) resModal.style.display = 'none';
+            const grpModal = document.getElementById('groupingWaitModal');
+            if (grpModal) grpModal.style.display = 'none';
+            renderPausedTournamentModal();
+          } else if (roomState?.status === 'ROUND_OVER') {
+            declarationMode = false;
+            declarationGroups = [];
+            resetDeclarationAuxState();
+            hasInitializedGroupingPhase = false;
+            const pausedModalEl = document.getElementById('pausedTournamentModal');
+            if (pausedModalEl) pausedModalEl.style.display = 'none';
             const readyMap = {};
             (roomState.players || []).forEach(p => {
               readyMap[p.id] = Boolean(p.readyForNextHand);
             });
             renderReadinessList(readyMap);
+            const pauseResBtn = document.getElementById('btnPauseTournamentResults');
+            if (pauseResBtn) {
+              const showPause = !isDemo && Boolean(roomState.rules?.eliminationEnabled) && !roomState.tournamentFinished && isCurrentUserRoomCreator();
+              pauseResBtn.style.display = showPause ? 'inline-flex' : 'none';
+            }
           } else if (roomState?.status === 'PLAYING' || roomState?.status === 'LOBBY') {
             if (roomState?.status === 'LOBBY') {
               declarationMode = false;
@@ -9894,6 +10347,8 @@ input.input-highlight-warning {
             }
             const resModal = document.getElementById('resultModal');
             if (resModal) resModal.style.display = 'none';
+            const pausedModalEl = document.getElementById('pausedTournamentModal');
+            if (pausedModalEl) pausedModalEl.style.display = 'none';
           }
 
           const isNewHand = prevHandNum !== undefined && roomState?.handNumber !== undefined && roomState.handNumber !== prevHandNum;
@@ -20047,6 +20502,11 @@ input.input-highlight-warning {
     }
     if (returnLobbyBtn) {
       returnLobbyBtn.style.display = isDemo ? 'inline-flex' : 'none';
+    }
+    const pauseResultsBtn = document.getElementById('btnPauseTournamentResults');
+    if (pauseResultsBtn) {
+      const canPause = !isDemo && Boolean(roomState?.rules?.eliminationEnabled) && !data.tournamentFinished && !roomState?.tournamentFinished && isCurrentUserRoomCreator();
+      pauseResultsBtn.style.display = canPause ? 'inline-flex' : 'none';
     }
     if (data.tournamentFinished) {
       if (btnText) btnText.innerHTML = '<b>🏆 New Tournament</b><small class="action-sub">reset scores &amp; play</small>';
