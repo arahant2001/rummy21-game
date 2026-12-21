@@ -5529,19 +5529,15 @@ input.input-highlight-warning {
       </div>
     </div>
 
-    <div class="lobby-path-card" id="soloPracticeCard">
+    <div class="lobby-path-card is-tutorial" id="soloPracticeCard">
       <div class="lobby-path-head">
         <span class="lobby-path-title">🃏 Solo Practice</span>
       </div>
-      <div class="lobby-path-desc">Play offline at your own pace with simulated table players — no server or room code needed.</div>
-      <button type="button" class="lobby-path-action" id="btnStartSoloPractice" onclick="launchSoloPractice()">
+      <div class="lobby-path-desc">Play offline at your own pace with simulated table players — starts with the step-by-step Guided Lesson (you can exit it anytime).</div>
+      <button type="button" class="lobby-path-action is-tutorial-btn" id="btnStartSoloPractice" onclick="launchSoloPractice()">
         <span id="btnStartSoloLabel">Start Solo Practice</span>
         <span>▶</span>
       </button>
-      <label class="solo-guided-toggle">
-        <input type="checkbox" id="soloGuidedCheckbox" onchange="onSoloGuidedToggleChange(this.checked)" />
-        <span>Include <strong>Guided Lesson</strong> <span class="solo-guided-hint">(step-by-step walkthrough &mdash; recommended for first-time players)</span></span>
-      </label>
     </div>
   </div>
 
@@ -8031,42 +8027,25 @@ input.input-highlight-warning {
   function markGuidedLessonDone() {
     try {
       localStorage.setItem('rummy_guided_lesson_done', '1');
-      localStorage.setItem('rummy_solo_guided_pref', 'off');
     } catch (_) {}
     syncSoloPracticeLobbyOption();
   }
-  function applySoloPracticeLobbyVisuals(includeGuided) {
+  function applySoloPracticeLobbyVisuals() {
     const card = document.getElementById('soloPracticeCard');
     const tag = document.getElementById('soloPracticeTag');
     const btn = document.getElementById('btnStartSoloPractice');
     const lbl = document.getElementById('btnStartSoloLabel');
-    if (card) card.classList.toggle('is-tutorial', Boolean(includeGuided));
-    if (tag) tag.innerText = includeGuided ? 'Guided Lesson' : 'Offline Solo';
-    if (btn) btn.classList.toggle('is-tutorial-btn', Boolean(includeGuided));
-    if (lbl) lbl.innerText = includeGuided ? 'Start Solo Practice (with Guided Lesson)' : 'Start Solo Practice';
+    if (card) card.classList.add('is-tutorial');
+    if (tag) tag.innerText = 'Guided Lesson';
+    if (btn) btn.classList.add('is-tutorial-btn');
+    if (lbl) lbl.innerText = 'Start Solo Practice';
   }
   function syncSoloPracticeLobbyOption() {
-    const cb = document.getElementById('soloGuidedCheckbox');
-    let pref = null;
-    try { pref = localStorage.getItem('rummy_solo_guided_pref'); } catch (_) {}
-    const shouldCheck = pref === 'on' ? true : (pref === 'off' ? false : !isGuidedLessonPreviouslyDone());
-    if (cb) cb.checked = shouldCheck;
-    applySoloPracticeLobbyVisuals(shouldCheck);
-  }
-  function onSoloGuidedToggleChange(checked) {
-    const val = Boolean(checked);
-    try { localStorage.setItem('rummy_solo_guided_pref', val ? 'on' : 'off'); } catch (_) {}
-    applySoloPracticeLobbyVisuals(val);
+    applySoloPracticeLobbyVisuals();
   }
   function launchSoloPractice() {
-    const cb = document.getElementById('soloGuidedCheckbox');
-    if (cb && cb.checked) {
-      startGuidedPractice();
-    } else {
-      startDemoMode();
-    }
+    startGuidedPractice();
   }
-  window.onSoloGuidedToggleChange = onSoloGuidedToggleChange;
   window.launchSoloPractice = launchSoloPractice;
 
   // --- Auth & Chips Wallet State (Option B: Guest by default, bearer token kept in memory only) ---
