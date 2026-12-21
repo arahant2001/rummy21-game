@@ -1,11 +1,12 @@
 export const SUITS = ['♠', '♥', '♦', '♣'];
 export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 export const MAX_PLAYERS = 10;
+export const AUTO_MAX_PLAYERS = 12;
 export const MIN_NON_HAND_CARDS = 20; // 1 Cut Card + 1 Initial Discard + at least 18 Stock cards
 
 export const DEFAULT_RULES = {
   presetName: 'Classic South Indian',
-  decks: 3,
+  decks: 'auto',
   cardsPerPlayer: 21,
   poochiesPerDeck: 1,
   marriagePts: 50,
@@ -76,8 +77,26 @@ export function shuffleCards(cards) {
   return cards;
 }
 
+export function isAutoDecks(decks) {
+  return typeof decks === 'string' && decks.trim().toLowerCase() === 'auto';
+}
+
+export function resolveDeckCount(rules = DEFAULT_RULES, playerCount = 2) {
+  if (rules?.decks === undefined || rules?.decks === null || rules?.decks === '' || isAutoDecks(rules?.decks)) {
+    const cardsPerPlayer = clampInt(rules?.cardsPerPlayer, 13, 28, DEFAULT_RULES.cardsPerPlayer);
+    const poochies = clampInt(rules?.poochiesPerDeck, 0, 2, DEFAULT_RULES.poochiesPerDeck);
+    const cardsPerPack = 52 + poochies;
+    const count = Math.max(2, Math.min(AUTO_MAX_PLAYERS, Math.round(Number(playerCount) || 2)));
+    return Math.max(3, Math.ceil((count * cardsPerPlayer + MIN_NON_HAND_CARDS) / cardsPerPack));
+  }
+  return clampInt(rules?.decks, 3, 6, 3);
+}
+
 export function getMaxPlayersForRules(rules = DEFAULT_RULES) {
-  const packs = clampInt(rules?.decks, 3, 6, DEFAULT_RULES.decks);
+  if (rules?.decks === undefined || rules?.decks === null || rules?.decks === '' || isAutoDecks(rules?.decks)) {
+    return AUTO_MAX_PLAYERS;
+  }
+  const packs = clampInt(rules?.decks, 3, 6, 3);
   const poochies = clampInt(rules?.poochiesPerDeck, 0, 2, DEFAULT_RULES.poochiesPerDeck);
   const cardsPerPlayer = clampInt(rules?.cardsPerPlayer, 13, 28, DEFAULT_RULES.cardsPerPlayer);
   const total = packs * (52 + poochies);
@@ -116,7 +135,9 @@ export function sanitizeRules(raw) {
 
   return {
     presetName,
-    decks: clampInt(src.decks, 3, 6, DEFAULT_RULES.decks),
+    decks: (src.decks === undefined || src.decks === null || src.decks === '' || isAutoDecks(src.decks))
+      ? DEFAULT_RULES.decks
+      : clampInt(src.decks, 3, 6, 3),
     cardsPerPlayer,
     poochiesPerDeck,
     marriagePts: clampInt(src.marriagePts, 0, 250, DEFAULT_RULES.marriagePts),
@@ -179,11 +200,11 @@ export const CONFIG = {
   maxDeadwood: DEFAULT_RULES.maxDeadwood
 };
 
-export function createDeck(rules = DEFAULT_RULES) {
+export function createDeck(rules = DEFAULT_RULES, playerCount = null) {
   const rConfig = sanitizeRules(rules);
   const deck = [];
   let id = 1;
-  const numDecks = rConfig.decks || 3;
+  const numDecks = resolveDeckCount(rConfig, playerCount ?? 2);
   const poochiesPerDeck = rConfig.poochiesPerDeck ?? 1;
 
   for (let d = 0; d < numDecks; d++) {

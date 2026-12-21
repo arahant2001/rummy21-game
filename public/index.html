@@ -5446,7 +5446,7 @@ input.input-highlight-warning {
     South Indian Open Joker Table &bull; Winner Takes Honors
   </div>
   <div class="lobby-meta-bar">
-    <span id="lobbyMetaDecksText">3 Decks &bull; 21 Cards/Hand &bull; Max 6 Players</span>
+    <span id="lobbyMetaDecksText">21 Cards/Hand &bull; Max 12 Players</span>
   </div>
   <div id="lobbyTourBanner" class="lobby-tour-banner" style="display:none;" aria-hidden="true"></div>
   <div id="rejoinBanner" class="rejoin-banner">
@@ -5588,7 +5588,7 @@ input.input-highlight-warning {
     </div>
     <video id="beginnerGuideVideo" data-src="/beginner-guide.mp4" controls playsinline preload="none" style="width:100%; margin-top:12px; border-radius:12px; border:1px solid rgba(241,210,122,0.28); background:#05160e; aspect-ratio:16/9; display:block;"></video>
     <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; align-items:center; justify-content:space-between;">
-      <a href="/beginner-guide.mp4" download="21-card-rummy-beginner-guide.mp4" class="btn-primary" style="width:auto; padding:10px 16px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; font-size:13px;">⬇ Download MP4 (2.8 MB)</a>
+      <a href="/beginner-guide.mp4" download="21-card-rummy-beginner-guide.mp4" class="btn-primary" style="width:auto; padding:10px 16px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; font-size:13px;">⬇ Download MP4 (3.8 MB)</a>
       <button type="button" class="tool-btn" style="padding:10px 16px;" onclick="closeBeginnerVideoModal()">Close</button>
     </div>
   </div>
@@ -5697,7 +5697,7 @@ input.input-highlight-warning {
     <div class="table-watermark">
       <div class="table-watermark-suits">♠ ♥ ♣ ♦</div>
       <div class="table-watermark-title">21 CARD MARRIAGE RUMMY</div>
-      <div class="table-watermark-sub">OPEN JOKER • 3 DECKS</div>
+      <div class="table-watermark-sub">OPEN JOKER • AUTO PACKS</div>
     </div>
 
     <!-- Radial Opponent Seats Container around the Top & Flanks of the Table -->
@@ -7356,10 +7356,11 @@ input.input-highlight-warning {
 
   // --- 1, 5, 6: Layout Preset, Rejoin Banner, & Custom House Rules ---
   const MAX_PLAYERS = 10;
+  const AUTO_MAX_PLAYERS = 12;
   const MIN_NON_HAND_CARDS = 20;
   const DEFAULT_RULES = {
     presetName: 'Classic South Indian',
-    decks: 3,
+    decks: 'auto',
     cardsPerPlayer: 21,
     poochiesPerDeck: 1,
     marriagePts: 50,
@@ -7462,7 +7463,9 @@ input.input-highlight-warning {
     }
     return {
       presetName,
-      decks: clampRuleInt(src.decks, 3, 6, DEFAULT_RULES.decks),
+      decks: (src.decks === undefined || src.decks === null || src.decks === '' || isAutoDecks(src.decks))
+        ? DEFAULT_RULES.decks
+        : clampRuleInt(src.decks, 3, 6, 3),
       cardsPerPlayer,
       poochiesPerDeck,
       marriagePts: clampRuleInt(src.marriagePts, 0, 250, DEFAULT_RULES.marriagePts),
@@ -7505,9 +7508,17 @@ input.input-highlight-warning {
   let customLobbyRules = { ...DEFAULT_RULES };
   try {
     const storedRules = localStorage.getItem('rummy_custom_rules');
+    const migratedAuto = localStorage.getItem('rummy_default_auto_packs_v1') === '1';
     if (storedRules) {
       customLobbyRules = sanitizeClientRules(JSON.parse(storedRules));
+      if (!migratedAuto && customLobbyRules.decks === 3) {
+        customLobbyRules.decks = 'auto';
+        localStorage.setItem('rummy_custom_rules', JSON.stringify(customLobbyRules));
+      }
       customLobbyRules.presetName = inferPresetName(customLobbyRules);
+    }
+    if (!migratedAuto) {
+      localStorage.setItem('rummy_default_auto_packs_v1', '1');
     }
   } catch (_) {}
   function saveLobbyRules() {
@@ -7519,8 +7530,23 @@ input.input-highlight-warning {
   function getConfiguredHandSize() {
     return getActiveRules().cardsPerPlayer || 21;
   }
+  function isAutoDecks(decks) {
+    return typeof decks === 'string' && decks.trim().toLowerCase() === 'auto';
+  }
+  function getResolvedPackCount(packs, playerCount, poochiesPerDeck, cardsPerPlayer) {
+    const poochies = clampRuleInt(poochiesPerDeck, 0, 2, DEFAULT_RULES.poochiesPerDeck);
+    const hand = clampRuleInt(cardsPerPlayer, 13, 28, DEFAULT_RULES.cardsPerPlayer);
+    if (packs === undefined || packs === null || packs === '' || isAutoDecks(packs)) {
+      const count = Math.max(2, Math.min(AUTO_MAX_PLAYERS, Math.round(Number(playerCount) || 2)));
+      return Math.max(3, Math.ceil((count * hand + MIN_NON_HAND_CARDS) / (52 + poochies)));
+    }
+    return clampRuleInt(packs, 3, 6, 3);
+  }
   function getPackMaxPlayers(packs, poochiesPerDeck, cardsPerPlayer) {
-    const total = packs * (52 + poochiesPerDeck);
+    if (packs === undefined || packs === null || packs === '' || isAutoDecks(packs)) {
+      return AUTO_MAX_PLAYERS;
+    }
+    const total = clampRuleInt(packs, 3, 6, 3) * (52 + poochiesPerDeck);
     return Math.min(MAX_PLAYERS, Math.max(2, Math.floor((total - MIN_NON_HAND_CARDS) / Math.max(13, cardsPerPlayer))));
   }
   function applyRuleFieldChange(base, key, val) {
@@ -7767,10 +7793,14 @@ input.input-highlight-warning {
   function renderLobbyRulesPanel() {
     const panel = document.getElementById('lobbyRulesPanel');
     const r = customLobbyRules;
+    const isAuto = isAutoDecks(r.decks);
     const maxAtTable = getPackMaxPlayers(r.decks, r.poochiesPerDeck, r.cardsPerPlayer);
+    const maxAutoPacks = getResolvedPackCount('auto', AUTO_MAX_PLAYERS, r.poochiesPerDeck, r.cardsPerPlayer);
     const metaDecksEl = document.getElementById('lobbyMetaDecksText');
     if (metaDecksEl) {
-      metaDecksEl.innerText = `${r.decks} Decks • ${r.cardsPerPlayer} Cards/Hand • Max ${maxAtTable} Players`;
+      metaDecksEl.innerText = isAuto
+        ? `${r.cardsPerPlayer} Cards/Hand • Max ${maxAtTable} Players`
+        : `${r.decks} Decks • ${r.cardsPerPlayer} Cards/Hand • Max ${maxAtTable} Players`;
     }
     updateCreatePresetUI();
     updateLobbyTableTypeUI();
@@ -7780,7 +7810,7 @@ input.input-highlight-warning {
     const doublesLocked = r.cardsPerPlayer < 21;
     const chipsDimClass = r.isChipsTable ? '' : 'is-dimmed';
     const honorsDimClass = r.honorsEnabled ? '' : 'is-dimmed';
-    const totalCards = (r.decks * 52) + (r.decks * r.poochiesPerDeck);
+    const totalCards = isAuto ? null : ((r.decks * 52) + (r.decks * r.poochiesPerDeck));
     panel.innerHTML = `
       <button type="button" class="lobby-rules-toggle" onclick="toggleLobbyRulesEditor()">
         <span>⚙️ Advanced Rules <span class="custom-rules-badge">${styleBadge}</span>${r.isChipsTable ? `<span class="custom-rules-badge">🪙 ${r.pointsPerChip}P / ${r.honorsPerChip}H</span>` : ''}${r.eliminationEnabled ? `<span class="custom-rules-badge">🏆 ≤${r.scoreLimit}</span>` : ''}</span>
@@ -7809,12 +7839,12 @@ input.input-highlight-warning {
         <div class="rules-section">
           <div class="rules-section-header">
             <span>Deck, Deal &amp; Pace</span>
-            <span class="rules-section-sub">${totalCards} cards • max ${maxAtTable} players</span>
+            <span class="rules-section-sub">${isAuto ? `Auto (3–${maxAutoPacks} packs) • max ${maxAtTable} players` : `${totalCards} cards • max ${maxAtTable} players`}</span>
           </div>
           <div class="rules-custom-grid">
             <label class="rules-field" title="Number of cards dealt to each player (13 to 28, default 21)">Cards Dealt (13–28)<input type="number" min="13" max="28" value="${r.cardsPerPlayer}" onchange="updateLobbyRuleField('cardsPerPlayer', this.value)"></label>
-            <label class="rules-field">Packs (52-Card Decks)<select onchange="updateLobbyRuleField('decks', this.value)">${[3, 4, 5, 6].map(n => `<option value="${n}" ${r.decks === n ? 'selected' : ''}>${n} Packs (${n * (52 + r.poochiesPerDeck)} cards • max ${getPackMaxPlayers(n, r.poochiesPerDeck, r.cardsPerPlayer)}p)</option>`).join('')}</select></label>
-            <label class="rules-field">Poochies Per Deck<select onchange="updateLobbyRuleField('poochiesPerDeck', this.value)"><option value="0" ${r.poochiesPerDeck === 0 ? 'selected' : ''}>0 per deck (0 total)</option><option value="1" ${r.poochiesPerDeck === 1 ? 'selected' : ''}>1 per deck (${r.decks} total)</option><option value="2" ${r.poochiesPerDeck === 2 ? 'selected' : ''}>2 per deck (${r.decks * 2} total)</option></select></label>
+            <label class="rules-field">Packs (52-Card Decks)<select onchange="updateLobbyRuleField('decks', this.value)"><option value="auto" ${isAuto ? 'selected' : ''}>Auto (scales w/ players • max ${AUTO_MAX_PLAYERS}p)</option>${[3, 4, 5, 6].map(n => `<option value="${n}" ${!isAuto && r.decks === n ? 'selected' : ''}>${n} Packs (${n * (52 + r.poochiesPerDeck)} cards • max ${getPackMaxPlayers(n, r.poochiesPerDeck, r.cardsPerPlayer)}p)</option>`).join('')}</select></label>
+            <label class="rules-field">Poochies Per Deck<select onchange="updateLobbyRuleField('poochiesPerDeck', this.value)"><option value="0" ${r.poochiesPerDeck === 0 ? 'selected' : ''}>0 per deck (0 total)</option><option value="1" ${r.poochiesPerDeck === 1 ? 'selected' : ''}>1 per deck (${isAuto ? '1/pack' : `${r.decks} total`})</option><option value="2" ${r.poochiesPerDeck === 2 ? 'selected' : ''}>2 per deck (${isAuto ? '2/pack' : `${r.decks * 2} total`})</option></select></label>
             <label class="rules-field">Min Pure Groups${r.cardsPerPlayer < 18 ? ' (2 rec.)' : ''}<input type="number" min="1" max="4" value="${r.minPureSequences}" onchange="updateLobbyRuleField('minPureSequences', this.value)"></label>
             <label class="rules-field">Grouping Timer (sec)<input type="number" min="60" max="600" step="30" value="${r.groupingTimeSec}" onchange="updateLobbyRuleField('groupingTimeSec', this.value)"></label>
           </div>
@@ -8301,7 +8331,7 @@ input.input-highlight-warning {
     if (titleEl) titleEl.innerText = `🃏 Join Table ${inviteCode}`;
     if (subEl) {
       const hostName = roomData?.creatorName ? `Hosted by ${roomData.creatorName} • ` : '';
-      subEl.innerText = `${hostName}${roomData?.playerCount || 0}/${roomData?.maxPlayers || 6} players seated`;
+      subEl.innerText = `${hostName}${roomData?.playerCount || 0}/${roomData?.maxPlayers || AUTO_MAX_PLAYERS} players seated`;
     }
     if (badgesEl) {
       const r = roomData?.rules || {};
@@ -8386,7 +8416,7 @@ input.input-highlight-warning {
         });
         return;
       }
-      if (Number(data.playerCount || 0) >= Number(data.maxPlayers || 6)) {
+      if (Number(data.playerCount || 0) >= Number(data.maxPlayers || AUTO_MAX_PLAYERS)) {
         clearInviteRoomQueryParam();
         showLobbyFieldFeedback({
           kind: 'error',
@@ -11833,7 +11863,7 @@ input.input-highlight-warning {
       if (!playing) {
         bannerMsg = roomState.players.length > maxCap
           ? `Waiting in lobby (${roomState.players.length} seated • current packs fit ${maxCap})`
-          : `Waiting in lobby (${roomState.players.length} of max ${maxCap} seated)`;
+          : `Waiting in lobby (${roomState.players.length} of max ${maxCap} seated${isAutoDecks(rStrip.decks) ? ' • Auto packs' : ''})`;
         if (typeof renderLobbyTurnNotice === 'function') {
           renderLobbyTurnNotice();
         } else if (turnNotice) {
@@ -12025,10 +12055,13 @@ input.input-highlight-warning {
     const count = roomState ? (roomState.players?.length || 0) : 1;
     const handSize = getConfiguredHandSize();
     const rNow = getActiveRules();
+    const isAuto = isAutoDecks(rNow.decks);
     const maxCap = getPackMaxPlayers(rNow.decks, rNow.poochiesPerDeck, handSize);
-    const totalDeckCards = rNow.decks * (52 + rNow.poochiesPerDeck);
-    const needsMorePacks = (count * handSize + MIN_NON_HAND_CARDS) > totalDeckCards;
-    const neededPacks = Math.min(6, Math.ceil((count * handSize + MIN_NON_HAND_CARDS) / (52 + rNow.poochiesPerDeck)));
+    const resolvedDecks = getResolvedPackCount(rNow.decks, count, rNow.poochiesPerDeck, handSize);
+    const totalDeckCards = resolvedDecks * (52 + rNow.poochiesPerDeck);
+    const needsMorePacks = !isAuto && ((count * handSize + MIN_NON_HAND_CARDS) > totalDeckCards);
+    const rawNeededPacks = Math.ceil((count * handSize + MIN_NON_HAND_CARDS) / (52 + rNow.poochiesPerDeck));
+    const neededLabel = rawNeededPacks > 6 ? 'Auto Packs' : `${rawNeededPacks} Packs`;
     const isHost = isCurrentUserRoomCreator();
     const hostLbl = escapeHtml(roomState?.creatorName || roomState?.players?.[0]?.name || 'Table Host');
 
@@ -12037,17 +12070,17 @@ input.input-highlight-warning {
       : '';
 
     if (count < 2) {
-      notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; opacity:0.6; cursor:not-allowed;" title="Waiting for at least 2 players to join">Waiting for players (${count}/2 min &bull; max ${maxCap})</button>${inviteBtnHtml}`;
+      notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; opacity:0.6; cursor:not-allowed;" title="Waiting for at least 2 players to join">Waiting for players (${count}/2 min &bull; max ${maxCap}${isAuto ? ' &bull; Auto packs' : ''})</button>${inviteBtnHtml}`;
     } else if (needsMorePacks) {
       if (isHost) {
-        notice.innerHTML = `<button onclick="openRulesModal(); switchRulesTab('customize');" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#b45309,#d97706);" title="${count} players at ${handSize} cards require ${neededPacks} packs (${rNow.decks} selected)">Set ${neededPacks} Packs to Start (${count} seated &bull; packs fit ${maxCap})</button>${inviteBtnHtml}`;
+        notice.innerHTML = `<button onclick="openRulesModal(); switchRulesTab('customize');" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#b45309,#d97706);" title="${count} players at ${handSize} cards require ${rawNeededPacks} packs (${rNow.decks} selected)">Set ${neededLabel} to Start (${count} seated &bull; packs fit ${maxCap})</button>${inviteBtnHtml}`;
       } else {
-        notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#92400e,#b45309); opacity:0.8; cursor:not-allowed;" title="Only ${hostLbl} can increase Packs before Start">Ask ${hostLbl} to set ${neededPacks} Packs (${count} seated &bull; packs fit ${maxCap})</button>${inviteBtnHtml}`;
+        notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#92400e,#b45309); opacity:0.8; cursor:not-allowed;" title="Only ${hostLbl} can increase Packs before Start">Ask ${hostLbl} to set ${neededLabel} (${count} seated &bull; packs fit ${maxCap})</button>${inviteBtnHtml}`;
       }
     } else if (isHost) {
-      notice.innerHTML = `<button onclick="startGame()" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0;">Start Game (${count} of max ${maxCap} seated)</button>${inviteBtnHtml}`;
+      notice.innerHTML = `<button onclick="startGame()" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0;">Start Game (${count} of max ${maxCap} seated${isAuto ? ` &bull; Auto: ${resolvedDecks} Packs` : ''})</button>${inviteBtnHtml}`;
     } else {
-      notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; opacity:0.75; cursor:not-allowed;" title="Only ${hostLbl} (who created this table) can start or close the table">Waiting for ${hostLbl} to start (${count} of max ${maxCap} seated)</button>${inviteBtnHtml}`;
+      notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; opacity:0.75; cursor:not-allowed;" title="Only ${hostLbl} (who created this table) can start or close the table">Waiting for ${hostLbl} to start (${count} of max ${maxCap} seated${isAuto ? ` &bull; Auto: ${resolvedDecks} Packs` : ''})</button>${inviteBtnHtml}`;
     }
   }
 
@@ -18745,16 +18778,24 @@ input.input-highlight-warning {
 
   function renderDynamicRulesModalValues() {
     const r = getActiveRules();
-    const totalPoochies = r.decks * r.poochiesPerDeck;
-    const totalCards = (r.decks * 52) + totalPoochies;
+    const isAuto = isAutoDecks(r.decks);
     const handSize = r.cardsPerPlayer || 21;
+    const activeCount = Math.max(2, (roomState?.players?.filter(p => !p.isEliminated && !p.hasLeft)?.length) || 2);
+    const resolvedDecks = getResolvedPackCount(r.decks, activeCount, r.poochiesPerDeck, handSize);
+    const maxAutoPacks = getResolvedPackCount('auto', AUTO_MAX_PLAYERS, r.poochiesPerDeck, handSize);
+    const totalPoochies = resolvedDecks * r.poochiesPerDeck;
+    const totalCards = (resolvedDecks * 52) + totalPoochies;
     const noCapThreshold = Math.min(300, handSize * 10);
     const overviewTab = document.getElementById('rulesTabOverview');
     if (overviewTab) {
       const setupP = document.getElementById('rulesOverviewSetupText') || overviewTab.querySelector('.rules-card-box p');
       if (setupP) {
         const dynamicMax = getPackMaxPlayers(r.decks, r.poochiesPerDeck, handSize);
-        setupP.innerHTML = `<strong>${handSize}-Card Rummy</strong> (also known as <em>Marriage Rummy</em>) is played with <strong>${r.decks} standard 52-card decks plus ${totalPoochies} Printed Jokers (Poochies, ${r.poochiesPerDeck} per deck)</strong>, totaling <strong>${totalCards} cards</strong>. Initially, <strong>${handSize} cards are dealt to each player</strong> (up to <strong>${dynamicMax} players</strong> with current packs, ${MAX_PLAYERS} table cap), one <strong>Cut Card</strong> is revealed to establish Jokers and Honors, and one open card begins the Discard Pile.`;
+        if (isAuto) {
+          setupP.innerHTML = `<strong>${handSize}-Card Rummy</strong> (also known as <em>Marriage Rummy</em>) is set to <strong>Auto packs</strong> (3–${maxAutoPacks} decks scaling with seated players, up to <strong>${AUTO_MAX_PLAYERS} players</strong>). With ${activeCount} player(s), it deals <strong>${resolvedDecks} standard 52-card decks plus ${totalPoochies} Printed Jokers (Poochies, ${r.poochiesPerDeck} per deck)</strong>, totaling <strong>${totalCards} cards</strong>. Initially, <strong>${handSize} cards are dealt to each player</strong>, one <strong>Cut Card</strong> is revealed to establish Jokers and Honors, and one open card begins the Discard Pile.`;
+        } else {
+          setupP.innerHTML = `<strong>${handSize}-Card Rummy</strong> (also known as <em>Marriage Rummy</em>) is played with <strong>${r.decks} standard 52-card decks plus ${totalPoochies} Printed Jokers (Poochies, ${r.poochiesPerDeck} per deck)</strong>, totaling <strong>${totalCards} cards</strong>. Initially, <strong>${handSize} cards are dealt to each player</strong> (up to <strong>${dynamicMax} players</strong> with current packs, ${MAX_PLAYERS} table cap), one <strong>Cut Card</strong> is revealed to establish Jokers and Honors, and one open card begins the Discard Pile.`;
+        }
       }
       const goalP = document.getElementById('rulesOverviewGoalText');
       if (goalP) {
@@ -18962,7 +19003,11 @@ input.input-highlight-warning {
     const chipsDimClass = r.isChipsTable ? '' : 'is-dimmed';
     const honorsDimClass = r.honorsEnabled ? '' : 'is-dimmed';
     const elimDimClass = r.eliminationEnabled ? '' : 'is-dimmed';
-    const totalCardsModal = (r.decks * 52) + (r.decks * r.poochiesPerDeck);
+    const isAutoModal = isAutoDecks(r.decks);
+    const modalActiveCount = Math.max(2, (roomState?.players?.filter(p => !p.isEliminated && !p.hasLeft)?.length) || 2);
+    const resolvedModalDecks = getResolvedPackCount(r.decks, modalActiveCount, r.poochiesPerDeck, r.cardsPerPlayer);
+    const maxAutoModalPacks = getResolvedPackCount('auto', AUTO_MAX_PLAYERS, r.poochiesPerDeck, r.cardsPerPlayer);
+    const totalCardsModal = (resolvedModalDecks * 52) + (resolvedModalDecks * r.poochiesPerDeck);
     const maxAtTableModal = getPackMaxPlayers(r.decks, r.poochiesPerDeck, r.cardsPerPlayer);
     const activeSummary = `${r.presetName}${r.eliminationEnabled ? ` · 🏆 Tournament ≤${r.scoreLimit}` : ''}`;
 
@@ -18993,12 +19038,12 @@ input.input-highlight-warning {
           <div class="rules-section">
             <div class="rules-section-header">
               <span>Deck, Deal &amp; Pace</span>
-              <span class="rules-section-sub">${totalCardsModal} cards • max ${maxAtTableModal} players</span>
+              <span class="rules-section-sub">${isAutoModal ? `Auto (3–${maxAutoModalPacks} packs; ${resolvedModalDecks} for ${modalActiveCount}p) • max ${maxAtTableModal} players` : `${totalCardsModal} cards • max ${maxAtTableModal} players`}</span>
             </div>
             <div class="rules-custom-grid">
               <label class="rules-field" title="${canEdit ? 'Number of cards dealt to each player (13 to 28, default 21)' : escapeHtml(access.detail)}">Cards Dealt (13–28)<input type="number" min="13" max="28" value="${r.cardsPerPlayer}" ${disAttr} onchange="updateModalRuleField('cardsPerPlayer', this.value)"></label>
-              <label class="rules-field" title="${canEdit ? 'Number of 52-card decks' : escapeHtml(access.detail)}">Packs (52-Card Decks)<select ${disAttr} onchange="updateModalRuleField('decks', this.value)">${[3, 4, 5, 6].map(n => `<option value="${n}" ${r.decks === n ? 'selected' : ''}>${n} Packs (${n * (52 + r.poochiesPerDeck)} cards • max ${getPackMaxPlayers(n, r.poochiesPerDeck, r.cardsPerPlayer)}p)</option>`).join('')}</select></label>
-              <label class="rules-field" title="${canEdit ? 'Printed Jokers per deck (0 to 2)' : escapeHtml(access.detail)}">Poochies Per Deck<select ${disAttr} onchange="updateModalRuleField('poochiesPerDeck', this.value)"><option value="0" ${r.poochiesPerDeck === 0 ? 'selected' : ''}>0 / deck (0 total)</option><option value="1" ${r.poochiesPerDeck === 1 ? 'selected' : ''}>1 / deck (${r.decks} total)</option><option value="2" ${r.poochiesPerDeck === 2 ? 'selected' : ''}>2 / deck (${r.decks * 2} total)</option></select></label>
+              <label class="rules-field" title="${canEdit ? 'Number of 52-card decks (or Auto for up to 12 players)' : escapeHtml(access.detail)}">Packs (52-Card Decks)<select ${disAttr} onchange="updateModalRuleField('decks', this.value)"><option value="auto" ${isAutoModal ? 'selected' : ''}>Auto (scales w/ players • max ${AUTO_MAX_PLAYERS}p)</option>${[3, 4, 5, 6].map(n => `<option value="${n}" ${!isAutoModal && r.decks === n ? 'selected' : ''}>${n} Packs (${n * (52 + r.poochiesPerDeck)} cards • max ${getPackMaxPlayers(n, r.poochiesPerDeck, r.cardsPerPlayer)}p)</option>`).join('')}</select></label>
+              <label class="rules-field" title="${canEdit ? 'Printed Jokers per deck (0 to 2)' : escapeHtml(access.detail)}">Poochies Per Deck<select ${disAttr} onchange="updateModalRuleField('poochiesPerDeck', this.value)"><option value="0" ${r.poochiesPerDeck === 0 ? 'selected' : ''}>0 / deck (0 total)</option><option value="1" ${r.poochiesPerDeck === 1 ? 'selected' : ''}>1 / deck (${isAutoModal ? '1/pack' : `${r.decks} total`})</option><option value="2" ${r.poochiesPerDeck === 2 ? 'selected' : ''}>2 / deck (${isAutoModal ? '2/pack' : `${r.decks * 2} total`})</option></select></label>
               <label class="rules-field">Min Pure Groups${r.cardsPerPlayer < 18 ? ' (2 rec.)' : ''}<input type="number" min="1" max="4" value="${r.minPureSequences}" ${disAttr} onchange="updateModalRuleField('minPureSequences', this.value)"></label>
               <label class="rules-field">Grouping Timer (sec)<input type="number" min="60" max="600" step="30" value="${r.groupingTimeSec}" ${disAttr} onchange="updateModalRuleField('groupingTimeSec', this.value)"></label>
             </div>
@@ -19927,7 +19972,9 @@ input.input-highlight-warning {
 
     const rDemoNext = getActiveRules();
     const demoHandSize = rDemoNext.cardsPerPlayer || 21;
-    const totalPoolNext = rDemoNext.decks * (52 + rDemoNext.poochiesPerDeck);
+    const demoActiveNext = Math.max(2, roomState.players.filter(p => !p.isEliminated).length);
+    const resolvedDemoNext = getResolvedPackCount(rDemoNext.decks, demoActiveNext, rDemoNext.poochiesPerDeck, demoHandSize);
+    const totalPoolNext = resolvedDemoNext * (52 + rDemoNext.poochiesPerDeck);
 
     roomState.handNumber = demoHandNumber;
     roomState.starterIndex = demoStarterIndex;
@@ -20131,7 +20178,8 @@ input.input-highlight-warning {
 
     const rDemoInit = sanitizeClientRules(customLobbyRules);
     const demoHandSize = rDemoInit.cardsPerPlayer || 21;
-    const demoTotalCards = rDemoInit.decks * (52 + rDemoInit.poochiesPerDeck);
+    const resolvedDemoInit = getResolvedPackCount(rDemoInit.decks, 4, rDemoInit.poochiesPerDeck, demoHandSize);
+    const demoTotalCards = resolvedDemoInit * (52 + rDemoInit.poochiesPerDeck);
 
     roomState = {
       id: 'DEMO-TABLE',
@@ -20547,21 +20595,25 @@ input.input-highlight-warning {
     {
       selector: '#maalSummary',
       title: 'Cut Card Roles & Live Honors',
+      audio: '/audio/guide/tour_0.mp3',
       body: 'The Cut Card sits tucked under the Stock Deck and sets all Jokers for the hand. Your <strong>🏆 Honors</strong> pill auto-calculates Pukka Joker, Poochie, Paplu, Taplu, and Marriage points in real time—tap it anytime for the full breakdown.'
     },
     {
       selector: '.center-board',
       title: 'Stock, Discard & Buried History',
+      audio: '/audio/guide/tour_1.mp3',
       body: () => `Double-tap or drag from <strong>Stock Deck</strong> or <strong>Discard</strong> to draw your ${formatOrdinal(getConfiguredHandSize() + 1)} card (drawn cards go to the end of Stand 1). Tap <strong>📜 History</strong> to check earlier discards; a <strong>🔒</strong> badge means a discarded Joker cannot be picked up.`
     },
     {
       selector: '.stands-toolbar',
       title: 'Stands Toolbar & 2-Column Layout',
+      audio: '/audio/guide/tour_2.mp3',
       body: 'Arrange cards across <strong>1–3 Stands</strong>, <strong>Sort</strong> by suit/rank, group <strong>Pairs</strong> (for Doubles), or adjust card <strong>Size (−/+)</strong>. Tap the divided-box <strong>2 Cols</strong> button to view stands side-by-side and cut vertical scrolling.'
     },
     {
       selector: '#reorderBar',
       title: 'Tap-to-Select Move Pad',
+      audio: '/audio/guide/tour_3.mp3',
       body: 'Tap any card to open this <strong>Move Pad</strong>. Use <strong>⏮ ◀ ▶ ⏭</strong> to shift it left/right within a stand, or tap <strong>Stand 1 / 2 / 3</strong> buttons to hop racks cleanly without dragging.',
       onEnter: () => {
         if (userStands && userStands[0] && userStands[0][0]) {
@@ -20579,11 +20631,13 @@ input.input-highlight-warning {
     {
       selector: ['#stand-rack-0', '#standsContainer'],
       title: 'Stands, Move Group & Smooth Scroll',
+      audio: '/audio/guide/tour_4.mp3',
       body: 'Valid stands show <strong>Move Group →</strong> to glide an entire group to the last stand (prioritizing any selected card). Drag cards directly, or hold <strong>◀ / ▶</strong> arrows—scrolling starts slow and smoothly accelerates.'
     },
     {
       selector: '.actions-grid',
       title: 'Your Move: Scoot, Discard & Show',
+      audio: '/audio/guide/tour_5.mp3',
       body: () => {
         const hs = getConfiguredHandSize();
         const scootHint = hs >= 21 ? 'Before drawing, tap <strong>Scoot</strong> to drop (or claim a Free Scoot with enough Doubles).' : 'Before drawing, tap <strong>Scoot</strong> to drop.';
@@ -20593,6 +20647,7 @@ input.input-highlight-warning {
     {
       selector: '#stickyGroupingBar',
       title: 'Penalty-Free Grouping Mode',
+      audio: '/audio/guide/tour_6.mp3',
       body: () => {
         const hs = getConfiguredHandSize();
         return `Tapping <strong>Show / Declare</strong> preserves your stands with <strong>zero Wrong-Show penalty</strong>—you can tap <strong>✕ Cancel</strong> anytime to return to play. Use <strong>🧭 Guide Me</strong>, <strong>⚡ Auto-Group</strong>, or drag cards into groups, then tap <strong>🏆 Submit Declaration</strong> at ${hs}/${hs}.`;
@@ -20617,7 +20672,8 @@ input.input-highlight-warning {
     {
       selector: '#btnHelpRules',
       title: 'Rules, Visual Guide & House Rules',
-      body: 'Tap <strong>❓ Rules</strong> anytime to view scoring tables, browse the <strong>Visual Guide</strong> tab, customize table rules (Cards Dealt, 0–2 Poochies, 3 Tunellas, tiered honors, 3–6 packs), or replay this tour.'
+      audio: '/audio/guide/tour_7.mp3',
+      body: 'Tap <strong>❓ Rules</strong> anytime to view scoring tables, browse the <strong>Visual Guide</strong> tab, customize table rules (Cards Dealt, 0–2 Poochies, 3 Tunellas, tiered honors, Auto or 3–6 packs), or replay this tour.'
     }
   ];
 
@@ -20722,7 +20778,7 @@ input.input-highlight-warning {
     requestAnimationFrame(() => positionUITourOverlay(resolveUITourTarget(step.selector)));
     syncTourVoiceButtons();
     const rawBody = typeof step.body === 'function' ? step.body() : step.body;
-    speakGuideIfEnabled(`${step.title}. ${rawBody}`, `uitour:${uiTourStepIdx}`, false);
+    speakGuideIfEnabled(`${step.title}. ${rawBody}`, `uitour:${uiTourStepIdx}`, false, step.audio || null);
   }
 
   function runCurrentStepExit() {
@@ -20906,11 +20962,11 @@ input.input-highlight-warning {
           <li><strong>Center piles:</strong> Draw mystery cards from the <strong>Stock Deck</strong>, spot the <strong>Cut Joker</strong> tucked beneath it (which sets wild cards for this hand), and use the <strong>Discard Pile</strong> to throw away a card or pick up the top open discard.</li>
         </ul>`,
       narrationCues: () => [
-        { targets: ['#rummyTableFelt'], text: 'Intro: Meet the Table. The Table is the shared playing surface everyone sees.' },
-        { targets: ['#opponentSeatsArea', '#tableTurnBanner'], text: 'Around the felt, opponents sit around the top and sides, the glowing banner shows whose turn it is, and D marks the Dealer.' },
-        { targets: ['#stockDeckBtn'], text: 'In the center, draw mystery cards from the Stock Deck.' },
-        { targets: ['#cutCardContainer'], text: 'Spot the Cut Joker tucked beneath it, which sets wild cards for this hand.' },
-        { targets: ['#discardContainer'], text: 'And use the Discard Pile to throw away a card or pick up the top open discard.' }
+        { audio: '/audio/guide/table_intro_1.mp3', targets: ['#rummyTableFelt'], text: "Welcome to the table! Think of this felt area as our shared living room—every player at the table can see what's happening right here." },
+        { audio: '/audio/guide/table_intro_2.mp3', targets: ['#opponentSeatsArea', '#tableTurnBanner'], text: "Your opponents are seated right along the top and sides. Keep an eye on that glowing banner for whose turn it is, and the little D badge shows who's dealing this round." },
+        { audio: '/audio/guide/table_intro_3.mp3', targets: ['#stockDeckBtn'], text: "Now in the middle, this face-down stack is the Stock Deck—that's where you'll draw a fresh mystery card on your turn." },
+        { audio: '/audio/guide/table_intro_4.mp3', targets: ['#cutCardContainer'], text: 'Tucked neatly underneath it is the Cut Joker. That single card quietly decides which wild cards are in play for this hand.' },
+        { audio: '/audio/guide/table_intro_5.mp3', targets: ['#discardContainer'], text: "And right beside it sits the Discard Pile—toss cards you don't need here, or pick up the top open card if it helps your hand." }
       ],
       targets: () => ['#rummyTableFelt', '#opponentSeatsArea', '#stockDeckBtn', '#cutCardContainer', '#discardContainer']
     },
@@ -20926,14 +20982,11 @@ input.input-highlight-warning {
           <li><strong>Arrange toolbar:</strong> Right above your cards, use <strong>Sort</strong>, <strong>Pairs</strong>, <strong>Size</strong>, and <strong>Stand</strong> buttons to organize anytime.</li>
           <li><strong>Your Move buttons:</strong> Below your cards are <strong>Scoot</strong> (fold early), <strong>Discard</strong> (end your turn), and <strong>Show / Declare</strong> (win the hand).</li>
         </ul>`,
-      narrationCues: () => {
-        const hs = getConfiguredHandSize();
-        return [
-          { targets: ['.hand-heading', '#standsContainer'], text: `Intro: Where Your Cards Are. Your Hand sits directly below the table rim. These ${hs} cards are private and visible only to you.` },
-          { targets: ['.stands-toolbar'], text: 'Right above your cards, use Sort, Pairs, Size, and Stand buttons to organize anytime.' },
-          { targets: ['#btnDrop', '#btnDiscard', '#btnDeclare'], text: 'Below your cards are Scoot to fold early, Discard to end your turn, and Show or Declare to win the hand.' }
-        ];
-      },
+      narrationCues: () => [
+        { audio: '/audio/guide/hand_intro_1.mp3', targets: ['.hand-heading', '#standsContainer'], text: "Just below the rim, that's your private hand. Relax—nobody else can peek at these cards, they're just for your eyes." },
+        { audio: '/audio/guide/hand_intro_2.mp3', targets: ['.stands-toolbar'], text: "Right above your cards you'll spot a handy toolbar—Sort, Pairs, Size, and Stand options are ready whenever you want to tidy things up." },
+        { audio: '/audio/guide/hand_intro_3.mp3', targets: ['#btnDrop', '#btnDiscard', '#btnDeclare'], text: "And down at the bottom are your three action buttons: Scoot to step out early, Discard to wrap up your turn, and Show when you're ready to claim the win." }
+      ],
       targets: () => ['.hand-heading', '#standsContainer', '.stands-toolbar']
     },
     {
@@ -20962,14 +21015,11 @@ input.input-highlight-warning {
           </div>
         </div>
         Drag cards between stands, tap <strong>+ Add Stand</strong> for a fresh tray, or switch <strong>1/2/3 Stands</strong> &amp; <strong>2 Cols</strong> anytime — stands are purely for organizing and never change your score until you declare.`,
-      narrationCues: () => {
-        const hs = getConfiguredHandSize();
-        return [
-          { targets: ['#stand-rack-0', '#stand-rack-1'], text: `Intro: What is a Stand? Think of a Stand like a wooden Rummy or Scrabble rack, a private tray holding part of your hand so ${hs} cards stay easy to scan.` },
-          { targets: ['.stands-toolbar button[onclick*="addNewStand"]'], text: 'Drag cards between stands, or tap Add Stand for a fresh tray.' },
-          { targets: ['.stands-toolbar .toolbar-right'], text: 'Or switch 1, 2, or 3 Stands and 2 Cols anytime. Stands are purely for organizing and never change your score until you declare.' }
-        ];
-      },
+      narrationCues: () => [
+        { audio: '/audio/guide/stand_intro_1.mp3', targets: ['#stand-rack-0', '#stand-rack-1'], text: "So, what's a Stand? Picture a wooden Scrabble rack! It's simply a private tray that lets you split your cards into neat, easy-to-read groups." },
+        { audio: '/audio/guide/stand_intro_2.mp3', targets: ['.stands-toolbar button[onclick*="addNewStand"]'], text: "You can drag cards across stands anytime, or just tap Add Stand whenever you'd like a fresh tray to work with." },
+        { audio: '/audio/guide/stand_intro_3.mp3', targets: ['.stands-toolbar .toolbar-right'], text: "Feel free to switch between one, two, or three stands, or flip to Two Columns for a compact view. Remember, arranging stands never changes your score—it's purely for your comfort." }
+      ],
       targets: () => ['#stand-rack-0', '#stand-rack-1', '.stands-toolbar .toolbar-right']
     },
     {
@@ -20992,21 +21042,17 @@ input.input-highlight-warning {
         return `<strong>Hand snapshot:</strong> ${ev.pureCount} Pure Run(s), ${ev.wildCount} Joker(s), ${ev.doublesCount} Pair(s), ${ev.maalPts} Honors pts — <em>${ev.verdict}</em>. In a real game, tap <strong>Scoot</strong> before drawing to fold for ${r.firstDrop} pts${freeScootNote}. Tap <strong>Next ▶</strong> to play this hand and draw!`;
       },
       narrationCues: () => {
-        const ev = summarizeGuidedHandForEvaluation();
-        const r = ev.rules;
         if (!isGuidedStepCompleted('EVALUATE')) {
-          const dwEvalText = (r.maxDeadwood !== null && r.maxDeadwood > 0) ? `up to ${r.maxDeadwood} points` : 'uncapped';
           return [
-            { targets: ['#standsContainer'], text: 'Step 1: Arrange and Evaluate Hand. Before drawing on your first turn, arrange your cards to evaluate your chances of winning.' },
-            { targets: ['.stands-toolbar button[onclick*="sortHand"]', '.stands-toolbar button[onclick*="groupDoublesIntoStands"]'], text: 'Tap Sort Suit/Rank, Pairs, or organize your stands.' },
-            { targets: ['#btnDrop'], text: `Strong Jokers and Pure Runs mean Play. A weak hand means Scoot early for a fixed ${r.firstDrop} point First Drop instead of risking ${dwEvalText} deadwood.` }
+            { audio: '/audio/guide/eval_todo_1.mp3', targets: ['#standsContainer'], text: "Alright, time for our first real decision! Before you draw your very first card, take a calm look at the hand you've been dealt." },
+            { audio: '/audio/guide/eval_todo_2.mp3', targets: ['.stands-toolbar button[onclick*="sortHand"]', '.stands-toolbar button[onclick*="groupDoublesIntoStands"]'], text: 'Go ahead and tap Sort or Pairs right there—it makes spotting strong sequences and matching doubles much easier.' },
+            { audio: '/audio/guide/eval_todo_3.mp3', targets: ['#btnDrop'], text: 'If you see good jokers and pure runs, stay in and play! If the hand looks rough, Scoot lets you fold early for a small, fixed penalty instead of risking a big loss later.' }
           ];
         }
-        const freeScootNote = r.allowDoublesShow ? ` or 0 points with ${r.freeScootDealtDoubles} or more Doubles` : '';
         return [
-          { targets: ['#standsContainer'], text: `Hand snapshot: ${ev.pureCount} Pure Runs, ${ev.wildCount} Jokers, ${ev.doublesCount} Pairs, and ${ev.maalPts} Honors points. ${ev.verdict}.` },
-          { targets: ['#btnDrop'], text: `In a real game, tap Scoot before drawing to fold for ${r.firstDrop} points${freeScootNote}.` },
-          { targets: ['#liveCoachPanel .live-coach-btn.primary'], text: 'Tap Next to play this hand and draw!' }
+          { audio: '/audio/guide/eval_done_1.mp3', targets: ['#standsContainer'], text: 'Lovely! Take a quick glance at your hand snapshot on screen—it shows your pure runs, jokers, pairs, and honors points at a glance.' },
+          { audio: '/audio/guide/eval_done_2.mp3', targets: ['#btnDrop'], text: 'In a real game, if you ever want to sit a tough hand out before drawing, that Scoot button is your safe exit.' },
+          { audio: '/audio/guide/eval_done_3.mp3', targets: ['#liveCoachPanel .live-coach-btn.primary'], text: "Whenever you're ready, tap Next and let's draw our first card!" }
         ];
       },
       targets: () => isGuidedStepCompleted('EVALUATE')
@@ -21034,12 +21080,12 @@ input.input-highlight-warning {
         const locked = isDiscardedJoker(roomState?.topDiscard);
         if (locked) {
           return [
-            { targets: ['#stockDeckBtn'], text: 'Step 2: Draw a Card. Tap the Stock Deck to draw because the visible discard is a locked Joker. Taking a discarded Joker breaks the table rule.' }
+            { audio: '/audio/guide/draw_locked_1.mp3', targets: ['#stockDeckBtn'], text: "Heads up—the top card on the Discard Pile is a locked joker, and table rules don't allow picking up a discarded joker. So go ahead and tap the Stock Deck instead!" }
           ];
         }
         return [
-          { targets: ['#stockDeckBtn'], text: 'Step 2: Draw a Card. Tap the Stock Deck.' },
-          { targets: ['#discardContainer'], text: `Or tap the top Discard to draw your ${formatOrdinal(getConfiguredHandSize() + 1)} card. Drawing first gives you a candidate card before choosing what to discard.` }
+          { audio: '/audio/guide/draw_open_1.mp3', targets: ['#stockDeckBtn'], text: "It's your turn! Start by picking up one new card—you can tap the Stock Deck for a fresh mystery card." },
+          { audio: '/audio/guide/draw_open_2.mp3', targets: ['#discardContainer'], text: 'Or tap the open Discard Pile if that top card completes a nice group for you. Give one a tap!' }
         ];
       },
       targets: () => isDiscardedJoker(roomState?.topDiscard) ? ['#stockDeckBtn'] : ['#stockDeckBtn', '#discardContainer']
@@ -21053,8 +21099,8 @@ input.input-highlight-warning {
       compact: () => `Tap any card in your hand (${getHandCount()} held) to select & reveal Move Pad`,
       instruction: () => `You now hold ${getHandCount()} cards. Tap one card to select it — highlighting reveals the Move Pad and tells the game which card you want to move or discard.`,
       narrationCues: () => [
-        { targets: ['#stand-cards-0 .card', '#standsContainer'], text: `Step 3: Highlight a Card. You now hold ${getHandCount()} cards. Tap one card to select it.` },
-        { targets: ['#standsContainer'], text: 'Highlighting reveals the Move Pad and tells the game which card you want to move or discard.' }
+        { audio: '/audio/guide/select_1.mp3', targets: ['#stand-cards-0 .card', '#standsContainer'], text: "Nice draw! Now you've got one extra card in hand. Just give any single card a tap to highlight it." },
+        { audio: '/audio/guide/select_2.mp3', targets: ['#standsContainer'], text: "That opens up your handy Move Pad and lets the game know which card you'd like to shift around or discard." }
       ],
       targets: () => ['#stand-cards-0 .card', '#standsContainer']
     },
@@ -21067,8 +21113,8 @@ input.input-highlight-warning {
       compact: () => 'Use Move Pad arrows, Move Group, or Sort Suit/Rank to arrange cards',
       instruction: () => 'Use the Move Pad arrows or stand buttons to move your selected card. You can also tap <strong>⬇ Move Group</strong> or <strong>↕ Sort Suit/Rank</strong>. Organizing helps you spot runs and sets without ending your turn.',
       narrationCues: () => [
-        { targets: ['#reorderBar .reorder-nav-group', '#standMoveOptions'], text: 'Step 4: Organize Your Hand. Use the Move Pad arrows or stand buttons to move your selected card.' },
-        { targets: ['.stand-move-group-btn', '.stands-toolbar button[onclick*="sortHand"]'], text: 'You can also tap Move Group or Sort Suit/Rank. Organizing helps you spot runs and sets without ending your turn.' }
+        { audio: '/audio/guide/move_pad_1.mp3', targets: ['#reorderBar .reorder-nav-group', '#standMoveOptions'], text: 'See that Move Pad? You can nudge your card left or right with the arrows, or hop it straight into another stand with one tap.' },
+        { audio: '/audio/guide/move_pad_2.mp3', targets: ['.stand-move-group-btn', '.stands-toolbar button[onclick*="sortHand"]'], text: 'You can also hit Move Group or Sort to keep things tidy—organizing never ends your turn, so take your time.' }
       ],
       targets: () => ['#reorderBar .reorder-nav-group', '#standMoveOptions', '.stand-move-group-btn', '.stands-toolbar button[onclick*="sortHand"]']
     },
@@ -21085,16 +21131,15 @@ input.input-highlight-warning {
         ? `Tap <strong>Discard Card</strong> (or the Discard pile). Because you drew an extra card, you must discard 1 card to finish your turn and return to ${getConfiguredHandSize()} cards.`
         : `Tap a card you do not need to select it, then tap <strong>Discard Card</strong>. A turn is not complete until you discard back down to ${getConfiguredHandSize()} cards.`,
       narrationCues: () => {
-        const hs = getConfiguredHandSize();
         if (selectedCardId) {
           return [
-            { targets: ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn'], text: 'Step 5: Discard a Card. Tap Discard Card.' },
-            { targets: ['#discardContainer'], text: `Or tap the Discard pile. Because you drew an extra card, you must discard 1 card to finish your turn and return to ${hs} cards.` }
+            { audio: '/audio/guide/discard_selected_1.mp3', targets: ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn'], text: 'Great! Now to finish your turn, tap the Discard Card button.' },
+            { audio: '/audio/guide/discard_selected_2.mp3', targets: ['#discardContainer'], text: 'Or simply tap the Discard Pile directly. That brings your hand right back to the right card count and passes the turn smoothly.' }
           ];
         }
         return [
-          { targets: ['#standsContainer'], text: 'Step 5: Discard a Card. Tap a card you do not need to select it.' },
-          { targets: ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn'], text: `Then tap Discard Card. A turn is not complete until you discard back down to ${hs} cards.` }
+          { audio: '/audio/guide/discard_unselected_1.mp3', targets: ['#standsContainer'], text: "First, pick one card you don't really need and give it a tap." },
+          { audio: '/audio/guide/discard_unselected_2.mp3', targets: ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn'], text: 'Then hit Discard Card to wrap up your turn cleanly.' }
         ];
       },
       targets: () => ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn', '#discardContainer', '#standsContainer']
@@ -21110,13 +21155,10 @@ input.input-highlight-warning {
         const reqPure = getActiveRules().minPureSequences || 3;
         return `This is a <strong>pure sequence</strong>: three or more consecutive cards of the same suit, with no Joker. Because your table requires at least <strong>${reqPure}</strong> pure sequences before winning, look for green <strong>💎 Pure Run</strong> badges — tap <strong>2 Cols</strong> or <strong>Sort Suit/Rank</strong> to spot runs faster.`;
       },
-      narrationCues: () => {
-        const reqPure = getActiveRules().minPureSequences || 3;
-        return [
-          { targets: ['#stand-rack-0', '#standsContainer'], text: `Step 6: Spot a Pure Sequence. This is a pure sequence: three or more consecutive cards of the same suit, with no Joker. Because your table requires at least ${reqPure} pure sequences before winning, look for green Pure Run badges.` },
-          { targets: ['#btnStandColumns', '.stands-toolbar button[onclick*="sortHand"]'], text: 'Tap 2 Cols or Sort Suit/Rank to spot runs faster.' }
-        ];
-      },
+      narrationCues: () => [
+        { audio: '/audio/guide/sequence_1.mp3', targets: ['#stand-rack-0', '#standsContainer'], text: "Now here's the golden rule of winning: a pure sequence! That's three or more cards of the exact same suit lined up in order, with zero jokers inside. Watch for those lovely green Pure Run badges." },
+        { audio: '/audio/guide/sequence_2.mp3', targets: ['#btnStandColumns', '.stands-toolbar button[onclick*="sortHand"]'], text: "Try toggling Two Columns or hitting Sort—it's a wonderful shortcut for spotting runs in a flash." }
+      ],
       targets: () => ['#btnStandColumns', '.stands-toolbar button[onclick*="sortHand"]', '#stand-rack-0', '#standsContainer']
     },
     {
@@ -21142,21 +21184,19 @@ input.input-highlight-warning {
         return 'You tried submitting a declaration and completed the hands-on lesson! Tap <strong>Finish ✓</strong> or <strong>🏠 Return to Lobby</strong> whenever you are ready.';
       },
       narrationCues: () => {
-        const hs = getConfiguredHandSize();
-        const reqPure = getActiveRules().minPureSequences || 3;
         if (!guidedPractice.declarationOpened) {
           return [
-            { targets: ['#btnDeclare'], text: `Step 7: Try Show or Declare. Tap Show / Declare to open Grouping Mode. The game checks for at least ${reqPure} pure sequences and all ${hs} cards grouped; opening this mode is penalty-free.` }
+            { audio: '/audio/guide/declare_open_1.mp3', targets: ['#btnDeclare'], text: "Now for the exciting part—Show or Declare! Go ahead and tap it to open Grouping Mode. Don't worry at all, opening this view is completely penalty-free." }
           ];
         }
         if (!guidedPractice.declarationAttempted) {
           return [
-            { targets: ['.guide-me-btn-trigger', 'button[onclick*="autoGroupFullHand"]'], text: 'Grouping Mode is open. Review the groups.' },
-            { targets: ['.sticky-submit-btn'], text: 'Then tap Submit Declaration once to see the validation result. This is a practice hand, so there are zero penalties.' }
+            { audio: '/audio/guide/declare_grouping_1.mp3', targets: ['.guide-me-btn-trigger', 'button[onclick*="autoGroupFullHand"]'], text: 'Brilliant! Grouping Mode is open—take a quick look at how your cards are neatly bundled into sets and sequences.' },
+            { audio: '/audio/guide/declare_grouping_2.mp3', targets: ['.sticky-submit-btn'], text: 'Now tap Submit Declaration to see the validation in action. Remember, this is just practice, so zero penalties apply!' }
           ];
         }
         return [
-          { targets: ['#liveCoachPanel .live-coach-btn.primary'], text: 'You tried submitting a declaration and completed the hands-on lesson! Tap Finish or Return to Lobby whenever you are ready.' }
+          { audio: '/audio/guide/declare_done_1.mp3', targets: ['#liveCoachPanel .live-coach-btn.primary'], text: "And that's a wrap—well done! You've mastered the basics from start to show. Tap Finish or head back to the lobby whenever you're ready to play!" }
         ];
       },
       targets: () => guidedPractice.declarationOpened
@@ -21936,8 +21976,70 @@ input.input-highlight-warning {
     }
   }
 
+  let guideAudioEl = null;
+  let lastSpokenGuideAudio = null;
+
+  function canPlayGuideAudio() {
+    return typeof Audio === 'function' || speechSupported();
+  }
+
+  function stopGuideAudioEl() {
+    if (guideAudioEl) {
+      try {
+        guideAudioEl.onplay = null;
+        guideAudioEl.onended = null;
+        guideAudioEl.onerror = null;
+        guideAudioEl.pause();
+        guideAudioEl.currentTime = 0;
+      } catch (_) {}
+    }
+  }
+
+  function playAudioClipUrl(url, myRunId, onStart, onEnded, onError) {
+    if (!url || typeof Audio !== 'function') {
+      if (onError) onError();
+      return;
+    }
+    try {
+      if (!guideAudioEl) {
+        guideAudioEl = new Audio();
+        guideAudioEl.preload = 'none';
+      }
+      stopGuideAudioEl();
+      guideAudioEl.src = url;
+      guideAudioEl.onplay = () => {
+        if (myRunId !== narrationRunId) return;
+        if (onStart) onStart();
+      };
+      guideAudioEl.onended = () => {
+        if (myRunId !== narrationRunId) return;
+        if (onEnded) onEnded();
+      };
+      guideAudioEl.onerror = () => {
+        if (myRunId !== narrationRunId) return;
+        if (onError) onError();
+      };
+      const playPromise = guideAudioEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((err) => {
+          if (myRunId !== narrationRunId) return;
+          // Autoplay blocked by browser before user gesture — leave highlights normal until user taps Replay/Voice
+          if (err && err.name === 'NotAllowedError') {
+            isGuideSpeakingNow = false;
+            restoreNormalGuideHighlights();
+            syncTourVoiceButtons();
+            return;
+          }
+          if (onError) onError();
+        });
+      }
+    } catch (_) {
+      if (onError) onError();
+    }
+  }
+
   function syncTourVoiceButtons() {
-    const supported = speechSupported();
+    const supported = canPlayGuideAudio();
     const uiBtn = document.getElementById('uiTourVoiceBtn');
     if (uiBtn) {
       uiBtn.style.display = supported ? 'inline-flex' : 'none';
@@ -21961,6 +22063,7 @@ input.input-highlight-warning {
       clearTimeout(narrationPauseTimer);
       narrationPauseTimer = null;
     }
+    stopGuideAudioEl();
     isGuideSpeakingNow = false;
     lastSpokenGuideKey = null;
     if (speechSupported()) {
@@ -21976,12 +22079,13 @@ input.input-highlight-warning {
     syncTourVoiceButtons();
   }
 
-  function speakGuideIfEnabled(rawText, key, force = false) {
+  function speakGuideIfEnabled(rawText, key, force = false, audioUrl = null) {
     const cleaned = cleanSpeechText(rawText);
-    if (!cleaned) return;
+    if (!cleaned && !audioUrl) return;
     lastSpokenGuideText = cleaned;
+    lastSpokenGuideAudio = audioUrl || null;
     lastSpokenGuideCues = null;
-    if (!speechSupported()) return;
+    if (!canPlayGuideAudio()) return;
     if (!force && !tourVoiceEnabled) {
       syncTourVoiceButtons();
       return;
@@ -21996,34 +22100,61 @@ input.input-highlight-warning {
       clearTimeout(narrationPauseTimer);
       narrationPauseTimer = null;
     }
-    lastSpokenGuideKey = key || cleaned.slice(0, 48);
-    try {
-      window.speechSynthesis.cancel();
-      const utter = createNarrationUtterance(cleaned);
-      utter.onstart = () => { if (myRunId !== narrationRunId) return; isGuideSpeakingNow = true; syncTourVoiceButtons(); };
-      utter.onend = () => { if (myRunId !== narrationRunId) return; isGuideSpeakingNow = false; syncTourVoiceButtons(); };
-      utter.onerror = () => { if (myRunId !== narrationRunId) return; isGuideSpeakingNow = false; syncTourVoiceButtons(); };
-      window.speechSynthesis.speak(utter);
-    } catch (_) {
-      if (myRunId === narrationRunId) isGuideSpeakingNow = false;
+    stopGuideAudioEl();
+    if (speechSupported()) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
     }
-    syncTourVoiceButtons();
+    lastSpokenGuideKey = key || cleaned.slice(0, 48);
+
+    const speakFallbackTTS = () => {
+      if (myRunId !== narrationRunId || !speechSupported()) {
+        if (myRunId === narrationRunId) { isGuideSpeakingNow = false; syncTourVoiceButtons(); }
+        return;
+      }
+      try {
+        const utter = createNarrationUtterance(cleaned);
+        utter.onstart = () => { if (myRunId !== narrationRunId) return; isGuideSpeakingNow = true; syncTourVoiceButtons(); };
+        utter.onend = () => { if (myRunId !== narrationRunId) return; isGuideSpeakingNow = false; syncTourVoiceButtons(); };
+        utter.onerror = () => { if (myRunId !== narrationRunId) return; isGuideSpeakingNow = false; syncTourVoiceButtons(); };
+        window.speechSynthesis.speak(utter);
+      } catch (_) {
+        if (myRunId === narrationRunId) isGuideSpeakingNow = false;
+      }
+      syncTourVoiceButtons();
+    };
+
+    if (audioUrl) {
+      isGuideSpeakingNow = true;
+      syncTourVoiceButtons();
+      playAudioClipUrl(
+        audioUrl,
+        myRunId,
+        () => { isGuideSpeakingNow = true; syncTourVoiceButtons(); },
+        () => { isGuideSpeakingNow = false; syncTourVoiceButtons(); },
+        speakFallbackTTS
+      );
+      return;
+    }
+
+    speakFallbackTTS();
   }
 
   function speakGuideSequence(cues, fallbackTargets, key, force = false) {
     const validCues = (Array.isArray(cues) ? cues : [])
       .map(c => ({
+        audio: c?.audio || null,
         targets: Array.isArray(c?.targets) ? c.targets : [],
         text: cleanSpeechText(c?.text || '')
       }))
-      .filter(c => c.text.length > 0);
+      .filter(c => c.text.length > 0 || c.audio);
     if (!validCues.length) return;
 
     lastSpokenGuideCues = validCues;
     lastSpokenGuideFallbackTargets = Array.isArray(fallbackTargets) ? fallbackTargets : [];
-    lastSpokenGuideText = validCues.map(c => c.text).join(' ');
+    lastSpokenGuideText = validCues.map(c => c.text).filter(Boolean).join(' ');
+    lastSpokenGuideAudio = null;
 
-    if (!speechSupported() || (!force && !tourVoiceEnabled)) {
+    if (!canPlayGuideAudio() || (!force && !tourVoiceEnabled)) {
       activeNarrationCueTargets = null;
       isNarrationFocusActive = false;
       clearNarrationFocusHighlights();
@@ -22042,11 +22173,12 @@ input.input-highlight-warning {
     isGuideSpeakingNow = true;
     isNarrationFocusActive = true;
 
-    try {
-      window.speechSynthesis.cancel();
-    } catch (_) {}
+    stopGuideAudioEl();
+    if (speechSupported()) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
 
-    const voice = getPreferredNarrationVoice();
+    const voice = speechSupported() ? getPreferredNarrationVoice() : null;
     const speakAt = (idx) => {
       if (myRunId !== narrationRunId || !guidedPractice.active || !tourVoiceEnabled) return;
       if (idx >= validCues.length) {
@@ -22058,36 +22190,66 @@ input.input-highlight-warning {
       const cue = validCues[idx];
       applyNarrationCueHighlight(cue.targets);
       syncTourVoiceButtons();
-      try {
-        const utter = createNarrationUtterance(cue.text, voice);
-        utter.onstart = () => {
+
+      const advanceAfterPause = () => {
+        if (myRunId !== narrationRunId) return;
+        narrationPauseTimer = setTimeout(() => {
+          narrationPauseTimer = null;
           if (myRunId !== narrationRunId) return;
-          isGuideSpeakingNow = true;
-          isNarrationFocusActive = true;
-          applyNarrationCueHighlight(cue.targets);
+          speakAt(idx + 1);
+        }, 220);
+      };
+
+      const speakCueFallbackTTS = () => {
+        if (myRunId !== narrationRunId) return;
+        if (!speechSupported() || !cue.text) {
+          isGuideSpeakingNow = false;
+          restoreNormalGuideHighlights();
           syncTourVoiceButtons();
-        };
-        utter.onend = () => {
-          if (myRunId !== narrationRunId) return;
-          narrationPauseTimer = setTimeout(() => {
-            narrationPauseTimer = null;
+          return;
+        }
+        try {
+          const utter = createNarrationUtterance(cue.text, voice);
+          utter.onstart = () => {
             if (myRunId !== narrationRunId) return;
-            speakAt(idx + 1);
-          }, 220);
-        };
-        utter.onerror = () => {
+            isGuideSpeakingNow = true;
+            isNarrationFocusActive = true;
+            applyNarrationCueHighlight(cue.targets);
+            syncTourVoiceButtons();
+          };
+          utter.onend = advanceAfterPause;
+          utter.onerror = () => {
+            if (myRunId !== narrationRunId) return;
+            isGuideSpeakingNow = false;
+            restoreNormalGuideHighlights();
+            syncTourVoiceButtons();
+          };
+          window.speechSynthesis.speak(utter);
+        } catch (_) {
           if (myRunId !== narrationRunId) return;
           isGuideSpeakingNow = false;
           restoreNormalGuideHighlights();
           syncTourVoiceButtons();
-        };
-        window.speechSynthesis.speak(utter);
-      } catch (_) {
-        if (myRunId !== narrationRunId) return;
-        isGuideSpeakingNow = false;
-        restoreNormalGuideHighlights();
-        syncTourVoiceButtons();
+        }
+      };
+
+      if (cue.audio) {
+        playAudioClipUrl(
+          cue.audio,
+          myRunId,
+          () => {
+            isGuideSpeakingNow = true;
+            isNarrationFocusActive = true;
+            applyNarrationCueHighlight(cue.targets);
+            syncTourVoiceButtons();
+          },
+          advanceAfterPause,
+          speakCueFallbackTTS
+        );
+        return;
       }
+
+      speakCueFallbackTTS();
     };
 
     speakAt(0);
@@ -22101,8 +22263,8 @@ input.input-highlight-warning {
       stopTourVoiceNarration(true);
     } else if (guidedPractice.active && Array.isArray(lastSpokenGuideCues) && lastSpokenGuideCues.length) {
       speakGuideSequence(lastSpokenGuideCues, lastSpokenGuideFallbackTargets, `manual:${Date.now()}`, true);
-    } else if (lastSpokenGuideText) {
-      speakGuideIfEnabled(lastSpokenGuideText, `manual:${Date.now()}`, true);
+    } else if (lastSpokenGuideText || lastSpokenGuideAudio) {
+      speakGuideIfEnabled(lastSpokenGuideText, `manual:${Date.now()}`, true, lastSpokenGuideAudio);
     }
     syncTourVoiceButtons();
   }
@@ -22117,8 +22279,8 @@ input.input-highlight-warning {
       speakGuideSequence(lastSpokenGuideCues, lastSpokenGuideFallbackTargets, `replay:${Date.now()}`, true);
       return;
     }
-    if (!lastSpokenGuideText) return;
-    speakGuideIfEnabled(lastSpokenGuideText, `replay:${Date.now()}`, true);
+    if (!lastSpokenGuideText && !lastSpokenGuideAudio) return;
+    speakGuideIfEnabled(lastSpokenGuideText, `replay:${Date.now()}`, true, lastSpokenGuideAudio);
   }
 
   if (speechSupported()) {
@@ -22172,7 +22334,7 @@ input.input-highlight-warning {
     const expandTitle = liveCoachMinimized ? 'Expand full instruction & controls' : 'Switch to compact one-line bar';
     const quickUncoverPos = pos === 'below-board' ? 'bottom' : 'below-board';
     const quickUncoverLabel = pos === 'below-board' ? 'Move to Bottom' : 'Move Below Board';
-    const showVoiceBtn = speechSupported();
+    const showVoiceBtn = canPlayGuideAudio();
     const voiceBtnHtml = showVoiceBtn
       ? `<button type="button" id="liveCoachVoiceBtn" class="live-coach-icon-btn ${tourVoiceEnabled ? 'is-voice-on' : ''} ${tourVoiceEnabled && isGuideSpeakingNow ? 'is-speaking' : ''}" onclick="toggleTourVoiceNarration(event)" title="${tourVoiceEnabled ? 'Voice narration ON — tap to mute' : 'Voice narration muted — tap to turn on'}" aria-label="Toggle voice narration">${tourVoiceEnabled ? '🔊' : '🔇'}</button>` +
         `<button type="button" class="live-coach-icon-btn" onclick="replayCurrentTourVoice(event)" title="Replay spoken instruction" aria-label="Replay narration">↺</button>`
@@ -22246,9 +22408,12 @@ input.input-highlight-warning {
         </div>`;
       const speechKey = !step.autoComplete && isStepReady
         ? `guided:${guidedPractice.stepIdx}:done`
-        : `guided:${guidedPractice.stepIdx}`;
-      const cues = !step.autoComplete && isStepReady
-        ? [{ targets: ['#liveCoachPanel .live-coach-btn.primary'], text: `Done! Tap ${isLastStep ? 'Finish' : 'Next'} to continue.` }]
+        : (step.id === 'DECLARE' && guidedPractice.declarationOpened && !guidedPractice.declarationAttempted
+          ? `guided:${guidedPractice.stepIdx}:grouping`
+          : `guided:${guidedPractice.stepIdx}`);
+      const hasCustomDoneCues = (step.id === 'EVALUATE' && isStepReady) || (step.id === 'DECLARE' && guidedPractice.declarationAttempted);
+      const cues = !step.autoComplete && isStepReady && !hasCustomDoneCues
+        ? [{ audio: '/audio/guide/step_done_next.mp3', targets: ['#liveCoachPanel .live-coach-btn.primary'], text: `Nicely done! Tap ${isLastStep ? 'Finish' : 'Next'} whenever you're ready to keep going.` }]
         : (typeof step.narrationCues === 'function' ? step.narrationCues() : [{ targets, text: `${step.title}. ${msgHtml}` }]);
 
       if (tourVoiceEnabled && isGuideSpeakingNow && isNarrationFocusActive && speechKey === lastSpokenGuideKey && Array.isArray(activeNarrationCueTargets)) {
