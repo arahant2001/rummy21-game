@@ -6,7 +6,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import { createDeck, resolveJokerRoles, calculateMaal, calculateDeadwood, calculateGroupedDeadwood, getDeadwoodCards, validateShow, countDoubles, countTunellas, isWildCard, autoArrangeHandToGroups, convertPointsToChips, CONFIG, DEFAULT_RULES, RULE_PRESETS, sanitizeRules, MAX_PLAYERS, MIN_NON_HAND_CARDS, shuffleCards, getMaxPlayersForRules } from './rules.js';
+import { createDeck, resolveJokerRoles, calculateMaal, calculateDeadwood, calculateGroupedDeadwood, getDeadwoodCards, validateShow, countDoubles, countTunellas, isWildCard, autoArrangeHandToGroups, convertPointsToChips, CONFIG, DEFAULT_RULES, RULE_PRESETS, sanitizeRules, MAX_PLAYERS, AUTO_MAX_PLAYERS, MIN_NON_HAND_CARDS, shuffleCards, getMaxPlayersForRules, resolveDeckCount, isAutoDecks } from './rules.js';
 import { createStatsStore, createAuthAndChipsStore, STARTING_CHIPS } from './db.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -59,7 +59,7 @@ app.get('/api/rooms/:roomId', (req, res) => {
     status: room.status || 'LOBBY',
     hasStarted: Boolean(room.hasStarted && room.status !== 'LOBBY'),
     playerCount: seatedPlayers.length,
-    maxPlayers: Math.min(MAX_PLAYERS, getMaxPlayersForRules(r)),
+    maxPlayers: getMaxPlayersForRules(r),
     creatorName: room.creatorName || seatedPlayers[0]?.name || null,
     rules: {
       presetName: r.presetName,
@@ -616,7 +616,10 @@ function buildTableConfigSummary(rules) {
   if (!r.allowCancelDeclaration) extras.push('No Cancel Declare');
   const extrasText = extras.length > 0 ? ` • ${extras.join(', ')}` : '';
   const maxDwLabel = r.maxDeadwood ? `${r.maxDeadwood}` : 'No Cap';
-  return `${modeStr} • ${r.cardsPerPlayer} cards • ${r.decks} decks (${r.poochiesPerDeck} Poochie/deck) • ${r.minPureSequences} Pure min • Max Penalty ${maxDwLabel} • Drops ${r.firstDrop}/${r.middleDrop}/${r.forfeitPenalty}${extrasText}`;
+  const decksLabel = isAutoDecks(r.decks)
+    ? `Auto packs (max ${AUTO_MAX_PLAYERS}p, ${r.poochiesPerDeck} Poochie/deck)`
+    : `${r.decks} decks (${r.poochiesPerDeck} Poochie/deck)`;
+  return `${modeStr} • ${r.cardsPerPlayer} cards • ${decksLabel} • ${r.minPureSequences} Pure min • Max Penalty ${maxDwLabel} • Drops ${r.firstDrop}/${r.middleDrop}/${r.forfeitPenalty}${extrasText}`;
 }
 
 function getLiveGuestCounts() {
@@ -1006,12 +1009,13 @@ function ensurePlayerHand(player, room, targetCount = null) {
   if (!player.hand) player.hand = [];
   const rConfig = room.rules || DEFAULT_RULES;
   const handTarget = targetCount ?? (rConfig.cardsPerPlayer || 21);
-  if (!room.deck || !Array.isArray(room.deck)) room.deck = createDeck(rConfig);
+  const activePlayerCount = Math.max(2, (room.players || []).filter(p => p && !p.isEliminated && !p.hasLeft).length);
+  if (!room.deck || !Array.isArray(room.deck)) room.deck = createDeck(rConfig, activePlayerCount);
   while (player.hand.length < handTarget) {
     if (room.deck.length === 0) {
       recycleDiscardIntoStock(room);
       if (room.deck.length === 0) {
-        room.deck = createDeck(rConfig);
+        room.deck = createDeck(rConfig, activePlayerCount);
       }
     }
     const nextCard = room.deck.pop();
@@ -1042,6 +1046,7 @@ function getSafeRoom(room) {
     creatorId: room.creatorId || null,
     creatorName: room.creatorName || null,
     maxPlayers: getMaxPlayersForRules(rConfig),
+    resolvedDecks: resolveDeckCount(rConfig, Math.max(2, (room.players || []).filter(p => p && !p.isEliminated && !p.hasLeft).length)),
     rules: rConfig,
     winnerId: room.winnerId || null,
     winnerName: room.winnerName || null,
@@ -1714,7 +1719,7 @@ function dealNextHand(room) {
     return;
   }
 
-  const deck = createDeck(room.rules || DEFAULT_RULES);
+  const deck = createDeck(room.rules || DEFAULT_RULES, survivingPlayers.length);
   statsStore.record({ handsDealt: 1 });
   room.winnerId = null;
   room.winnerName = null;
@@ -1765,7 +1770,7 @@ function dealNextHand(room) {
     } else {
       const handTarget = (room.rules?.cardsPerPlayer) || 21;
       if (deck.length < handTarget) {
-        deck.push(...createDeck(room.rules || DEFAULT_RULES));
+        deck.push(...createDeck(room.rules || DEFAULT_RULES, survivingPlayers.length));
       }
       p.hand = deck.splice(0, handTarget);
       p._inCurrentHand = true;
@@ -1785,7 +1790,7 @@ function dealNextHand(room) {
   });
 
   if (deck.length < 2) {
-    deck.push(...createDeck(room.rules || DEFAULT_RULES));
+    deck.push(...createDeck(room.rules || DEFAULT_RULES, survivingPlayers.length));
   }
   room.cutCard = deck.pop();
   const initialOpen = deck.pop();
@@ -2103,12 +2108,13 @@ wss.on('connection', (ws, req) => {
         }
 
         const seatedCount = userRoom.players.filter(p => !p.hasLeft).length;
-        if (seatedCount >= MAX_PLAYERS) {
+        const roomMaxPlayers = getMaxPlayersForRules(userRoom.rules || DEFAULT_RULES);
+        if (seatedCount >= roomMaxPlayers) {
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({
               type: 'ROOM_FULL',
-              maxPlayers: MAX_PLAYERS,
-              message: `Room ${roomId} is full (maximum ${MAX_PLAYERS} players allowed).`
+              maxPlayers: roomMaxPlayers,
+              message: `Room ${roomId} is full (maximum ${roomMaxPlayers} players allowed).`
             }));
           }
           userRoom = null;
@@ -2384,27 +2390,31 @@ wss.on('connection', (ws, req) => {
           }
           return;
         }
-        if (userRoom.players.length > MAX_PLAYERS) {
+        const rConfig = userRoom.rules || DEFAULT_RULES;
+        const roomMaxPlayers = getMaxPlayersForRules(rConfig);
+        if (userRoom.players.length > roomMaxPlayers) {
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({
               type: 'INVALID_MOVE',
-              message: `Maximum ${MAX_PLAYERS} players are allowed at a table.`
+              message: `Maximum ${roomMaxPlayers} players are allowed at a table${isAutoDecks(rConfig.decks) ? ' with Auto packs' : ''}.`
             }));
           }
           return;
         }
 
-        const rConfig = userRoom.rules || DEFAULT_RULES;
         const handTarget = rConfig.cardsPerPlayer || 21;
-        const deck = createDeck(rConfig);
+        const deck = createDeck(rConfig, userRoom.players.length);
         const minCardsNeeded = userRoom.players.length * handTarget + MIN_NON_HAND_CARDS;
         if (deck.length < minCardsNeeded) {
           const cardsPerPack = 52 + (rConfig.poochiesPerDeck ?? 1);
-          const neededPacks = Math.min(6, Math.ceil(minCardsNeeded / cardsPerPack));
+          const rawNeededPacks = Math.ceil(minCardsNeeded / cardsPerPack);
+          const fixHint = rawNeededPacks > 6
+            ? 'Switch Packs to Auto (up to 12 players) in Rules → Customize!'
+            : `Increase Packs to ${rawNeededPacks} or choose Auto in Rules → Customize!`;
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({
               type: 'INVALID_MOVE',
-              message: `${userRoom.players.length} players at ${handTarget} cards require at least ${neededPacks} pack(s) (currently ${rConfig.decks} pack(s) = ${deck.length} cards). Increase Packs (up to 6) in Rules → Customize!`
+              message: `${userRoom.players.length} players at ${handTarget} cards require at least ${rawNeededPacks} pack(s) (currently ${rConfig.decks} pack(s) = ${deck.length} cards). ${fixHint}`
             }));
           }
           return;
