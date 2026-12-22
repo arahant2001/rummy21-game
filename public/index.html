@@ -6145,6 +6145,9 @@ input.input-highlight-warning {
 
     <div id="revealedHands" class="revealed-hands"></div>
 
+    <!-- Host-only Pending Mid-Tournament Join Requests -->
+    <div id="resultPendingJoinRequests" style="display:none; margin-top:14px;"></div>
+
     <!-- Players Readiness Status -->
     <div id="playersReadyStatus" style="margin-top:18px; padding:12px 14px; border-radius:10px; background:rgba(255,255,255,0.035); border:1px solid rgba(217,182,92,0.25); text-align:center;">
       <div style="font-size:12px; font-weight:800; color:#f1d27a; margin-bottom:8px; display:flex; align-items:center; justify-content:center; gap:6px;">
@@ -6183,8 +6186,22 @@ input.input-highlight-warning {
       <div style="font-size:12px; font-weight:800; color:#f1d27a;">Player Presence</div>
       <div id="pausedModalPresence" class="paused-presence-list"></div>
     </div>
+    <div id="pausedPendingJoinRequests" style="display:none; margin-top:14px;"></div>
     <div id="pausedModalActions" style="margin-top:18px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;"></div>
     <div id="pausedModalNote" style="margin-top:10px; color:var(--text-secondary); font-size:12px; text-align:center;"></div>
+  </div>
+</div>
+
+<!-- Waiting for Host Approval (Mid-Tournament Late Join) Modal -->
+<div id="lateJoinWaitModal" class="modal" style="display:none; z-index:2600;">
+  <div class="modal-content" style="max-width:440px; width:92vw; text-align:center; border-top:4px solid #d9b65c;">
+    <h2 style="margin:0 0 8px; font-size:20px; color:#f1d27a;">⏳ Waiting for Host Approval</h2>
+    <p id="lateJoinWaitMessage" style="margin:0 0 14px; font-size:13px; line-height:1.5; color:#d7e3dd;"></p>
+    <div style="display:flex; justify-content:center; gap:10px;">
+      <button type="button" class="btn-action" style="background:rgba(244,63,94,0.16); border:1px solid rgba(244,63,94,0.45); color:#fda4af;" onclick="cancelLateJoinRequest()">
+        <span><b>Cancel Request</b></span>
+      </button>
+    </div>
   </div>
 </div>
 
@@ -6510,8 +6527,13 @@ input.input-highlight-warning {
                 <td><strong>50 pts</strong> per Marriage</td>
               </tr>
               <tr>
+                <td><span class="rules-pill rules-pill-gold">CHOURANGI</span></td>
+                <td>Joker Set: all 4 suits of the Cut Card rank (consumes 1 Pukka Joker)</td>
+                <td><strong>50 pts</strong> per Chourangi (auto-optimized)</td>
+              </tr>
+              <tr>
                 <td><span class="rules-pill rules-pill-gold">PUKKA JOKER</span></td>
-                <td>Exact rank &amp; suit of Cut Card (remaining after marriages)</td>
+                <td>Exact rank &amp; suit of Cut Card (remaining after Marriages &amp; Chourangi)</td>
                 <td><strong>Tiered:</strong> 1 = <strong>20 pts</strong> &bull; 2 = <strong>40 pts</strong> (+20 each after)</td>
               </tr>
               <tr>
@@ -6532,18 +6554,19 @@ input.input-highlight-warning {
               <tr>
                 <td><span class="rules-pill rules-pill-blue">JOKER</span></td>
                 <td>Same rank as Cut Card in other 3 suits (e.g. 7♠, 7♥, 7♣)</td>
-                <td>Free wild card in groups (0 honors pts)</td>
+                <td>Free wild card in groups (0 standalone honors pts)</td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <div class="rules-card-box" style="margin-top:10px;">
-          <h4><span>💍</span> Marriage Details</h4>
-          <p>A <strong>Marriage</strong> is formed by holding <strong>Taplu + Pukka Joker + Paplu</strong> together of the cut suit in your hand (e.g. 6♦ + 7♦ + 8♦ when 7♦ is cut).</p>
+          <h4><span>💍</span> Marriage &amp; Chourangi Details</h4>
+          <p>A <strong>Marriage</strong> is formed by holding <strong>Taplu + Pukka Joker + Paplu</strong> together of the cut suit in your hand (e.g. 6♦ + 7♦ + 8♦ when 7♦ is cut). A <strong>Chourangi (Joker Set)</strong> is formed by holding <strong>all 4 suits of the cut rank</strong> (e.g. 7♠ + 7♥ + 7♦ + 7♣).</p>
           <ul style="margin: 4px 0 0 18px; padding: 0;">
-            <li>Each completed Marriage trio awards <strong>50 points</strong>.</li>
-            <li>Any cards left over after assembling Marriages are scored in their individual categories (Pukka Joker: 20 pts each; Paplu &amp; Taplu: tiered pool).</li>
+            <li>Each completed Marriage or Chourangi awards <strong>50 points</strong> by default.</li>
+            <li>A Pukka Joker used in a Chourangi <strong>cannot be reused</strong> in a Marriage or scored as a standalone Pukka Joker.</li>
+            <li>Scoring is <strong>automatically rearranged to maximize total Honors</strong> — whichever mix of Chourangi, Marriage, and standalone cards yields the highest points is chosen.</li>
             <li>A Marriage group also counts as a <strong>Pure Sequence</strong> for declaration!</li>
           </ul>
         </div>
@@ -7628,6 +7651,7 @@ input.input-highlight-warning {
     cardsPerPlayer: 21,
     poochiesPerDeck: 1,
     marriagePts: 50,
+    chourangiPts: 50,
     tiplu1: 20,
     tiplu2: 40,
     tipluPts: 20,
@@ -7734,6 +7758,7 @@ input.input-highlight-warning {
       cardsPerPlayer,
       poochiesPerDeck,
       marriagePts: clampRuleInt(src.marriagePts, 0, 250, DEFAULT_RULES.marriagePts),
+      chourangiPts: clampRuleInt(src.chourangiPts, 0, 250, DEFAULT_RULES.chourangiPts),
       tiplu1,
       tiplu2,
       tipluPts: tiplu1,
@@ -7976,6 +8001,7 @@ input.input-highlight-warning {
         `<span class="join-preview-badge">${escapeHtml(r.presetName || 'Classic South Indian')}</span>`,
         `<span class="join-preview-badge">${chipsText}</span>`,
         r.eliminationEnabled ? `<span class="join-preview-badge is-gold">🏆 Tournament ≤${r.scoreLimit}</span>` : '',
+        data.canLateJoin ? `<span class="join-preview-badge is-gold">➕ Late join open (host approval${r.eliminationEnabled ? ` · ${Number(data.highestActiveScore) || 0} pts` : ''}${Number(data.buyInChips) > 0 ? ` · ${Number(data.buyInChips)} Chips` : ''})</span>` : '',
         isPausedPreview && data.tournamentPot > 0 ? `<span class="join-preview-badge is-gold">Pot: ${Number(data.tournamentPot).toLocaleString()} Chips</span>` : '',
         `<span class="join-preview-badge">${r.honorsEnabled === false ? 'No Honors' : 'Honors On'}</span>`,
         r.allowCancelDeclaration === false ? `<span class="join-preview-badge">No Cancel Declare</span>` : '',
@@ -8165,6 +8191,7 @@ input.input-highlight-warning {
           </div>
           <div class="rules-custom-grid">
             <label class="rules-field ${honorsDimClass}">Marriage Honors<input type="number" min="0" max="250" value="${r.marriagePts}" onchange="updateLobbyRuleField('marriagePts', this.value)"></label>
+            <label class="rules-field ${honorsDimClass}"><span class="rule-label-row">Chourangi (Joker Set) ${ruleHelpBtn('chourangi')}</span><input type="number" min="0" max="250" value="${r.chourangiPts}" onchange="updateLobbyRuleField('chourangiPts', this.value)"></label>
             <label class="rules-field ${honorsDimClass}"><span class="rule-label-row">Pukka Joker (1 / 2) ${ruleHelpBtn('tieredHonors')}</span><div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.tiplu1}" style="width:50%;" onchange="updateLobbyRuleField('tiplu1', this.value)"><input type="number" min="0" max="300" value="${r.tiplu2}" style="width:50%;" onchange="updateLobbyRuleField('tiplu2', this.value)"></div></label>
             <label class="rules-field ${honorsDimClass}"><span class="rule-label-row">Poochie (1 / 2 / 3) ${ruleHelpBtn('tieredHonors')}</span><div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.poochie1}" style="width:33%;" onchange="updateLobbyRuleField('poochie1', this.value)"><input type="number" min="0" max="250" value="${r.poochie2}" style="width:33%;" onchange="updateLobbyRuleField('poochie2', this.value)"><input type="number" min="0" max="350" value="${r.poochie3}" style="width:34%;" onchange="updateLobbyRuleField('poochie3', this.value)"></div></label>
             <label class="rules-field ${honorsDimClass}"><span class="rule-label-row">Paplu/Taplu (1 / 2 / 3) ${ruleHelpBtn('tieredHonors')}</span><div style="display:flex;gap:4px;"><input type="number" min="0" max="100" value="${r.papluTaplu1}" style="width:33%;" onchange="updateLobbyRuleField('papluTaplu1', this.value)"><input type="number" min="0" max="200" value="${r.papluTaplu2}" style="width:33%;" onchange="updateLobbyRuleField('papluTaplu2', this.value)"><input type="number" min="0" max="300" value="${r.papluTaplu3}" style="width:34%;" onchange="updateLobbyRuleField('papluTaplu3', this.value)"></div></label>
@@ -8682,8 +8709,74 @@ input.input-highlight-warning {
         noteEl.textContent = `Waiting for host (${roomState.creatorName || 'Host'}) to resume the next hand.`;
       }
     }
+    if (typeof renderPendingJoinRequestsPanel === 'function') {
+      renderPendingJoinRequestsPanel('pausedPendingJoinRequests');
+    }
     modal.style.display = 'flex';
   }
+
+  let activePendingLateJoinRoomId = null;
+
+  function renderPendingJoinRequestsPanel(elId) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const isHost = !isDemo && roomState && isCurrentUserRoomCreator();
+    const list = (isHost && Array.isArray(roomState?.pendingJoinRequests)) ? roomState.pendingJoinRequests : [];
+    if (!isHost || list.length === 0) {
+      el.style.display = 'none';
+      el.innerHTML = '';
+      return;
+    }
+    const isTourneyRoom = Boolean(roomState?.rules?.eliminationEnabled);
+    const itemsHtml = list.map(req => {
+      const ptsSpan = (req.isTournament !== false && isTourneyRoom)
+        ? `<span style="margin-left:6px; font-size:11px; color:#cbd5e1;">starts at <strong>${Number(req.startingPoints) || 0} pts</strong></span>`
+        : `<span style="margin-left:6px; font-size:11px; color:#cbd5e1;">for next hand</span>`;
+      const potChip = Number(req.buyInChips) > 0
+        ? `<span style="margin-left:6px; font-size:11px; color:#fef08a; font-weight:700;">+${Number(req.buyInChips).toLocaleString()} Chips Buy-In</span>`
+        : '';
+      return `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:8px 10px; border-radius:8px; background:rgba(0,0,0,0.22); border:1px solid rgba(217,182,92,0.25);">
+          <div style="font-size:12.5px; color:#f1f5f9;">
+            <strong>${escapeHtml(req.name)}</strong>
+            ${ptsSpan}
+            ${potChip}
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="rules-preset-chip active" style="padding:4px 10px; font-size:11.5px; background:linear-gradient(135deg,#2fb57a,#1c8557); color:#fff; border-color:rgba(126,237,186,0.45);" onclick="resolveLateJoin('${escapeHtml(req.id)}', true)">Approve</button>
+            <button type="button" class="rules-preset-chip" style="padding:4px 10px; font-size:11.5px; background:rgba(244,63,94,0.16); color:#fda4af; border-color:rgba(244,63,94,0.4);" onclick="resolveLateJoin('${escapeHtml(req.id)}', false)">Decline</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    el.style.display = 'block';
+    el.innerHTML = `
+      <div style="padding:10px 12px; border-radius:10px; background:rgba(217,182,92,0.1); border:1px solid rgba(241,210,122,0.4); display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:12px; font-weight:800; color:#f1d27a; display:flex; align-items:center; gap:6px;">
+          <span>➕</span> <span>Join Request${list.length > 1 ? 's' : ''} (${list.length}) — Host Approval</span>
+        </div>
+        ${itemsHtml}
+      </div>
+    `;
+  }
+
+  function resolveLateJoin(requestId, approve) {
+    if (!ws || ws.readyState !== WebSocket.OPEN || !requestId) return;
+    ws.send(JSON.stringify({ type: 'RESOLVE_LATE_JOIN', requestId, approve: Boolean(approve) }));
+  }
+
+  function cancelLateJoinRequest() {
+    const targetRoom = activePendingLateJoinRoomId || '';
+    activePendingLateJoinRoomId = null;
+    const waitEl = document.getElementById('lateJoinWaitModal');
+    if (waitEl) waitEl.style.display = 'none';
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'CANCEL_LATE_JOIN', roomId: targetRoom }));
+    }
+    setEnterTableLoading(false);
+  }
+  window.resolveLateJoin = resolveLateJoin;
+  window.cancelLateJoinRequest = cancelLateJoinRequest;
 
   function promptResumeTournament() {
     if (!roomState || roomState.status !== 'PAUSED' || !isCurrentUserRoomCreator()) return;
@@ -9747,6 +9840,9 @@ input.input-highlight-warning {
     if (resultModal) resultModal.style.display = 'none';
     const pausedModal = document.getElementById('pausedTournamentModal');
     if (pausedModal) pausedModal.style.display = 'none';
+    const lateJoinModal = document.getElementById('lateJoinWaitModal');
+    if (lateJoinModal) lateJoinModal.style.display = 'none';
+    activePendingLateJoinRoomId = null;
     const groupingModal = document.getElementById('groupingWaitModal');
     if (groupingModal) groupingModal.style.display = 'none';
     const maalModal = document.getElementById('maalModal');
@@ -10182,6 +10278,77 @@ input.input-highlight-warning {
         return;
       }
 
+      if (msg.type === 'LATE_JOIN_TERMS') {
+        setEnterTableLoading(false);
+        const isTourney = msg.isTournament !== false;
+        const startPts = Number(msg.startingPoints) || 0;
+        const limitPts = Number(msg.scoreLimit) || 500;
+        const buyIn = Number(msg.buyInChips) || 0;
+        const pot = Number(msg.tournamentPot) || 0;
+        const chipsLine = isTourney && msg.isChipsTable && buyIn > 0
+          ? `<br><br>🪙 <strong>Buy-In: ${buyIn.toLocaleString()} Chips</strong> will be added to the tournament pot (currently ${pot.toLocaleString()} Chips) <strong>only if the host approves</strong>.`
+          : (msg.isChipsTable && !isTourney
+            ? `<br><br>🪙 <strong>Chips Table:</strong> No pot buy-in required — you settle hand-by-hand starting next hand.`
+            : '');
+        const bodyMsg = isTourney
+          ? `Tournament <strong>${escapeHtml(msg.roomId)}</strong> (host: <strong>${escapeHtml(msg.creatorName || 'Host')}</strong>) is currently between hands.<br><br>To keep it fair, you will start at <strong>${startPts} penalty pts</strong> (highest score among active players; elimination cutoff is &gt;${limitPts} pts) and be dealt into the next hand.${chipsLine}`
+          : `Table <strong>${escapeHtml(msg.roomId)}</strong> (host: <strong>${escapeHtml(msg.creatorName || 'Host')}</strong>) is currently between hands.<br><br>If the host approves, you will join at <strong>0 pts</strong> and be dealt into the next hand.${chipsLine}`;
+        showConfirmModal({
+          icon: isTourney ? '🏆' : '🎴',
+          title: isTourney ? 'Request to Join Tournament?' : 'Request to Join Table?',
+          badgeText: msg.status === 'PAUSED' ? 'Paused Between Hands' : `After Hand #${Number(msg.handNumber) || 1}`,
+          badgeClass: 'info',
+          message: bodyMsg,
+          actionText: isTourney && msg.isChipsTable && buyIn > 0 ? `Accept ${buyIn} Buy-In & Request` : 'Request Seat',
+          actionClass: 'primary',
+          onConfirm: () => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({
+                type: 'REQUEST_LATE_JOIN',
+                roomId: msg.roomId,
+                playerName: msg.playerName,
+                authToken: currentAuthToken || null,
+                acceptBuyIn: Boolean(isTourney && msg.isChipsTable && buyIn > 0)
+              }));
+            }
+          }
+        });
+        return;
+      }
+
+      if (msg.type === 'LATE_JOIN_PENDING') {
+        closeConfirmModal();
+        activePendingLateJoinRoomId = msg.roomId || null;
+        const waitEl = document.getElementById('lateJoinWaitModal');
+        const waitMsgEl = document.getElementById('lateJoinWaitMessage');
+        if (waitMsgEl) waitMsgEl.textContent = msg.message || 'Waiting for the host to approve your seat.';
+        if (waitEl) waitEl.style.display = 'flex';
+        return;
+      }
+
+      if (msg.type === 'LATE_JOIN_APPROVED') {
+        activePendingLateJoinRoomId = null;
+        const waitEl = document.getElementById('lateJoinWaitModal');
+        if (waitEl) waitEl.style.display = 'none';
+        if (msg.message) showTableNotice(msg.message, 8000);
+        return;
+      }
+
+      if (msg.type === 'LATE_JOIN_DECLINED' || msg.type === 'LATE_JOIN_CANCELLED') {
+        activePendingLateJoinRoomId = null;
+        const waitEl = document.getElementById('lateJoinWaitModal');
+        if (waitEl) waitEl.style.display = 'none';
+        setEnterTableLoading(false);
+        if (msg.type === 'LATE_JOIN_DECLINED') {
+          handleJoinRejected({
+            kind: 'error',
+            target: 'room',
+            message: msg.message || 'Your request to join this tournament was declined.'
+          });
+        }
+        return;
+      }
+
       if (msg.type === 'AUTH_REQUIRED_CHIPS') {
         handleJoinRejected({
           kind: 'warning',
@@ -10336,6 +10503,9 @@ input.input-highlight-warning {
             if (pauseResBtn) {
               const showPause = !isDemo && Boolean(roomState.rules?.eliminationEnabled) && !roomState.tournamentFinished && isCurrentUserRoomCreator();
               pauseResBtn.style.display = showPause ? 'inline-flex' : 'none';
+            }
+            if (typeof renderPendingJoinRequestsPanel === 'function') {
+              renderPendingJoinRequestsPanel('resultPendingJoinRequests');
             }
           } else if (roomState?.status === 'PLAYING' || roomState?.status === 'LOBBY') {
             if (roomState?.status === 'LOBBY') {
@@ -13128,6 +13298,7 @@ input.input-highlight-warning {
         total: 0,
         disabled: true,
         details: {
+          chourangis: 0, chourangiPts: 0,
           marriages: 0, marriagePts: 0,
           tiplus: 0, tipluPts: 0,
           poochies: 0, poochiePts: 0,
@@ -13137,24 +13308,28 @@ input.input-highlight-warning {
       };
     }
     const cards = getMaalEligibleCards(cardsOverride);
-    let poochies = 0, tiplus = 0, paplus = 0, nichlus = 0;
+    let poochies = 0, paplus = 0, nichlus = 0;
+    const cutRankSuitCounts = { '♠': 0, '♥': 0, '♦': 0, '♣': 0 };
     for (const card of cards) {
       if (!card) continue;
       if (card.isPoochie || card.suit === '★' || card.rank === 'PJ') {
         poochies++;
-      } else if (card.suit === roles.tipluSuit && card.rank === roles.tipluRank) {
-        tiplus++;
+      } else if (card.rank === roles.tipluRank && Object.prototype.hasOwnProperty.call(cutRankSuitCounts, card.suit)) {
+        cutRankSuitCounts[card.suit]++;
       } else if (card.suit === roles.tipluSuit && card.rank === roles.papluRank) {
         paplus++;
       } else if (card.suit === roles.tipluSuit && card.rank === roles.nichluRank) {
         nichlus++;
       }
     }
-    // Marriages = (Taplu + Pukka Joker + Paplu) sets
-    const marriages = Math.min(nichlus, tiplus, paplus);
-    const remTiplus = tiplus - marriages;
-    const remPaplus = paplus - marriages;
-    const remTuplus = nichlus - marriages;
+    const tiplus = cutRankSuitCounts[roles.tipluSuit] || 0;
+    // Chourangi (Joker Set) = 1 card of cut rank from each of the 4 suits (consumes 1 Pukka Joker)
+    const maxChourangis = Math.min(
+      cutRankSuitCounts['♠'],
+      cutRankSuitCounts['♥'],
+      cutRankSuitCounts['♦'],
+      cutRankSuitCounts['♣']
+    );
 
     const getTipluTier = (count) => {
       if (count <= 0) return 0;
@@ -13180,26 +13355,63 @@ input.input-highlight-warning {
       return r.papluTaplu3 + (count - 3) * (extraStep || r.papluTaplu1 || 10);
     };
 
-    const marriagePts = marriages * r.marriagePts;
-    const tipluPts = getTipluTier(remTiplus);
     const poochiePts = getPoochieTier(poochies);
-    const papluPts = getPoolTier(remPaplus);
-    const tupluPts = getPoolTier(remTuplus);
-    const total = marriagePts + tipluPts + poochiePts + papluPts + tupluPts;
+
+    // Search all legal (chourangis, marriages) combinations for maximum total Honors
+    let best = null;
+    for (let c = 0; c <= maxChourangis; c++) {
+      const maxM = Math.min(nichlus, paplus, tiplus - c);
+      for (let m = 0; m <= maxM; m++) {
+        const remTiplus = tiplus - c - m;
+        const remPaplus = paplus - m;
+        const remTuplus = nichlus - m;
+
+        const chourangiPts = c * r.chourangiPts;
+        const marriagePts = m * r.marriagePts;
+        const tipluPts = getTipluTier(remTiplus);
+        const papluPts = getPoolTier(remPaplus);
+        const tupluPts = getPoolTier(remTuplus);
+        const total = chourangiPts + marriagePts + tipluPts + poochiePts + papluPts + tupluPts;
+
+        const effC = r.chourangiPts > 0 ? c : 0;
+        const effM = r.marriagePts > 0 ? m : 0;
+        const effSum = effC + effM;
+
+        const isBetter = !best ||
+          total > best.total ||
+          (total === best.total && (
+            effSum > best.effSum ||
+            (effSum === best.effSum && (
+              effM > best.effM ||
+              (effM === best.effM && effC > best.effC)
+            ))
+          ));
+
+        if (isBetter) {
+          best = {
+            total, c, chourangiPts, m, marriagePts,
+            remTiplus, tipluPts, remPaplus, papluPts, remTuplus, tupluPts,
+            effC, effM, effSum
+          };
+        }
+      }
+    }
 
     return {
-      total,
+      total: best.total,
       details: {
-        marriages,
-        marriagePts,
-        tiplus: remTiplus,
-        tipluPts,
+        chourangis: best.c,
+        chourangiPts: best.chourangiPts,
+        marriages: best.m,
+        marriagePts: best.marriagePts,
+        tiplus: best.remTiplus,
+        tipluPts: best.tipluPts,
         poochies,
         poochiePts,
-        paplus: remPaplus,
-        papluPts,
-        tuplus: remTuplus,
-        tupluPts
+        paplus: best.remPaplus,
+        papluPts: best.papluPts,
+        tuplus: best.remTuplus,
+        tupluPts: best.tupluPts
       }
     };
   }
@@ -13211,6 +13423,8 @@ input.input-highlight-warning {
     const honorsOn = Boolean(rRule.honorsEnabled);
     const data = calculateLocalMaal();
     const d = data?.details || {
+      chourangis: 0,
+      chourangiPts: 0,
       marriages: 0,
       marriagePts: 0,
       tiplus: 0,
@@ -13231,7 +13445,7 @@ input.input-highlight-warning {
     const formulaEl = document.getElementById('maalFormulaBar');
     if (formulaEl) {
       formulaEl.innerText = honorsOn
-        ? `${d.marriagePts || 0} pts (Marriage) + ${d.tipluPts || 0} pts (Pukka Joker) + ${d.poochiePts || 0} pts (Poochie) + ${d.papluPts || 0} pts (Paplu Pool) + ${d.tupluPts || 0} pts (Taplu Pool) = ${total} pts Total`
+        ? `${d.chourangiPts || 0} pts (Chourangi) + ${d.marriagePts || 0} pts (Marriage) + ${d.tipluPts || 0} pts (Pukka Joker) + ${d.poochiePts || 0} pts (Poochie) + ${d.papluPts || 0} pts (Paplu Pool) + ${d.tupluPts || 0} pts (Taplu Pool) = ${total} pts Total`
         : 'Honor points (Maal) are turned OFF for this table — Taplu & Paplu still remain active as wild Jokers.';
     }
 
@@ -13271,11 +13485,24 @@ input.input-highlight-warning {
 
         <div class="maal-item-card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:11px; font-weight:800; color:#f1d27a; text-transform:uppercase;">Chourangi / Joker Set (${rRule.chourangiPts} pts each)</span>
+            <span style="font-size:12px; font-weight:800; color:#e2e8f0;">${d.chourangiPts || 0} pts</span>
+          </div>
+          <div style="font-size:11px; color:#94a3b8; margin-top:4px;">
+            All 4 suits of rank <strong>${roles.tipluRank || '—'}</strong> (${roles.tipluRank || ''}♠, ${roles.tipluRank || ''}♥, ${roles.tipluRank || ''}♦, ${roles.tipluRank || ''}♣). Auto-optimized with Marriage &amp; Pukka Joker for max Honors (no card reused).
+          </div>
+          <div style="font-size:12px; font-weight:700; color:#f8fafc; margin-top:4px;">
+            ${d.chourangis || 0} set(s) scored = ${d.chourangiPts || 0} pts
+          </div>
+        </div>
+
+        <div class="maal-item-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
             <span style="font-size:11px; font-weight:800; color:#f1d27a; text-transform:uppercase;">Pukka Joker (${rRule.tiplu1}/${rRule.tiplu2} pts)</span>
             <span style="font-size:12px; font-weight:800; color:#e2e8f0;">${d.tipluPts || 0} pts</span>
           </div>
           <div style="font-size:11px; color:#94a3b8; margin-top:4px;">
-            Matches exact cut card (same suit &amp; rank): <strong>${tipluName}</strong> (after marriages: 1st=${rRule.tiplu1}, 2nd=${rRule.tiplu2})
+            Matches exact cut card (same suit &amp; rank): <strong>${tipluName}</strong> (after Marriages &amp; Chourangi: 1st=${rRule.tiplu1}, 2nd=${rRule.tiplu2})
           </div>
           <div style="font-size:12px; font-weight:700; color:#f8fafc; margin-top:4px;">
             ${d.tiplus || 0} card(s) held = ${d.tipluPts || 0} pts
@@ -13325,6 +13552,7 @@ input.input-highlight-warning {
 
     // Find all cards in hand that earned Maal (excluding finish discard card during declaration)
     const contributing = [];
+    const chourangiSuitUsed = { '♠': 0, '♥': 0, '♦': 0, '♣': 0 };
     const heldCards = getMaalEligibleCards();
     const excludedFinishId = getActiveDeclarationFinishCardId();
     const excludedFinishCard = excludedFinishId ? ((Array.isArray(myHand) ? myHand : []).find(c => c && c.id === excludedFinishId) || null) : null;
@@ -13335,6 +13563,9 @@ input.input-highlight-warning {
           contributing.push({ card, role: 'Poochie' });
         } else if (card.suit === roles.tipluSuit && card.rank === roles.tipluRank) {
           contributing.push({ card, role: `Pukka Joker (${rRule.tiplu1}/${rRule.tiplu2} pts)` });
+        } else if (d.chourangis > 0 && card.rank === roles.tipluRank && card.suit !== roles.tipluSuit && Object.prototype.hasOwnProperty.call(chourangiSuitUsed, card.suit) && chourangiSuitUsed[card.suit] < d.chourangis) {
+          chourangiSuitUsed[card.suit]++;
+          contributing.push({ card, role: 'Chourangi (Joker Set)' });
         } else if (card.suit === roles.tipluSuit && card.rank === roles.papluRank) {
           contributing.push({ card, role: 'Paplu' });
         } else if (card.suit === roles.tipluSuit && card.rank === roles.nichluRank) {
@@ -16030,7 +16261,7 @@ input.input-highlight-warning {
       const winnerName = roomState?.winnerName || 'Kay';
       const winnerMaal = {
         total: 50,
-        details: { marriages: 1, marriagePts: 50, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 }
+        details: { chourangis: 0, chourangiPts: 0, marriages: 1, marriagePts: 50, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 }
       };
 
       const myDeadwoodCalc = calculateCurrentDeadwood(declarationGroups, myHand);
@@ -18501,17 +18732,35 @@ input.input-highlight-warning {
         window.alert(`Please draw a card first. Declaration is made after drawing your ${formatOrdinal(drawnSize)} card (${handSize} cards grouped + 1 final discard)${r.allowDoublesShow ? `, unless you are dealt ${r.dealtDoublesForShow} doubles` : ''}${r.allow3TunellasShow ? ' or 3 Tunellas' : ''}.`);
         return;
       }
-      resetDeclarationAuxState();
-      declarationMode = true;
-      declarationGroups = [];
-      selectedCardId = null;
-      if (typeof onGuidedPracticeAction === 'function') onGuidedPracticeAction('DECLARE_OPEN');
-      syncInPlaceGroupingState(false);
-      renderAll(null);
-      setTimeout(() => {
-        const dp = document.getElementById('declarationPanel');
-        if (dp) dp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }, 50);
+      const enterDeclarationNow = () => {
+        resetDeclarationAuxState();
+        declarationMode = true;
+        declarationGroups = [];
+        selectedCardId = null;
+        if (typeof onGuidedPracticeAction === 'function') onGuidedPracticeAction('DECLARE_OPEN');
+        syncInPlaceGroupingState(false);
+        renderAll(null);
+        setTimeout(() => {
+          const dp = document.getElementById('declarationPanel');
+          if (dp) dp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 50);
+      };
+      const isGuidedActive = (typeof guidedPractice !== 'undefined' && guidedPractice?.active);
+      if (r.allowCancelDeclaration === false && !isGuidedActive) {
+        const fPen = r.forfeitPenalty || 100;
+        showConfirmModal({
+          icon: '🎴',
+          title: 'Show / Declare Hand?',
+          badgeText: `No Cancel • Forfeit: ${fPen} pts`,
+          badgeClass: 'danger',
+          message: `<strong>Cancel Declaration is disabled on this table.</strong><br><br>Once you enter Declaration mode, you cannot return to normal play — you must submit a valid Show or <strong>Forfeit (${fPen} pts penalty)</strong>.<br><br>Are you sure you want to declare now?`,
+          actionText: 'Yes, Declare Now',
+          actionClass: 'primary',
+          onConfirm: enterDeclarationNow
+        });
+        return;
+      }
+      enterDeclarationNow();
       return;
     }
 
@@ -18655,7 +18904,7 @@ input.input-highlight-warning {
       // Strictly compute winner Honors from post-discard hand (finish card contributes 0 Honors)
       const winnerMaal = calculateLocalMaal(myHand.filter(c => c && (!discardedCard || c.id !== discardedCard.id))) || {
         total: 0,
-        details: { marriages: 0, marriagePts: 0, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 }
+        details: { chourangis: 0, chourangiPts: 0, marriages: 0, marriagePts: 0, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 }
       };
 
       const waitModal = document.getElementById('groupingWaitModal');
@@ -19289,6 +19538,7 @@ input.input-highlight-warning {
           <td>
             <span style="font-weight:700; ${isElim ? 'text-decoration:line-through; color:#cbd5e1;' : ''}">${escapeHtml(s.name)}</span>
             ${isMe ? '<span style="margin-left:6px; font-size:9px; background:rgba(50,197,138,0.22); color:#7eedba; padding:1px 5px; border-radius:4px; font-weight:800;">YOU</span>' : ''}
+            ${(s.joinedMidTournament || s.joinedLate) ? '<span style="margin-left:6px; font-size:9px; background:rgba(217,182,92,0.22); color:#fef08a; border:1px solid rgba(217,182,92,0.35); padding:1px 5px; border-radius:4px; font-weight:800;">LATE</span>' : ''}
             ${isElim ? '<span style="margin-left:6px; font-size:9px; background:rgba(244,63,94,0.22); color:#fca5a5; border:1px solid rgba(244,63,94,0.35); padding:1px 5px; border-radius:4px; font-weight:800;">OUT</span>' : ''}
           </td>
           <td style="text-align:center;"><b>${s.handsWon || 0}</b> / ${s.handsPlayed || 0}</td>
@@ -19442,22 +19692,23 @@ input.input-highlight-warning {
       const rows = jokersTab.querySelectorAll('.rules-table tbody tr');
       const offNote = '<strong>0 pts (Honors Off)</strong> — still wild';
       if (rows[0]) rows[0].children[2].innerHTML = r.honorsEnabled ? `<strong>${r.marriagePts} pts</strong> per Marriage` : '<strong>0 pts (Honors Off)</strong>';
-      if (rows[1]) {
+      if (rows[1]) rows[1].children[2].innerHTML = r.honorsEnabled ? `<strong>${r.chourangiPts} pts</strong> per Chourangi (auto-optimized)` : '<strong>0 pts (Honors Off)</strong>';
+      if (rows[2]) {
         const tipluExtra = Math.max(0, r.tiplu2 - r.tiplu1) || r.tiplu1;
-        rows[1].children[2].innerHTML = r.honorsEnabled
+        rows[2].children[2].innerHTML = r.honorsEnabled
           ? `<strong>Tiered:</strong> 1 = <strong>${r.tiplu1} pts</strong> &bull; 2 = <strong>${r.tiplu2} pts</strong> (+${tipluExtra} each after)`
           : offNote;
       }
-      if (rows[2]) {
-        rows[2].children[1].innerHTML = `Printed Jokers (PJ★) — ${totalPoochies} total in the deck`;
-        rows[2].children[2].innerHTML = totalPoochies === 0
+      if (rows[3]) {
+        rows[3].children[1].innerHTML = `Printed Jokers (PJ★) — ${totalPoochies} total in the deck`;
+        rows[3].children[2].innerHTML = totalPoochies === 0
           ? '<strong>None</strong> (0 Poochies per deck)'
           : (r.honorsEnabled
             ? `<strong>Tiered:</strong> 1 = <strong>${r.poochie1} pts</strong> &bull; 2 = <strong>${r.poochie2} pts</strong> &bull; 3 = <strong>${r.poochie3} pts</strong>`
             : offNote);
       }
-      if (rows[3]) rows[3].children[2].innerHTML = r.honorsEnabled ? `<strong>Tiered Pool:</strong> 1 = <strong>${r.papluTaplu1} pts</strong> &bull; 2 = <strong>${r.papluTaplu2} pts</strong> &bull; 3 = <strong>${r.papluTaplu3} pts</strong>` : offNote;
       if (rows[4]) rows[4].children[2].innerHTML = r.honorsEnabled ? `<strong>Tiered Pool:</strong> 1 = <strong>${r.papluTaplu1} pts</strong> &bull; 2 = <strong>${r.papluTaplu2} pts</strong> &bull; 3 = <strong>${r.papluTaplu3} pts</strong>` : offNote;
+      if (rows[5]) rows[5].children[2].innerHTML = r.honorsEnabled ? `<strong>Tiered Pool:</strong> 1 = <strong>${r.papluTaplu1} pts</strong> &bull; 2 = <strong>${r.papluTaplu2} pts</strong> &bull; 3 = <strong>${r.papluTaplu3} pts</strong>` : offNote;
     }
     const scoringTab = document.getElementById('rulesTabScoring');
     if (scoringTab) {
@@ -19645,6 +19896,7 @@ input.input-highlight-warning {
             </div>
             <div class="rules-custom-grid">
               <label class="rules-field ${honorsDimClass}">Marriage Honors<input type="number" min="0" max="250" value="${r.marriagePts}" ${disAttr} onchange="updateModalRuleField('marriagePts', this.value)"></label>
+              <label class="rules-field ${honorsDimClass}"><span class="rule-label-row">Chourangi (Joker Set) ${ruleHelpBtn('chourangi')}</span><input type="number" min="0" max="250" value="${r.chourangiPts}" ${disAttr} onchange="updateModalRuleField('chourangiPts', this.value)"></label>
               <label class="rules-field ${honorsDimClass}"><span class="rule-label-row">Pukka Joker (1 / 2) ${ruleHelpBtn('tieredHonors')}</span><div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.tiplu1}" style="width:50%;" ${disAttr} onchange="updateModalRuleField('tiplu1', this.value)"><input type="number" min="0" max="300" value="${r.tiplu2}" style="width:50%;" ${disAttr} onchange="updateModalRuleField('tiplu2', this.value)"></div></label>
               <label class="rules-field ${honorsDimClass}"><span class="rule-label-row">Poochie (1 / 2 / 3) ${ruleHelpBtn('tieredHonors')}</span><div style="display:flex;gap:4px;"><input type="number" min="0" max="150" value="${r.poochie1}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('poochie1', this.value)"><input type="number" min="0" max="250" value="${r.poochie2}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('poochie2', this.value)"><input type="number" min="0" max="350" value="${r.poochie3}" style="width:34%;" ${disAttr} onchange="updateModalRuleField('poochie3', this.value)"></div></label>
               <label class="rules-field ${honorsDimClass}"><span class="rule-label-row">Paplu/Taplu (1 / 2 / 3) ${ruleHelpBtn('tieredHonors')}</span><div style="display:flex;gap:4px;"><input type="number" min="0" max="100" value="${r.papluTaplu1}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('papluTaplu1', this.value)"><input type="number" min="0" max="200" value="${r.papluTaplu2}" style="width:33%;" ${disAttr} onchange="updateModalRuleField('papluTaplu2', this.value)"><input type="number" min="0" max="300" value="${r.papluTaplu3}" style="width:34%;" ${disAttr} onchange="updateModalRuleField('papluTaplu3', this.value)"></div></label>
@@ -20131,6 +20383,7 @@ input.input-highlight-warning {
         <strong style="color: var(--accent-gold-soft); font-size: 15px;">Winner Honors: ${data.winnerMaal?.total || 0} pts</strong>
         ${chipsConvHtml}<br>
         • Marriages: ${m.marriages || 0} (${m.marriagePts || 0} pts)<br>
+        • Chourangi (Joker Set): ${m.chourangis || 0} (${m.chourangiPts || 0} pts)<br>
         • Pukka Joker: ${m.tiplus || 0} (${m.tipluPts || 0} pts)<br>
         • Poochies: ${m.poochies || 0} (${m.poochiePts || 0} pts)<br>
         • Paplu Pool: ${m.paplus || 0} (${m.papluPts || 0} pts)<br>
@@ -20508,6 +20761,9 @@ input.input-highlight-warning {
       const canPause = !isDemo && Boolean(roomState?.rules?.eliminationEnabled) && !data.tournamentFinished && !roomState?.tournamentFinished && isCurrentUserRoomCreator();
       pauseResultsBtn.style.display = canPause ? 'inline-flex' : 'none';
     }
+    if (typeof renderPendingJoinRequestsPanel === 'function') {
+      renderPendingJoinRequestsPanel('resultPendingJoinRequests');
+    }
     if (data.tournamentFinished) {
       if (btnText) btnText.innerHTML = '<b>🏆 New Tournament</b><small class="action-sub">reset scores &amp; play</small>';
       if (nextStatus) nextStatus.innerText = 'Tournament complete! Click New Tournament to reset scores and deal Hand #1.';
@@ -20879,8 +21135,8 @@ input.input-highlight-warning {
       const demoData = {
         winnerName: winner.name,
         winnerMaal: rPass.honorsEnabled
-          ? { total: wMaalTotal, details: { marriages: 1, marriagePts: 50, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 } }
-          : { total: 0, disabled: true, details: { marriages: 0, marriagePts: 0, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 } },
+          ? { total: wMaalTotal, details: { chourangis: 0, chourangiPts: 0, marriages: 1, marriagePts: 50, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 } }
+          : { total: 0, disabled: true, details: { chourangis: 0, chourangiPts: 0, marriages: 0, marriagePts: 0, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 } },
         results: roomState.players.map(p => {
           if (p.isEliminated) {
             return { name: p.name, status: 'ELIMINATED', points: 0, net: 'Eliminated (sitting out)' };
@@ -23468,6 +23724,11 @@ input.input-highlight-warning {
         { term: 'Paplu / Taplu', def: 'Same suit as the Cut Card, one rank above (Paplu) or one rank below (Taplu).' },
         { term: 'Poochie', def: 'Printed Joker card (★ PJ).' }
       ]
+    },
+    chourangi: {
+      title: 'Chourangi (Joker Set)',
+      what: 'Bonus Honors awarded for holding all 4 suits of the Cut Card rank (e.g. 7♠, 7♥, 7♦, 7♣ when 7♦ is cut). Default is 50 Honors.',
+      why: 'A Pukka Joker used in a Chourangi cannot be reused in a Marriage or scored as a standalone Pukka Joker. Scoring automatically picks whichever arrangement yields the highest total Honors.'
     },
     tieredHonors: {
       title: 'Tiered Honors (1 / 2 / 3)',

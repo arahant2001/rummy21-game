@@ -10,6 +10,7 @@ export const DEFAULT_RULES = {
   cardsPerPlayer: 21,
   poochiesPerDeck: 1,
   marriagePts: 50,
+  chourangiPts: 50,
   tiplu1: 20,
   tiplu2: 40,
   tipluPts: 20,
@@ -142,6 +143,7 @@ export function sanitizeRules(raw) {
     cardsPerPlayer,
     poochiesPerDeck,
     marriagePts: clampInt(src.marriagePts, 0, 250, DEFAULT_RULES.marriagePts),
+    chourangiPts: clampInt(src.chourangiPts, 0, 250, DEFAULT_RULES.chourangiPts),
     tiplu1,
     tiplu2,
     tipluPts: tiplu1,
@@ -192,6 +194,7 @@ export function convertPointsToChips(points, perChip, rounding = 'round') {
 
 export const CONFIG = {
   marriagePts: DEFAULT_RULES.marriagePts,
+  chourangiPts: DEFAULT_RULES.chourangiPts,
   tipluPts: DEFAULT_RULES.tipluPts,
   poochie1: DEFAULT_RULES.poochie1,
   poochie2: DEFAULT_RULES.poochie2,
@@ -268,6 +271,8 @@ export function calculateMaal(hand, cutCard, rules = DEFAULT_RULES) {
       total: 0,
       disabled: true,
       details: {
+        chourangis: 0,
+        chourangiPts: 0,
         marriages: 0,
         marriagePts: 0,
         tiplus: 0,
@@ -284,7 +289,7 @@ export function calculateMaal(hand, cutCard, rules = DEFAULT_RULES) {
   const roles = resolveJokerRoles(cutCard);
 
   let poochies = 0;
-  let tiplus = 0;
+  const cutRankSuitCounts = { '♠': 0, '♥': 0, '♦': 0, '♣': 0 };
   let paplus = 0;
   let nichlus = 0;
 
@@ -292,8 +297,8 @@ export function calculateMaal(hand, cutCard, rules = DEFAULT_RULES) {
     if (!card) continue;
     if (card.isPoochie || card.suit === '★' || card.rank === 'PJ') {
       poochies++;
-    } else if (card.suit === roles.tipluSuit && card.rank === roles.tipluRank) {
-      tiplus++;
+    } else if (card.rank === roles.tipluRank && Object.prototype.hasOwnProperty.call(cutRankSuitCounts, card.suit)) {
+      cutRankSuitCounts[card.suit]++;
     } else if (card.suit === roles.tipluSuit && card.rank === roles.papluRank) {
       paplus++;
     } else if (card.suit === roles.tipluSuit && card.rank === roles.nichluRank) {
@@ -301,11 +306,14 @@ export function calculateMaal(hand, cutCard, rules = DEFAULT_RULES) {
     }
   }
 
-  // Marriages = (Taplu + Exact Cut Joker + Paplu) sets
-  const marriages = Math.min(nichlus, tiplus, paplus);
-  const remTiplus = tiplus - marriages;
-  const remPaplus = paplus - marriages;
-  const remTuplus = nichlus - marriages;
+  const tiplus = cutRankSuitCounts[roles.tipluSuit] || 0;
+  // Chourangi (Joker Set) = 1 card of cut rank from each of the 4 suits (consumes 1 Pukka Joker)
+  const maxChourangis = Math.min(
+    cutRankSuitCounts['♠'],
+    cutRankSuitCounts['♥'],
+    cutRankSuitCounts['♦'],
+    cutRankSuitCounts['♣']
+  );
 
   const getTipluTier = (count) => {
     if (count <= 0) return 0;
@@ -331,27 +339,75 @@ export function calculateMaal(hand, cutCard, rules = DEFAULT_RULES) {
     return rConfig.papluTaplu3 + (count - 3) * (extraStep || rConfig.papluTaplu1);
   };
 
-  const marriagePts = marriages * rConfig.marriagePts;
-  const tipluPts = getTipluTier(remTiplus);
   const poochiePts = getPoochieTier(poochies);
-  const papluPts = getPoolTier(remPaplus);
-  const tupluPts = getPoolTier(remTuplus);
 
-  const total = marriagePts + tipluPts + poochiePts + papluPts + tupluPts;
+  // Search all legal (chourangis, marriages) combinations so no Pukka Joker is double-counted
+  // and total Honors points are maximized.
+  let best = null;
+  for (let c = 0; c <= maxChourangis; c++) {
+    const maxM = Math.min(nichlus, paplus, tiplus - c);
+    for (let m = 0; m <= maxM; m++) {
+      const remTiplus = tiplus - c - m;
+      const remPaplus = paplus - m;
+      const remTuplus = nichlus - m;
+
+      const chourangiPts = c * rConfig.chourangiPts;
+      const marriagePts = m * rConfig.marriagePts;
+      const tipluPts = getTipluTier(remTiplus);
+      const papluPts = getPoolTier(remPaplus);
+      const tupluPts = getPoolTier(remTuplus);
+      const total = chourangiPts + marriagePts + tipluPts + poochiePts + papluPts + tupluPts;
+
+      const effC = rConfig.chourangiPts > 0 ? c : 0;
+      const effM = rConfig.marriagePts > 0 ? m : 0;
+      const effSum = effC + effM;
+
+      const isBetter = !best ||
+        total > best.total ||
+        (total === best.total && (
+          effSum > best.effSum ||
+          (effSum === best.effSum && (
+            effM > best.effM ||
+            (effM === best.effM && effC > best.effC)
+          ))
+        ));
+
+      if (isBetter) {
+        best = {
+          total,
+          c,
+          chourangiPts,
+          m,
+          marriagePts,
+          remTiplus,
+          tipluPts,
+          remPaplus,
+          papluPts,
+          remTuplus,
+          tupluPts,
+          effC,
+          effM,
+          effSum
+        };
+      }
+    }
+  }
 
   return {
-    total,
+    total: best.total,
     details: {
-      marriages,
-      marriagePts,
-      tiplus: remTiplus,
-      tipluPts,
+      chourangis: best.c,
+      chourangiPts: best.chourangiPts,
+      marriages: best.m,
+      marriagePts: best.marriagePts,
+      tiplus: best.remTiplus,
+      tipluPts: best.tipluPts,
       poochies,
       poochiePts,
-      paplus: remPaplus,
-      papluPts,
-      tuplus: remTuplus,
-      tupluPts
+      paplus: best.remPaplus,
+      papluPts: best.papluPts,
+      tuplus: best.remTuplus,
+      tupluPts: best.tupluPts
     }
   };
 }

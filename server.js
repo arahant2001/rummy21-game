@@ -85,6 +85,23 @@ app.get('/api/rooms/:roomId', async (req, res) => {
     creatorName: sourceState.creatorName || seatedPlayers[0]?.name || pausedRec?.hostName || null,
     handNumber: Number(sourceState.handNumber ?? pausedRec?.handNumber) || 1,
     tournamentPot: Number(sourceState.tournamentPot ?? pausedRec?.tournamentPot) || 0,
+    canLateJoin: Boolean(
+      !sourceState.tournamentFinished &&
+      (isPaused || (room && room.hasStarted && room.status === 'ROUND_OVER')) &&
+      seatedPlayers.length < getMaxPlayersForRules(r)
+    ),
+    highestActiveScore: r.eliminationEnabled ? (() => {
+      let hi = 0;
+      const scMap = sourceState.sessionScores || {};
+      for (const p of seatedPlayers) {
+        if (p.isEliminated) continue;
+        const sc = scMap[normalizePlayerName(p.name)];
+        const pts = Math.max(0, Number(sc?.points) || 0);
+        if (pts > hi) hi = pts;
+      }
+      return hi;
+    })() : 0,
+    buyInChips: (r.isChipsTable && r.eliminationEnabled) ? getTournamentBuyInChips(r) : 0,
     pausedAt: isPaused ? (room?.pausedAt || pausedRec?.pausedAt || null) : null,
     expiresAt: isPaused ? (room?.expiresAt || pausedRec?.expiresAt || null) : null,
     rules: {
@@ -808,6 +825,7 @@ async function buildDevRoomsSnapshot() {
         honorsEnabled: r.honorsEnabled,
         honors: {
           marriagePts: r.marriagePts,
+          chourangiPts: r.chourangiPts,
           tiplu1: r.tiplu1,
           tiplu2: r.tiplu2,
           poochie1: r.poochie1,
@@ -1104,6 +1122,62 @@ function isRoomHost(room, playerId, authUser = null) {
   return !room.creatorId && !room.creatorUserId;
 }
 
+function getLateJoinStartingPoints(room) {
+  if (!room || !room.rules?.eliminationEnabled) return 0;
+  let highest = 0;
+  const activePlayers = (room.players || []).filter(p => p && !p.isEliminated && !p.hasLeft);
+  for (const p of activePlayers) {
+    const sc = room.sessionScores?.[normalizePlayerName(p.name)];
+    const pts = Math.max(0, Number(sc?.points) || 0);
+    if (pts > highest) highest = pts;
+  }
+  return highest;
+}
+
+function isLateJoinWindow(room) {
+  if (!room || !room.hasStarted) return false;
+  if (room.rules?.eliminationEnabled) {
+    return Boolean(!room.tournamentFinished && (room.status === 'ROUND_OVER' || room.status === 'PAUSED'));
+  }
+  return room.status === 'ROUND_OVER';
+}
+
+function getPublicPendingJoinRequests(room) {
+  if (!room || !(room.pendingJoinRequests instanceof Map) || room.pendingJoinRequests.size === 0) {
+    return [];
+  }
+  const startingPoints = getLateJoinStartingPoints(room);
+  return Array.from(room.pendingJoinRequests.values()).map(req => ({
+    id: req.id,
+    name: req.playerName,
+    isGuest: req.isGuest !== false,
+    startingPoints,
+    buyInChips: Number(req.buyInChips) || 0,
+    isTournament: Boolean(room.rules?.eliminationEnabled),
+    requestedAt: req.requestedAt || Date.now()
+  }));
+}
+
+function clearPendingJoinRequests(room, message) {
+  if (!room || !(room.pendingJoinRequests instanceof Map) || room.pendingJoinRequests.size === 0) {
+    return;
+  }
+  const list = Array.from(room.pendingJoinRequests.values());
+  room.pendingJoinRequests.clear();
+  for (const req of list) {
+    if (typeof req.onCleared === 'function') req.onCleared();
+    if (req.ws && req.ws.readyState === WebSocket.OPEN) {
+      try {
+        req.ws.send(JSON.stringify({
+          type: 'LATE_JOIN_DECLINED',
+          roomId: room.id,
+          message: message || 'Your join request is no longer active.'
+        }));
+      } catch (_) {}
+    }
+  }
+}
+
 function serializePausedTournament(room) {
   const rConfig = sanitizeRules(room.rules || DEFAULT_RULES);
   const creatorPlayer = (room.players || []).find(p => p && p.id === room.creatorId) || null;
@@ -1332,6 +1406,12 @@ function getSafeRoom(room) {
     tournamentPot: Number(room.tournamentPot) || 0,
     tournamentPotActive: Boolean(room.tournamentPotActive),
     tournamentPotAwarded: Boolean(room.tournamentPotAwarded),
+    canLateJoin: Boolean(
+      isLateJoinWindow(room) &&
+      (room.players || []).filter(p => p && !p.hasLeft).length < getMaxPlayersForRules(rConfig)
+    ),
+    highestActiveScore: rConfig.eliminationEnabled ? getLateJoinStartingPoints(room) : 0,
+    pendingJoinRequests: getPublicPendingJoinRequests(room),
     groupingDeadline: room.groupingDeadline || null,
     turnPlayerId: room.players[room.turnIndex]?.id || null,
     turnPlayerName: room.players[room.turnIndex]?.name || '',
@@ -1980,6 +2060,7 @@ function reassignCreatorIfNeeded(room) {
 
 function dealNextHand(room) {
   if (!room.players.length) return;
+  clearPendingJoinRequests(room, `The next hand started at "${room.id}". Please try requesting to join again after this hand finishes.`);
 
   // Prune players who left the session or disconnected
   room.players = room.players.filter(p => !p.hasLeft && p.ws);
@@ -2116,6 +2197,9 @@ function suggestAvailablePlayerName(rawName, players) {
 wss.on('connection', (ws, req) => {
   let userRoom = null;
   let playerId = null;
+  let socketAuthUser = null;
+  let pendingLateJoinRoomId = null;
+  let pendingLateJoinId = null;
   const upgradeCookies = parseCookies(req);
   const upgradeSessionToken = typeof upgradeCookies[USER_SESSION_COOKIE] === 'string' && /^[a-f0-9]{64}$/i.test(upgradeCookies[USER_SESSION_COOKIE])
     ? upgradeCookies[USER_SESSION_COOKIE]
@@ -2148,6 +2232,7 @@ wss.on('connection', (ws, req) => {
           : upgradeSessionToken;
         const authUser = authToken ? await authStore.getUserBySessionToken(authToken).catch(() => null) : null;
         if (ws.readyState !== WebSocket.OPEN) return;
+        socketAuthUser = authUser;
 
         const roomId = (data.roomId || 'ROOM-1').trim().toUpperCase() || 'ROOM-1';
         const rawPlayerName = typeof data.playerName === 'string'
@@ -2388,15 +2473,62 @@ wss.on('connection', (ws, req) => {
         if (isActiveInProgress && !isReturningSeat) {
           const modeLabel = userRoom.rules?.eliminationEnabled ? 'tournament' : 'game';
           const safeAttemptName = playerName || 'A player';
+          const seatedCountNow = userRoom.players.filter(p => !p.hasLeft).length;
+          const roomMaxNow = getMaxPlayersForRules(userRoom.rules || DEFAULT_RULES);
+
+          if (isLateJoinWindow(userRoom)) {
+            const isTourney = Boolean(userRoom.rules?.eliminationEnabled);
+            const roomLabel = isTourney ? 'Tournament' : 'Table';
+            if (seatedCountNow >= roomMaxNow) {
+              if (ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                  type: 'ROOM_FULL',
+                  maxPlayers: roomMaxNow,
+                  message: `${roomLabel} ${roomId} is full (maximum ${roomMaxNow} players allowed).`
+                }));
+              }
+              userRoom = null;
+              return;
+            }
+            const startingPoints = getLateJoinStartingPoints(userRoom);
+            const rCfg = sanitizeRules(userRoom.rules || DEFAULT_RULES);
+            const buyInChips = (rCfg.isChipsTable && isTourney) ? getTournamentBuyInChips(rCfg) : 0;
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({
+                type: 'LATE_JOIN_TERMS',
+                roomId,
+                playerName: safeAttemptName,
+                handNumber: Number(userRoom.handNumber) || 1,
+                status: userRoom.status,
+                isTournament: isTourney,
+                startingPoints,
+                scoreLimit: rCfg.scoreLimit,
+                isChipsTable: Boolean(rCfg.isChipsTable),
+                buyInChips,
+                tournamentPot: Number(userRoom.tournamentPot) || 0,
+                creatorName: userRoom.creatorName || 'Host',
+                userChips: authUser ? Number(authUser.chips) || 0 : null
+              }));
+            }
+            userRoom = null;
+            return;
+          }
+
+          const isMidHandWaitable = Boolean((!userRoom.tournamentFinished) && (userRoom.status === 'PLAYING' || userRoom.status === 'GROUPING'));
+          const midHandHint = isMidHandWaitable
+            ? `A ${modeLabel} hand is currently in progress at table "${roomId}". You can request to join between hands once this hand finishes.`
+            : `A ${modeLabel} has already started at table "${roomId}", so new players cannot join.\n\nPlease create a new table with a different room code and invite others to join you there.`;
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({
               type: 'GAME_IN_PROGRESS',
               roomId,
               isTournament: Boolean(userRoom.rules?.eliminationEnabled),
-              message: `A ${modeLabel} has already started at table "${roomId}", so new players cannot join.\n\nPlease create a new table with a different room code and invite others to join you there.`
+              message: midHandHint
             }));
           }
-          const tableNoticeMsg = `${safeAttemptName} tried to join table "${roomId}" but was rejected because the ${modeLabel} has already started. Close the table and re-enter if you want ${safeAttemptName} to join.`;
+          const tableNoticeMsg = isMidHandWaitable
+            ? `${safeAttemptName} tried to join ${modeLabel} "${roomId}" mid-hand and was asked to wait until this hand ends.`
+            : `${safeAttemptName} tried to join table "${roomId}" but was rejected because the ${modeLabel} has already started. Close the table and re-enter if you want ${safeAttemptName} to join.`;
           userRoom.players.forEach(p => {
             if (p.ws && p.ws.readyState === WebSocket.OPEN) {
               p.ws.send(JSON.stringify({
@@ -2516,6 +2648,204 @@ wss.on('connection', (ws, req) => {
               return sc.handsPlayed > 0 || isSeated;
             }).map(sc => ({ ...sc, playerId: sc.id })),
             readyPlayers: userRoom.players.filter(p => p.readyForNextHand).map(p => p.id)
+          }));
+        }
+        return;
+      }
+
+      if (data.type === 'REQUEST_LATE_JOIN') {
+        const authToken = (typeof data.authToken === 'string' && /^[a-f0-9]{64}$/i.test(data.authToken))
+          ? data.authToken
+          : upgradeSessionToken;
+        const authUser = authToken ? await authStore.getUserBySessionToken(authToken).catch(() => null) : null;
+        if (ws.readyState !== WebSocket.OPEN) return;
+        socketAuthUser = authUser;
+
+        const targetRoomId = String(data.roomId || '').trim().toUpperCase();
+        let targetRoom = rooms.get(targetRoomId);
+        if (!targetRoom) {
+          const pausedRec = await authStore.getPausedTournament(targetRoomId).catch(() => null);
+          if (pausedRec) {
+            const expMs = Date.parse(pausedRec.expiresAt || 0) || 0;
+            if (expMs <= 0 || expMs > Date.now()) {
+              targetRoom = hydratePausedTournament(pausedRec);
+              rooms.set(targetRoomId, targetRoom);
+            }
+          }
+        }
+        if (!targetRoom || !isLateJoinWindow(targetRoom)) {
+          ws.send(JSON.stringify({
+            type: 'LATE_JOIN_DECLINED',
+            roomId: targetRoomId,
+            message: 'This table is not currently between hands. Try again when the current hand finishes.'
+          }));
+          return;
+        }
+        const rawPlayerName = typeof data.playerName === 'string'
+          ? data.playerName.trim()
+          : (authUser?.displayName || '');
+        if (!rawPlayerName) {
+          ws.send(JSON.stringify({
+            type: 'NAME_REQUIRED',
+            message: 'Please enter your name before requesting to join.'
+          }));
+          return;
+        }
+        const rCfg = sanitizeRules(targetRoom.rules || DEFAULT_RULES);
+        const isTourney = Boolean(rCfg.eliminationEnabled);
+        const modeWord = isTourney ? 'tournament' : 'table';
+        const modeTitle = isTourney ? 'Tournament' : 'Table';
+        const reqPlayerName = rawPlayerName.slice(0, 32);
+        const reqNormName = normalizePlayerName(reqPlayerName);
+        if ((targetRoom.players || []).some(p => !p.hasLeft && normalizePlayerName(p.name) === reqNormName)) {
+          ws.send(JSON.stringify({
+            type: 'NAME_TAKEN',
+            roomId: targetRoomId,
+            attemptedName: reqPlayerName,
+            message: `"${reqPlayerName}" is already seated at ${modeWord} "${targetRoomId}". Please choose a different name.`
+          }));
+          return;
+        }
+        const seatedCountNow = (targetRoom.players || []).filter(p => !p.hasLeft).length;
+        const roomMaxNow = getMaxPlayersForRules(targetRoom.rules || DEFAULT_RULES);
+        if (seatedCountNow >= roomMaxNow) {
+          ws.send(JSON.stringify({
+            type: 'ROOM_FULL',
+            maxPlayers: roomMaxNow,
+            message: `${modeTitle} ${targetRoomId} is full (maximum ${roomMaxNow} players allowed).`
+          }));
+          return;
+        }
+        const buyInChips = (rCfg.isChipsTable && isTourney) ? getTournamentBuyInChips(rCfg) : 0;
+        if (rCfg.isChipsTable) {
+          if (!authUser) {
+            ws.send(JSON.stringify({
+              type: 'AUTH_REQUIRED_CHIPS',
+              roomId: targetRoomId,
+              message: isTourney
+                ? `Please sign in to request a seat in this Chips Tournament (${buyInChips} Chips Buy-In).`
+                : `Please sign in to request a seat at this Chips Table.`
+            }));
+            return;
+          }
+          const minNeeded = isTourney ? buyInChips : 1;
+          if ((Number(authUser.chips) || 0) < minNeeded) {
+            ws.send(JSON.stringify({
+              type: 'INSUFFICIENT_CHIPS',
+              roomId: targetRoomId,
+              chips: Number(authUser.chips) || 0,
+              message: isTourney
+                ? `This Chips Tournament requires a ${buyInChips}-Chip buy-in. You have ${Number(authUser.chips) || 0} Chips.`
+                : `You have 0 Chips remaining. Switch to a Friendly Table to keep playing.`
+            }));
+            return;
+          }
+          if (buyInChips > 0 && data.acceptBuyIn !== true) {
+            ws.send(JSON.stringify({
+              type: 'INVALID_MOVE',
+              message: `Please accept the ${buyInChips}-Chip buy-in before requesting a seat.`
+            }));
+            return;
+          }
+        }
+
+        // Remove any prior pending request from this socket or user/name
+        if (pendingLateJoinRoomId && pendingLateJoinId) {
+          const prevRoom = rooms.get(pendingLateJoinRoomId);
+          if (prevRoom?.pendingJoinRequests instanceof Map) {
+            prevRoom.pendingJoinRequests.delete(pendingLateJoinId);
+            broadcastRoom(prevRoom);
+          }
+        }
+        if (!(targetRoom.pendingJoinRequests instanceof Map)) {
+          targetRoom.pendingJoinRequests = new Map();
+        }
+        for (const [k, existingReq] of targetRoom.pendingJoinRequests.entries()) {
+          if (existingReq.normalizedName === reqNormName || (authUser && existingReq.userId === authUser.id)) {
+            targetRoom.pendingJoinRequests.delete(k);
+            if (typeof existingReq.onCleared === 'function') existingReq.onCleared();
+          }
+        }
+
+        const reqId = `lj_${Math.random().toString(36).substring(2, 10)}`;
+        const startingPoints = getLateJoinStartingPoints(targetRoom);
+        pendingLateJoinRoomId = targetRoom.id;
+        pendingLateJoinId = reqId;
+        targetRoom.pendingJoinRequests.set(reqId, {
+          id: reqId,
+          ws,
+          playerName: reqPlayerName,
+          normalizedName: reqNormName,
+          userId: authUser ? authUser.id : null,
+          isGuest: !authUser,
+          chips: authUser ? Number(authUser.chips) || 0 : null,
+          buyInChips,
+          acceptedBuyIn: Boolean(buyInChips > 0 && data.acceptBuyIn === true),
+          startingPoints,
+          requestedAt: Date.now(),
+          onApproved: (approvedRoom, newPlayerId, approvedAuthUser) => {
+            pendingLateJoinRoomId = null;
+            pendingLateJoinId = null;
+            userRoom = approvedRoom;
+            playerId = newPlayerId;
+            socketAuthUser = approvedAuthUser;
+          },
+          onCleared: () => {
+            pendingLateJoinRoomId = null;
+            pendingLateJoinId = null;
+          }
+        });
+
+        ws.send(JSON.stringify({
+          type: 'LATE_JOIN_PENDING',
+          requestId: reqId,
+          roomId: targetRoom.id,
+          playerName: reqPlayerName,
+          startingPoints,
+          buyInChips,
+          isTournament: isTourney,
+          creatorName: targetRoom.creatorName || 'Host',
+          message: isTourney
+            ? `Request sent to host (${targetRoom.creatorName || 'Host'}). You will start at ${startingPoints} pts${buyInChips > 0 ? ` with a ${buyInChips}-Chip buy-in` : ''} if approved.`
+            : `Request sent to host (${targetRoom.creatorName || 'Host'}). You will be dealt into the next hand if approved.`
+        }));
+
+        const hostPlayer = (targetRoom.players || []).find(p => p && (
+          (targetRoom.creatorId && p.id === targetRoom.creatorId) ||
+          (targetRoom.creatorUserId && p.userId === targetRoom.creatorUserId)
+        ));
+        if (hostPlayer?.ws && hostPlayer.ws.readyState === WebSocket.OPEN) {
+          hostPlayer.ws.send(JSON.stringify({
+            type: 'TABLE_NOTICE',
+            kind: 'late_join_request',
+            roomId: targetRoom.id,
+            playerName: reqPlayerName,
+            message: isTourney
+              ? `${reqPlayerName} wants to join tournament "${targetRoom.id}" starting at ${startingPoints} pts${buyInChips > 0 ? ` (+${buyInChips} Chips to pot)` : ''}.`
+              : `${reqPlayerName} wants to join table "${targetRoom.id}" for the next hand.`
+          }));
+        }
+        broadcastRoom(targetRoom);
+        return;
+      }
+
+      if (data.type === 'CANCEL_LATE_JOIN') {
+        const targetRoomId = String(data.roomId || pendingLateJoinRoomId || '').trim().toUpperCase();
+        const targetRoom = rooms.get(targetRoomId);
+        if (targetRoom?.pendingJoinRequests instanceof Map && pendingLateJoinId) {
+          const req = targetRoom.pendingJoinRequests.get(pendingLateJoinId);
+          if (req && req.ws === ws) {
+            targetRoom.pendingJoinRequests.delete(pendingLateJoinId);
+            broadcastRoom(targetRoom);
+          }
+        }
+        pendingLateJoinRoomId = null;
+        pendingLateJoinId = null;
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({
+            type: 'LATE_JOIN_CANCELLED',
+            roomId: targetRoomId,
+            message: 'Join request cancelled.'
           }));
         }
         return;
@@ -3130,7 +3460,7 @@ wss.on('connection', (ws, req) => {
           }
           return;
         }
-        if (!isRoomHost(userRoom, playerId, authUser)) {
+        if (!isRoomHost(userRoom, playerId, socketAuthUser)) {
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: `Only ${userRoom.creatorName || 'the host'} can pause and save the tournament.` }));
           }
@@ -3175,13 +3505,14 @@ wss.on('connection', (ws, req) => {
             } catch (_) {}
           }
         });
+        clearPendingJoinRequests(userRoom, `Tournament "${userRoom.id}" was paused & saved. Rejoin with code "${userRoom.id}" to request a seat while paused.`);
         clearRoomTimers(userRoom);
         rooms.delete(userRoom.id);
         return;
       }
 
       if (data.type === 'RESUME_TOURNAMENT' && userRoom && userRoom.status === 'PAUSED') {
-        if (!isRoomHost(userRoom, playerId, authUser)) {
+        if (!isRoomHost(userRoom, playerId, socketAuthUser)) {
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: `Only ${userRoom.creatorName || 'the host'} can resume the tournament.` }));
           }
@@ -3228,8 +3559,265 @@ wss.on('connection', (ws, req) => {
         return;
       }
 
+      if (data.type === 'RESOLVE_LATE_JOIN' && userRoom) {
+        if (!isRoomHost(userRoom, playerId, socketAuthUser)) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: `Only ${userRoom.creatorName || 'the host'} can approve or decline join requests.` }));
+          }
+          return;
+        }
+        if (!(userRoom.pendingJoinRequests instanceof Map)) return;
+        const reqId = String(data.requestId || '');
+        const req = userRoom.pendingJoinRequests.get(reqId);
+        if (!req) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'That join request is no longer active.' }));
+          }
+          broadcastRoom(userRoom);
+          return;
+        }
+        const rCfg = sanitizeRules(userRoom.rules || DEFAULT_RULES);
+        const isTourney = Boolean(rCfg.eliminationEnabled);
+        const modeWord = isTourney ? 'tournament' : 'table';
+        const modeTitle = isTourney ? 'Tournament' : 'Table';
+        const approve = Boolean(data.approve);
+        if (!approve) {
+          userRoom.pendingJoinRequests.delete(reqId);
+          if (typeof req.onCleared === 'function') req.onCleared();
+          if (req.ws && req.ws.readyState === WebSocket.OPEN) {
+            req.ws.send(JSON.stringify({
+              type: 'LATE_JOIN_DECLINED',
+              roomId: userRoom.id,
+              message: `The host declined your request to join ${modeWord} "${userRoom.id}".`
+            }));
+          }
+          broadcastRoom(userRoom);
+          return;
+        }
+
+        if (!isLateJoinWindow(userRoom)) {
+          clearPendingJoinRequests(userRoom, `This ${modeWord} is no longer between hands.`);
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'Players can only be added between hands or while paused.' }));
+          }
+          return;
+        }
+        if (!req.ws || req.ws.readyState !== WebSocket.OPEN) {
+          userRoom.pendingJoinRequests.delete(reqId);
+          if (typeof req.onCleared === 'function') req.onCleared();
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: `${req.playerName} disconnected before approval.` }));
+          }
+          broadcastRoom(userRoom);
+          return;
+        }
+        const seatedCountNow = (userRoom.players || []).filter(p => !p.hasLeft).length;
+        const roomMaxNow = getMaxPlayersForRules(userRoom.rules || DEFAULT_RULES);
+        if (seatedCountNow >= roomMaxNow) {
+          userRoom.pendingJoinRequests.delete(reqId);
+          if (typeof req.onCleared === 'function') req.onCleared();
+          req.ws.send(JSON.stringify({
+            type: 'ROOM_FULL',
+            maxPlayers: roomMaxNow,
+            message: `${modeTitle} ${userRoom.id} is full (maximum ${roomMaxNow} players allowed).`
+          }));
+          broadcastRoom(userRoom);
+          return;
+        }
+        if ((userRoom.players || []).some(p => !p.hasLeft && normalizePlayerName(p.name) === req.normalizedName)) {
+          userRoom.pendingJoinRequests.delete(reqId);
+          if (typeof req.onCleared === 'function') req.onCleared();
+          req.ws.send(JSON.stringify({
+            type: 'NAME_TAKEN',
+            roomId: userRoom.id,
+            message: `"${req.playerName}" is already seated at ${modeWord} "${userRoom.id}".`
+          }));
+          broadcastRoom(userRoom);
+          return;
+        }
+
+        const buyInChips = (rCfg.isChipsTable && isTourney) ? getTournamentBuyInChips(rCfg) : 0;
+        let freshAuthUser = null;
+        if (buyInChips > 0) {
+          if (!req.userId || !req.acceptedBuyIn) {
+            userRoom.pendingJoinRequests.delete(reqId);
+            if (typeof req.onCleared === 'function') req.onCleared();
+            req.ws.send(JSON.stringify({
+              type: 'LATE_JOIN_DECLINED',
+              roomId: userRoom.id,
+              message: `Buy-in consent (${buyInChips} Chips) is required to join this Chips Tournament.`
+            }));
+            broadcastRoom(userRoom);
+            return;
+          }
+          try {
+            const potRes = await authStore.collectTournamentPot({
+              roomId: userRoom.id,
+              buyInChips,
+              userIds: [req.userId]
+            });
+            const updatedBal = potRes.balancesByUserId[req.userId];
+            freshAuthUser = await authStore.getUserById(req.userId).catch(() => null);
+            if (freshAuthUser && updatedBal !== undefined) freshAuthUser.chips = updatedBal;
+            userRoom.tournamentBuyIn = buyInChips;
+            userRoom.tournamentPot = (Number(userRoom.tournamentPot) || 0) + (Number(potRes.potAmount) || 0);
+            if (!Array.isArray(userRoom.tournamentPotContributors)) userRoom.tournamentPotContributors = [];
+            userRoom.tournamentPotContributors.push({
+              userId: req.userId,
+              name: req.playerName,
+              amount: buyInChips
+            });
+            userRoom.tournamentPotActive = true;
+            userRoom.tournamentPotAwarded = false;
+          } catch (err) {
+            userRoom.pendingJoinRequests.delete(reqId);
+            if (typeof req.onCleared === 'function') req.onCleared();
+            const errMsg = err?.code === 'INSUFFICIENT_POT_BUYIN'
+              ? `${req.playerName} no longer has enough Chips for the ${buyInChips}-Chip buy-in.`
+              : 'Could not collect buy-in right now. Please try again.';
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: errMsg }));
+            }
+            if (req.ws && req.ws.readyState === WebSocket.OPEN) {
+              req.ws.send(JSON.stringify({ type: 'INSUFFICIENT_CHIPS', roomId: userRoom.id, message: errMsg }));
+            }
+            broadcastRoom(userRoom);
+            return;
+          }
+        } else if (rCfg.isChipsTable) {
+          freshAuthUser = req.userId ? await authStore.getUserById(req.userId).catch(() => null) : null;
+          if (!freshAuthUser || (Number(freshAuthUser.chips) || 0) < 1) {
+            userRoom.pendingJoinRequests.delete(reqId);
+            if (typeof req.onCleared === 'function') req.onCleared();
+            const errMsg = `${req.playerName} no longer has Chips to join this Chips Table.`;
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: errMsg }));
+            }
+            if (req.ws && req.ws.readyState === WebSocket.OPEN) {
+              req.ws.send(JSON.stringify({ type: 'INSUFFICIENT_CHIPS', roomId: userRoom.id, message: errMsg }));
+            }
+            broadcastRoom(userRoom);
+            return;
+          }
+        } else if (req.userId) {
+          freshAuthUser = await authStore.getUserById(req.userId).catch(() => null);
+        }
+
+        const startingPoints = getLateJoinStartingPoints(userRoom);
+        const newPlayerId = `p_${Math.random().toString(36).substring(2, 9)}`;
+        const scoreKey = req.normalizedName;
+        userRoom.sessionScores = userRoom.sessionScores || {};
+        userRoom.sessionScores[scoreKey] = {
+          id: newPlayerId,
+          name: req.playerName,
+          userId: req.userId || null,
+          isGuest: req.isGuest !== false,
+          handsPlayed: 0,
+          handsWon: 0,
+          points: startingPoints,
+          honors: 0,
+          maal: 0,
+          totalScore: 0,
+          chipsNet: buyInChips > 0 ? -buyInChips : 0,
+          chipsBalance: freshAuthUser ? Number(freshAuthUser.chips) : (req.chips ?? null),
+          isEliminated: false,
+          eliminatedInHand: null,
+          joinedMidTournament: isTourney,
+          joinedLate: true,
+          joinedAfterHand: Number(userRoom.handNumber) || 1
+        };
+
+        const newPlayer = {
+          id: newPlayerId,
+          name: req.playerName,
+          userId: req.userId || null,
+          isGuest: req.isGuest !== false,
+          chips: freshAuthUser ? Number(freshAuthUser.chips) : (req.chips ?? null),
+          hand: [],
+          hasDropped: false,
+          isFreeScoot: false,
+          dropType: null,
+          dropPenalty: 0,
+          isGrouped: false,
+          isEliminated: false,
+          hasLeft: false,
+          _inCurrentHand: false,
+          turnsTaken: 0,
+          readyForNextHand: false,
+          ws: req.ws
+        };
+        userRoom.players.push(newPlayer);
+        if (!req.userId) {
+          if (!(userRoom._countedGuestNames instanceof Set)) userRoom._countedGuestNames = new Set();
+          if (!userRoom._countedGuestNames.has(scoreKey)) {
+            userRoom._countedGuestNames.add(scoreKey);
+            statsStore.recordGuestJoin({ roomId: userRoom.id });
+          }
+        }
+        userRoom.pendingJoinRequests.delete(reqId);
+        if (typeof req.onApproved === 'function') {
+          req.onApproved(userRoom, newPlayerId, freshAuthUser || (req.userId ? { id: req.userId, displayName: req.playerName, chips: newPlayer.chips } : null));
+        }
+
+        const potNote = buyInChips > 0 ? ` (+${buyInChips} Chips added to pot)` : '';
+        userRoom.lastAction = isTourney
+          ? `➕ ${req.playerName} joined the tournament starting at ${startingPoints} pts${potNote}.`
+          : `➕ ${req.playerName} joined the table for the next hand.`;
+
+        if (userRoom.status === 'PAUSED') {
+          const snapshot = serializePausedTournament(userRoom);
+          const expiresAtDate = userRoom.expiresAt ? new Date(userRoom.expiresAt) : new Date(Date.now() + PAUSED_TOURNAMENT_TTL_MS);
+          await authStore.savePausedTournament({
+            roomId: userRoom.id,
+            hostUserId: snapshot.hostUserId,
+            hostName: snapshot.hostName,
+            isChipsTable: Boolean(userRoom.rules?.isChipsTable),
+            tournamentPot: Number(userRoom.tournamentPot) || 0,
+            handNumber: Number(userRoom.handNumber) || 1,
+            playerUserIds: snapshot.playerUserIds,
+            state: snapshot.state,
+            expiresAt: expiresAtDate
+          }).catch(err => {
+            console.error('[paused-tournament] Failed to persist late joiner:', err?.message || err);
+          });
+        }
+
+        touchRoomActivity(userRoom);
+        if (req.ws && req.ws.readyState === WebSocket.OPEN) {
+          req.ws.send(JSON.stringify({
+            type: 'LATE_JOIN_APPROVED',
+            roomId: userRoom.id,
+            startingPoints,
+            buyInChips,
+            isTournament: isTourney,
+            message: isTourney
+              ? `Approved! Welcome to tournament "${userRoom.id}". You start at ${startingPoints} pts${buyInChips > 0 ? ` (${buyInChips} Chips added to the pot)` : ''} and will be dealt into Hand #${(Number(userRoom.handNumber) || 1) + 1}.`
+              : `Approved! Welcome to table "${userRoom.id}". You will be dealt into Hand #${(Number(userRoom.handNumber) || 1) + 1}.`
+          }));
+        }
+        broadcastRoom(userRoom);
+        if (userRoom.status === 'ROUND_OVER' && userRoom.lastRoundResult && req.ws && req.ws.readyState === WebSocket.OPEN) {
+          req.ws.send(JSON.stringify({
+            ...userRoom.lastRoundResult,
+            tournamentPot: Number(userRoom.tournamentPot) || 0,
+            yourUser: freshAuthUser ? {
+              id: freshAuthUser.id,
+              displayName: newPlayer.name,
+              chips: newPlayer.chips
+            } : null,
+            sessionScores: Object.values(userRoom.sessionScores || {}).filter(sc => {
+              if (!sc || !sc.name) return false;
+              const isSeated = (userRoom.players || []).some(pl => normalizePlayerName(pl.name) === normalizePlayerName(sc.name));
+              return sc.handsPlayed > 0 || isSeated;
+            }).map(sc => ({ ...sc, playerId: sc.id })),
+            readyPlayers: userRoom.players.filter(p => p.readyForNextHand).map(p => p.id)
+          }));
+        }
+        return;
+      }
+
       if (data.type === 'CLOSE_ROOM') {
-        if (!isRoomHost(userRoom, playerId, authUser)) {
+        if (!isRoomHost(userRoom, playerId, socketAuthUser)) {
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({
               type: 'INVALID_MOVE',
@@ -3264,6 +3852,7 @@ wss.on('connection', (ws, req) => {
             }));
           }
         });
+        clearPendingJoinRequests(userRoom, closeMsg);
         clearRoomTimers(userRoom);
         rooms.delete(userRoom.id);
         return;
@@ -3595,6 +4184,18 @@ wss.on('connection', (ws, req) => {
 
   ws.on('close', () => {
     clearInterval(pingInterval);
+    if (pendingLateJoinRoomId && pendingLateJoinId) {
+      const pendingRoom = rooms.get(pendingLateJoinRoomId);
+      if (pendingRoom?.pendingJoinRequests instanceof Map) {
+        const pr = pendingRoom.pendingJoinRequests.get(pendingLateJoinId);
+        if (pr && pr.ws === ws) {
+          pendingRoom.pendingJoinRequests.delete(pendingLateJoinId);
+          broadcastRoom(pendingRoom);
+        }
+      }
+      pendingLateJoinRoomId = null;
+      pendingLateJoinId = null;
+    }
     if (userRoom) {
       const p = userRoom.players.find(x => x.id === playerId);
       if (p && p.ws === ws) {
