@@ -846,6 +846,148 @@ export function createAuthAndChipsStore({
     }
   }
 
+  async function upsertFirebaseEmailUser({ firebaseUid, email, emailVerified = false, displayName }) {
+    const cleanUid = String(firebaseUid || '').trim();
+    const cleanEmail = normalizeEmail(email);
+    if (!cleanUid || cleanUid.length > 128 || !isValidEmailFormat(cleanEmail)) {
+      const err = new Error('Invalid email account profile.');
+      err.code = 'INVALID_FIREBASE_PROFILE';
+      throw err;
+    }
+    const cleanName = sanitizeDisplayName(displayName, cleanEmail);
+
+    if (!pool) {
+      let existing = null;
+      for (const u of memUsers.values()) {
+        if (u.google_sub === cleanUid) {
+          existing = u;
+          break;
+        }
+      }
+      if (existing) {
+        existing.email = cleanEmail;
+        return toPublicUser(existing);
+      }
+      for (const u of memUsers.values()) {
+        if (u.email === cleanEmail) {
+          existing = u;
+          break;
+        }
+      }
+      if (existing) {
+        if (!emailVerified) {
+          const err = new Error('An account already exists for this email. Please verify your email address from your inbox first, or use your original sign-in method.');
+          err.code = 'EMAIL_NOT_VERIFIED';
+          throw err;
+        }
+        existing.google_sub = cleanUid;
+        existing.auth_provider = (existing.auth_provider === 'google' || existing.auth_provider === 'both' || existing.password_hash) ? 'both' : 'email';
+        return toPublicUser(existing);
+      }
+      const userId = `usr_${crypto.randomUUID()}`;
+      const nowIso = new Date().toISOString();
+      const row = {
+        id: userId,
+        email: cleanEmail,
+        display_name: cleanName,
+        auth_provider: 'email',
+        google_sub: cleanUid,
+        password_salt: null,
+        password_hash: null,
+        chips: STARTING_CHIPS,
+        sessions_played: 0,
+        hands_played: 0,
+        hands_won: 0,
+        first_played_at: null,
+        last_played_at: null,
+        created_at: nowIso,
+        updated_at: nowIso
+      };
+      memUsers.set(userId, row);
+      memLedger.push({
+        id: memLedgerSeq++,
+        userId,
+        roomId: null,
+        handNumber: null,
+        delta: STARTING_CHIPS,
+        balanceAfter: STARTING_CHIPS,
+        reason: 'Welcome bonus (5,000 starting Chips)',
+        createdAt: new Date().toISOString()
+      });
+      return toPublicUser(row);
+    }
+
+    await ensureSchema();
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const byUid = await client.query(
+        `SELECT id, email, display_name, auth_provider, password_hash, chips, hands_played, hands_won
+         FROM rummy_users WHERE google_sub = $1`,
+        [cleanUid]
+      );
+      if (byUid.rows[0]) {
+        const existing = byUid.rows[0];
+        if (existing.email !== cleanEmail) {
+          const updated = await client.query(
+            `UPDATE rummy_users SET email = $1, updated_at = NOW() WHERE id = $2
+             RETURNING id, email, display_name, auth_provider, chips, hands_played, hands_won`,
+            [cleanEmail, existing.id]
+          );
+          await client.query('COMMIT');
+          return toPublicUser(updated.rows[0]);
+        }
+        await client.query('COMMIT');
+        return toPublicUser(existing);
+      }
+
+      const byEmail = await client.query(
+        `SELECT id, email, display_name, auth_provider, password_hash, chips, hands_played, hands_won
+         FROM rummy_users WHERE email = $1`,
+        [cleanEmail]
+      );
+      if (byEmail.rows[0]) {
+        if (!emailVerified) {
+          await client.query('ROLLBACK');
+          const err = new Error('An account already exists for this email. Please verify your email address from your inbox first, or use your original sign-in method.');
+          err.code = 'EMAIL_NOT_VERIFIED';
+          throw err;
+        }
+        const existing = byEmail.rows[0];
+        const nextProvider = (existing.auth_provider === 'google' || existing.auth_provider === 'both' || existing.password_hash) ? 'both' : 'email';
+        const updated = await client.query(
+          `UPDATE rummy_users
+           SET google_sub = $1, auth_provider = $2, updated_at = NOW()
+           WHERE id = $3
+           RETURNING id, email, display_name, auth_provider, chips, hands_played, hands_won`,
+          [cleanUid, nextProvider, existing.id]
+        );
+        await client.query('COMMIT');
+        return toPublicUser(updated.rows[0]);
+      }
+
+      const userId = `usr_${crypto.randomUUID()}`;
+      const inserted = await client.query(
+        `INSERT INTO rummy_users (id, email, display_name, auth_provider, google_sub, chips)
+         VALUES ($1, $2, $3, 'email', $4, $5)
+         RETURNING id, email, display_name, auth_provider, chips, hands_played, hands_won`,
+        [userId, cleanEmail, cleanName, cleanUid, STARTING_CHIPS]
+      );
+      await client.query(
+        `INSERT INTO rummy_chip_ledger (user_id, room_id, hand_number, delta, balance_after, reason)
+         VALUES ($1, NULL, NULL, $2, $3, $4)`,
+        [userId, STARTING_CHIPS, STARTING_CHIPS, 'Welcome bonus (5,000 starting Chips)']
+      );
+      await client.query('COMMIT');
+      return toPublicUser(inserted.rows[0]);
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
   async function createSession(userId) {
     const token = crypto.randomBytes(32).toString('hex');
     const tokenHash = hashTokenSha256(token);
@@ -1643,6 +1785,7 @@ export function createAuthAndChipsStore({
     registerEmailUser,
     loginEmailUser,
     upsertGoogleUser,
+    upsertFirebaseEmailUser,
     createSession,
     getUserBySessionToken,
     deleteSession,

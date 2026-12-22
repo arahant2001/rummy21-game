@@ -5898,6 +5898,34 @@ input.input-highlight-warning {
   font-size: 12px;
   line-height: 1.35;
 }
+.auth-success-box {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(50, 197, 138, 0.16);
+  border: 1px solid rgba(50, 197, 138, 0.48);
+  color: #a7f3d0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.auth-forgot-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #f1d27a;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.auth-forgot-link:hover {
+  color: #fef08a;
+}
+.auth-forgot-link:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 .chips-balance-hero {
   display: flex;
   align-items: center;
@@ -7178,10 +7206,14 @@ input.input-highlight-warning {
         <input id="authEmailInput" type="email" maxlength="120" required placeholder="you@example.com" autocomplete="email" />
       </div>
       <div class="auth-form-field">
-        <label for="authPasswordInput">Password</label>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <label for="authPasswordInput" style="margin:0;">Password</label>
+          <button type="button" id="btnForgotPassword" class="auth-forgot-link" onclick="requestPasswordReset(event)">Forgot password?</button>
+        </div>
         <input id="authPasswordInput" type="password" minlength="8" maxlength="128" required placeholder="At least 8 characters" autocomplete="current-password" />
       </div>
       <div id="authModalError" class="auth-error-box" style="display:none;" role="alert"></div>
+      <div id="authModalSuccess" class="auth-success-box" style="display:none;" role="status"></div>
       <button type="submit" id="btnAuthSubmit" class="btn-primary" style="width:100%; margin-top:4px; padding:10px;">Sign In</button>
     </form>
 
@@ -9261,6 +9293,24 @@ input.input-highlight-warning {
       el.innerText = '';
       return;
     }
+    showAuthModalSuccess('');
+    el.innerText = String(message);
+    el.style.display = 'block';
+  }
+
+  function showAuthModalSuccess(message) {
+    const el = document.getElementById('authModalSuccess');
+    if (!el) return;
+    if (!message) {
+      el.style.display = 'none';
+      el.innerText = '';
+      return;
+    }
+    const errEl = document.getElementById('authModalError');
+    if (errEl) {
+      errEl.style.display = 'none';
+      errEl.innerText = '';
+    }
     el.innerText = String(message);
     el.style.display = 'block';
   }
@@ -9273,9 +9323,11 @@ input.input-highlight-warning {
     const nameRow = document.getElementById('authDisplayNameRow');
     const submitBtn = document.getElementById('btnAuthSubmit');
     const pwdInput = document.getElementById('authPasswordInput');
+    const forgotBtn = document.getElementById('btnForgotPassword');
     if (loginBtn) loginBtn.classList.toggle('is-active', !isReg);
     if (regBtn) regBtn.classList.toggle('is-active', isReg);
     if (nameRow) nameRow.style.display = isReg ? 'flex' : 'none';
+    if (forgotBtn) forgotBtn.style.display = (!isReg && authClientConfig?.googleEnabled) ? 'inline-block' : 'none';
     if (submitBtn) submitBtn.innerText = isReg ? 'Create Account & Get 5,000 Chips' : 'Sign In';
     if (pwdInput) {
       pwdInput.setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
@@ -9283,6 +9335,7 @@ input.input-highlight-warning {
       pwdInput.placeholder = isReg ? 'At least 8 characters' : 'Your password';
     }
     showAuthModalError('');
+    showAuthModalSuccess('');
   }
 
   function openAuthModal(contextBanner = '') {
@@ -9318,6 +9371,7 @@ input.input-highlight-warning {
     pendingChipsJoinIntent = null;
     pendingInviteRoomId = null;
     showAuthModalError('');
+    showAuthModalSuccess('');
   }
 
   let pendingChipsJoinIntent = null;
@@ -9537,9 +9591,52 @@ input.input-highlight-warning {
     }
   }
 
+  async function requestPasswordReset(evt) {
+    if (evt) evt.preventDefault();
+    showAuthModalError('');
+    showAuthModalSuccess('');
+    const emailEl = document.getElementById('authEmailInput');
+    const btn = document.getElementById('btnForgotPassword');
+    const email = (emailEl?.value || '').trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showAuthModalError('Enter your email address above first, then tap Forgot password?.');
+      emailEl?.focus();
+      return;
+    }
+    if (!authClientConfig?.googleEnabled) {
+      showAuthModalError('Password reset email is not configured on this server yet.');
+      return;
+    }
+    if (btn) btn.disabled = true;
+    try {
+      const { auth, sendPasswordResetEmail } = await ensureFirebaseAuthRuntime();
+      await sendPasswordResetEmail(auth, email);
+      showAuthModalSuccess(`If an account exists for ${email}, we sent a password reset link. Check your inbox and spam folder.`);
+    } catch (err) {
+      const code = err?.code || '';
+      if (code === 'auth/user-not-found') {
+        showAuthModalSuccess(`If an account exists for ${email}, we sent a password reset link. Check your inbox and spam folder.`);
+      } else if (code === 'auth/invalid-email') {
+        showAuthModalError('Please enter a valid email address.');
+      } else if (code === 'auth/too-many-requests') {
+        showAuthModalError('Too many reset requests. Please wait a minute and try again.');
+      } else if (code === 'auth/operation-not-allowed') {
+        showAuthModalError('Email/Password sign-in is not enabled in Firebase Authentication yet.');
+      } else if (code === 'auth/network-request-failed') {
+        showAuthModalError('Network error connecting to Firebase Auth. Check your connection and try again.');
+      } else {
+        showAuthModalError(err?.message || 'Unable to send password reset email.');
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+  window.requestPasswordReset = requestPasswordReset;
+
   async function submitEmailAuth(evt) {
     if (evt) evt.preventDefault();
     showAuthModalError('');
+    showAuthModalSuccess('');
     const email = (document.getElementById('authEmailInput')?.value || '').trim();
     const password = document.getElementById('authPasswordInput')?.value || '';
     const displayName = (document.getElementById('authDisplayName')?.value || '').trim();
@@ -9547,6 +9644,80 @@ input.input-highlight-warning {
     const isReg = activeAuthTab === 'register';
     if (submitBtn) submitBtn.disabled = true;
     try {
+      // Use Firebase Auth for Email/Password when configured (supports built-in password reset!)
+      if (authClientConfig?.googleEnabled) {
+        let fbHandled = false;
+        try {
+          const {
+            auth,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            updateProfile,
+            sendEmailVerification
+          } = await ensureFirebaseAuthRuntime();
+
+          let cred;
+          if (isReg) {
+            cred = await createUserWithEmailAndPassword(auth, email, password);
+            if (displayName) {
+              try { await updateProfile(cred.user, { displayName }); } catch (_) {}
+            }
+            try { await sendEmailVerification(cred.user); } catch (_) {}
+          } else {
+            cred = await signInWithEmailAndPassword(auth, email, password);
+          }
+
+          const idToken = await cred.user.getIdToken(true);
+          const res = await fetch('/api/auth/firebase-email', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'rummy21'
+            },
+            body: JSON.stringify(isReg && displayName ? { idToken, displayName } : { idToken })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.user) {
+            if (res.status === 403 && data.code === 'EMAIL_NOT_VERIFIED') {
+              try { await sendEmailVerification(cred.user); } catch (_) {}
+              showAuthModalError(data.error || 'Please verify your email address first. We sent a verification link to your inbox.');
+            } else {
+              showAuthModalError(data.error || 'Authentication failed.');
+            }
+            return;
+          }
+          fbHandled = true;
+          if (document.getElementById('authPasswordInput')) document.getElementById('authPasswordInput').value = '';
+          onAuthSuccess(data.user, data.token);
+          return;
+        } catch (fbErr) {
+          const code = fbErr?.code || '';
+          // On sign-in, seamlessly fall back to legacy password login for existing accounts in rummy_users
+          const shouldFallbackLegacy = !isReg && (code === 'auth/user-not-found' || code === 'auth/invalid-credential' || code === 'auth/wrong-password');
+          if (!shouldFallbackLegacy && !fbHandled) {
+            if (code === 'auth/email-already-in-use') {
+              showAuthModalError('An account with this email already exists. Switch to Sign In, or tap "Forgot password?".');
+            } else if (code === 'auth/weak-password') {
+              showAuthModalError('Password must be at least 8 characters.');
+            } else if (code === 'auth/invalid-email') {
+              showAuthModalError('Please enter a valid email address.');
+            } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+              showAuthModalError('Invalid email or password.');
+            } else if (code === 'auth/too-many-requests') {
+              showAuthModalError('Too many attempts. Please wait a moment or tap "Forgot password?".');
+            } else if (code === 'auth/operation-not-allowed') {
+              // Email/Password not enabled in Firebase Console yet: fall through cleanly to legacy endpoint
+            } else if (code === 'auth/network-request-failed') {
+              showAuthModalError('Network error connecting to Firebase Auth. Check your connection and try again.');
+            } else {
+              showAuthModalError(fbErr?.message || 'Unable to sign in.');
+            }
+            if (code !== 'auth/operation-not-allowed') return;
+          }
+        }
+      }
+
       const res = await fetch(isReg ? '/api/auth/register' : '/api/auth/login', {
         method: 'POST',
         credentials: 'same-origin',
@@ -9574,7 +9745,7 @@ input.input-highlight-warning {
     if (firebaseAuthRuntime) return firebaseAuthRuntime;
     const cfg = authClientConfig;
     if (!cfg || !cfg.googleEnabled || !cfg.apiKey || !cfg.authDomain || !cfg.projectId) {
-      throw new Error('Google Sign-In is not configured on this server.');
+      throw new Error('Firebase Authentication is not configured on this server.');
     }
     const [{ initializeApp, getApps }, {
       getAuth,
@@ -9584,7 +9755,12 @@ input.input-highlight-warning {
       inMemoryPersistence,
       browserPopupRedirectResolver,
       GoogleAuthProvider,
-      signInWithPopup
+      signInWithPopup,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
+      sendEmailVerification,
+      updateProfile
     }] = await Promise.all([
       import('https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js'),
       import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js')
@@ -9605,7 +9781,16 @@ input.input-highlight-warning {
     } catch (_) {
       auth = getAuth(app);
     }
-    firebaseAuthRuntime = { auth, GoogleAuthProvider, signInWithPopup };
+    firebaseAuthRuntime = {
+      auth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
+      sendEmailVerification,
+      updateProfile
+    };
     return firebaseAuthRuntime;
   }
 
@@ -9681,7 +9866,10 @@ input.input-highlight-warning {
     const nameIn = document.getElementById('walletDisplayNameInput');
     const status = document.getElementById('walletProfileStatus');
     const histList = document.getElementById('chipsHistoryList');
-    if (sub) sub.innerText = currentAuthUser.authProvider === 'google' ? 'Google Account' : 'Email Account';
+    if (sub) {
+      const prov = currentAuthUser.authProvider;
+      sub.innerText = prov === 'google' ? 'Google Account' : (prov === 'both' ? 'Google & Email Account' : 'Email Account');
+    }
     if (bal) bal.innerText = `🪙 ${Number(currentAuthUser.chips || 0).toLocaleString()} Chips`;
     if (mail) mail.innerText = currentAuthUser.email || '';
     if (nameIn) nameIn.value = currentAuthUser.displayName || '';
