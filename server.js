@@ -277,7 +277,8 @@ function decodeJwtSegmentJson(seg) {
   return JSON.parse(Buffer.from(padded, 'base64').toString('utf8'));
 }
 
-async function verifyFirebaseIdToken(idToken, expectedProjectId) {
+async function verifyFirebaseIdToken(idToken, expectedProjectId, options = {}) {
+  const requireVerifiedEmail = options.requireVerifiedEmail !== false;
   if (typeof idToken !== 'string' || !expectedProjectId) {
     throw new Error('Missing Firebase ID token or project configuration.');
   }
@@ -326,13 +327,18 @@ async function verifyFirebaseIdToken(idToken, expectedProjectId) {
   if (typeof payload.sub !== 'string' || !payload.sub.trim() || payload.sub.length > 128) {
     throw new Error('Invalid account subject in token.');
   }
-  if (!payload.email || payload.email_verified !== true) {
+  if (!payload.email || typeof payload.email !== 'string') {
+    throw new Error('An email address is required.');
+  }
+  const emailVerified = payload.email_verified === true;
+  if (requireVerifiedEmail && !emailVerified) {
     throw new Error('A verified Google email address is required.');
   }
 
   return {
     googleSub: payload.sub.trim(),
     email: payload.email,
+    emailVerified,
     displayName: payload.name || payload.email
   };
 }
@@ -431,6 +437,37 @@ app.post('/api/auth/google', async (req, res) => {
     return res.json({ user, token: session.token });
   } catch (err) {
     return res.status(401).json({ error: err?.message || 'Google Sign-In verification failed.' });
+  }
+});
+
+app.post('/api/auth/firebase-email', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!verifyMutationCsrf(req)) {
+    return res.status(403).json({ error: 'Invalid request origin.' });
+  }
+  const rl = checkAuthRateLimit(req);
+  if (!rl.allowed) {
+    return res.status(429).json({ error: `Too many sign-in attempts. Try again in ${rl.retryAfterSec}s.` });
+  }
+  const fbCfg = getFirebaseClientConfig();
+  if (!fbCfg.googleEnabled || !fbCfg.projectId) {
+    return res.status(503).json({ error: 'Firebase Authentication is not configured on this server yet.' });
+  }
+  try {
+    const profile = await verifyFirebaseIdToken(req.body?.idToken, fbCfg.projectId, { requireVerifiedEmail: false });
+    const overrideName = typeof req.body?.displayName === 'string' ? req.body.displayName.trim().slice(0, 32) : '';
+    const user = await authStore.upsertFirebaseEmailUser({
+      firebaseUid: profile.googleSub,
+      email: profile.email,
+      emailVerified: profile.emailVerified,
+      displayName: overrideName || profile.displayName
+    });
+    const session = await authStore.createSession(user.id);
+    setUserSessionCookie(req, res, session.token);
+    return res.json({ user, token: session.token });
+  } catch (err) {
+    const status = err?.code === 'EMAIL_NOT_VERIFIED' ? 403 : 401;
+    return res.status(status).json({ error: err?.message || 'Email sign-in verification failed.', code: err?.code || undefined });
   }
 });
 
