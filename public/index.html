@@ -1225,6 +1225,321 @@
       transform: translateY(-1px);
     }
 
+    /* Compact single-row status bar & grouped table menu */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .status-bar-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+    .status-icon-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 999px;
+      font-size: 14px;
+      line-height: 1;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--surface-border-light);
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease, color 0.16s ease;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .status-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.38);
+      transform: translateY(-1px);
+    }
+    .status-icon-btn:focus-visible {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: 2px;
+    }
+    .status-icon-btn.sound-muted {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.42);
+      color: #fca5a5;
+    }
+    .status-icon-btn.btn-help-icon {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      font-size: 15px;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    .status-icon-btn.btn-help-icon:hover {
+      background: rgba(56, 189, 248, 0.26);
+      border-color: rgba(125, 211, 252, 0.8);
+      color: #ffffff;
+    }
+    .status-icon-btn.btn-help-icon.has-tournament::after,
+    .status-icon-btn.btn-help-icon.has-custom::after {
+      content: '';
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid #061710;
+      background: #f59e0b;
+    }
+    .status-icon-btn.btn-help-icon.has-custom:not(.has-tournament)::after {
+      background: #38bdf8;
+    }
+    .status-menu-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(217, 182, 92, 0.12);
+      border: 1px solid rgba(217, 182, 92, 0.38);
+      color: var(--accent-gold-soft);
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+      user-select: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .status-menu-trigger:hover,
+    .status-menu-trigger[aria-expanded="true"] {
+      background: rgba(217, 182, 92, 0.24);
+      border-color: rgba(241, 210, 122, 0.72);
+      color: #ffffff;
+    }
+    .status-menu-trigger:focus-visible {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: 2px;
+    }
+    .table-menu-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+    .table-menu-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 228px;
+      background: linear-gradient(160deg, rgba(12, 34, 25, 0.98), rgba(5, 16, 12, 0.99));
+      border: 1px solid rgba(217, 182, 92, 0.36);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 230;
+    }
+    .table-menu-dropdown.is-open {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .table-menu-group-label {
+      padding: 5px 10px 3px;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: rgba(217, 182, 92, 0.75);
+    }
+    .table-menu-divider {
+      height: 1px;
+      margin: 5px 6px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .table-menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 650;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
+    }
+    .table-menu-item:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+    .table-menu-item-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .table-menu-item-icon {
+      width: 18px;
+      text-align: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .table-menu-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+    .table-menu-item.coach-toggle-btn.is-active {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #ecfdf5;
+    }
+    .table-menu-item.coach-toggle-btn.is-active .table-menu-pill {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #6ee7b7;
+    }
+    .table-menu-item.is-signed-in .table-menu-pill {
+      background: rgba(217, 182, 92, 0.16);
+      border-color: rgba(217, 182, 92, 0.4);
+      color: var(--accent-gold-soft);
+    }
+    .table-menu-item.btn-menu-leave {
+      color: #fecaca;
+    }
+    .table-menu-item.btn-menu-leave:hover {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.38);
+      color: #ffffff;
+    }
+    .table-menu-item.btn-menu-close {
+      color: #fca5a5;
+    }
+    .table-menu-item.btn-menu-close:hover {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #ffffff;
+    }
+    body.compact-fit-mode .status-icon-btn,
+    body.compact-fit-mode .status-menu-trigger {
+      height: 26px;
+    }
+    body.compact-fit-mode .status-icon-btn {
+      width: 26px;
+      font-size: 12.5px;
+    }
+    /* Keep lobby action buttons inside #turnNotice crisp and never vertically stretched */
+    #turnNotice .btn-primary {
+      width: auto;
+      max-width: 100%;
+      margin-top: 0;
+      padding: 5px 12px;
+      font-size: 12px;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    @media (max-width: 720px) {
+      .status-bar {
+        padding: 5px 8px;
+        gap: 6px;
+      }
+      .status-bar-controls {
+        gap: 4px;
+      }
+      .status-bar .maal-badge {
+        padding: 3px 7px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      .status-menu-label {
+        display: none;
+      }
+      .status-menu-trigger {
+        width: 30px;
+        padding: 0;
+      }
+      body.compact-fit-mode .status-menu-trigger {
+        width: 26px;
+      }
+      .status-bar.has-lobby-actions,
+      .status-bar:has(#turnNotice button) {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .status-bar.has-lobby-actions .status-bar-controls,
+      .status-bar:has(#turnNotice button) .status-bar-controls {
+        order: 1;
+        margin-left: auto;
+      }
+      .status-bar.has-lobby-actions .turn-chip,
+      .status-bar:has(#turnNotice button) .turn-chip {
+        order: 2;
+        flex: 1 0 100%;
+        width: 100%;
+        min-width: 0;
+      }
+      .status-bar.has-lobby-actions .turn-chip #turnNotice,
+      .status-bar:has(#turnNotice button) .turn-chip #turnNotice {
+        flex: 1 1 auto;
+        width: 100%;
+        padding: 0;
+        gap: 6px;
+      }
+      #turnNotice .btn-primary {
+        flex: 1 1 auto;
+        min-width: 0;
+        white-space: normal;
+        text-align: center;
+        padding: 6px 10px;
+        font-size: 11.5px;
+        line-height: 1.25;
+      }
+      #turnNotice .btn-invite-link {
+        flex: 0 0 auto;
+        padding: 6px 10px;
+        font-size: 11.5px;
+      }
+    }
+    @media (max-width: 520px) {
+      .status-bar .turn-chip {
+        min-width: 0;
+        flex: 1 1 auto;
+        font-size: 11.5px;
+      }
+      .status-bar .turn-chip #turnNotice {
+        max-width: 100%;
+        padding: 2px 3px;
+        line-height: 1.2;
+      }
+    }
+
     /* Dedicated Card Reorder & Stand Move Bar (Mobile-friendly, full width) */
     .reorder-bar {
       display: flex;
@@ -1752,13 +2067,24 @@
 
 /* ===== UI REFINEMENT ===== */
 /* ===== COMPLETE UX PASS (COMPACT VERTICAL SPACING) ===== */
-.game-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 12px;border:1px solid rgba(217,182,92,.16);border-radius:10px;background:linear-gradient(90deg,rgba(18,55,41,.86),rgba(7,26,18,.9));box-shadow:0 4px 14px rgba(0,0,0,.16)}
-.game-hero-copy{min-width:0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.game-kicker{font-size:8.5px;letter-spacing:1.2px;text-transform:uppercase;color:#7f998e;font-weight:800}.game-title{margin:0;font-size:15px;font-weight:800;letter-spacing:-.2px}.game-subtitle{font-size:10.5px;color:#91a69c;margin:0}
+.game-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 12px;border:1px solid rgba(217,182,92,.16);border-radius:10px;background:linear-gradient(90deg,rgba(18,55,41,.86),rgba(7,26,18,.9));box-shadow:0 4px 14px rgba(0,0,0,.16)}
+.game-hero-copy{min-width:0;flex:1 1 auto;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.game-hero-right{display:flex;align-items:center;gap:6px;flex-shrink:0}.game-hero-right .maal-badge{padding:3px 9px;font-size:11.5px;white-space:nowrap}.game-kicker{font-size:8.5px;letter-spacing:1.2px;text-transform:uppercase;color:#7f998e;font-weight:800}.game-title{margin:0;font-size:15px;font-weight:800;letter-spacing:-.2px}.game-subtitle{font-size:10.5px;color:#91a69c;margin:0}
+.game-hero .connection-pill{white-space:nowrap;flex-shrink:0}
+.game-hero-info-btn{display:none;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border-radius:999px;border:1px solid rgba(217,182,92,.32);background:rgba(217,182,92,.10);color:var(--accent-gold-soft);font-size:12px;font-weight:800;font-style:italic;font-family:Georgia,serif;line-height:1;cursor:pointer;flex-shrink:0}
+.game-hero-info-btn:hover,.game-hero-info-btn[aria-expanded="true"]{background:rgba(217,182,92,.22);border-color:rgba(241,210,122,.7);color:#ffffff}
+.game-hero-info-popover{display:none;position:absolute;top:calc(100% + 6px);left:0;max-width:min(320px,calc(100vw - 28px));padding:8px 11px;border-radius:10px;border:1px solid rgba(217,182,92,.36);background:linear-gradient(160deg,rgba(12,34,25,.98),rgba(5,16,12,.99));color:#e2e8f0;font-size:11.5px;line-height:1.4;box-shadow:0 12px 28px rgba(0,0,0,.6);z-index:225}
+.game-hero-info-popover.is-open{display:block}
+.demo-practice-icons{display:none;align-items:center;gap:5px;flex-shrink:0}
+.demo-practice-icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:700;line-height:1;background:rgba(217,182,92,0.12);border:1px solid rgba(217,182,92,0.34);color:var(--accent-gold-soft);cursor:pointer;white-space:nowrap;transition:background 0.14s ease,border-color 0.14s ease,transform 0.14s ease;flex-shrink:0}
+.demo-practice-icon-btn:hover{background:rgba(217,182,92,0.24);border-color:rgba(241,210,122,0.72);color:#ffffff;transform:translateY(-1px)}
+.demo-practice-icon-btn:focus-visible{outline:2px solid var(--accent-gold);outline-offset:2px}
+body.compact-fit-mode .demo-practice-icon-btn{height:23px;padding:0 8px;font-size:10.5px}
+@media(max-width:760px){.demo-practice-icons{gap:4px}.demo-practice-btn-label{display:none}.demo-practice-icon-btn{width:26px;padding:0;font-size:12.5px}body.compact-fit-mode .demo-practice-icon-btn{width:23px;padding:0;font-size:11.5px}}
 .connection-pill{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 8px;border-radius:999px;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;border:1px solid rgba(50,197,138,.25);color:#8ee6bf;background:rgba(50,197,138,.08)}
 .connection-pill:before{content:"";width:6px;height:6px;border-radius:50%;background:#32c58a;box-shadow:0 0 8px rgba(50,197,138,.75)}
 .stage-guide{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:9px;background:rgba(217,182,92,.055);border:1px solid rgba(217,182,92,.13);color:#b6c7bf;font-size:11px}
 .stage-guide strong{color:#f1d27a}.stage-icon{font-size:13px}.stage-guide .hint{margin-left:auto;color:#758c81;font-size:10px}
-.center-board .pile-wrapper{position:relative}.pile-action-hint{font-size:8.5px;color:#71887d;margin-top:2px;text-align:center;min-height:10px}
+.center-board .pile-wrapper{position:relative}.pile-action-hint{font-size:8.5px;color:#71887d;margin:2px 0 8px;line-height:1.3;text-align:center;min-height:12px}
 .pile-wrapper.active-pile .pile-title{color:#f1d27a}.pile-wrapper.active-pile .card,.pile-wrapper.active-pile .deck-card{box-shadow:0 0 0 2px rgba(241,210,122,.42),0 10px 24px rgba(0,0,0,.38)}
 .hand-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 4px}.hand-heading-main{display:flex;align-items:center;gap:7px}.hand-heading-title{font-size:12.5px;font-weight:800}.hand-heading-count{font-size:10px;color:#9db0a7;background:rgba(217,182,92,.09);border:1px solid rgba(217,182,92,.18);padding:2px 7px;border-radius:999px}.hand-heading-hint{font-size:10px;color:#71877d}
 .stand-rack:first-child{border-color:rgba(217,182,92,.20)}.stand-rack:hover{border-color:rgba(217,182,92,.30)}
@@ -1767,8 +2093,9 @@
 .btn-draw-stock:after,.btn-draw-discard:after,.btn-discard:after,.btn-drop:after,.btn-declare:after{content:"";position:absolute;inset:auto 12px 3px;height:2px;border-radius:2px;background:rgba(255,255,255,.13);opacity:.0;transition:opacity .15s}.btn-action:hover:after{opacity:1}
 .maal-mini{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0 1px}.maal-mini-item{flex:1 1 120px;min-width:0;padding:6px 8px;border-radius:9px;background:rgba(8,27,19,.68);border:1px solid rgba(217,182,92,.12)}.maal-mini-label{font-size:8px;text-transform:uppercase;letter-spacing:.8px;color:#71877d}.maal-mini-value{font-size:11px;font-weight:800;color:#dfe9e3;margin-top:2px}
 .modal-content{border-top:3px solid #d9b65c}.settlement-row strong{color:#e7efe9}.settlement-row:last-child{border-bottom:0}
-@media(max-width:760px){.game-hero{padding:5px 10px}.game-title{font-size:13.5px}.game-kicker{display:none}.connection-pill{font-size:9px}.stage-guide .hint{display:none}.hand-heading-hint{display:none}}
-@media(max-width:520px){.game-hero-copy{max-width:74%}.player-strip{padding:6px}.player-row{padding:6px 8px}.center-board{margin:2px 0;padding-top:20px}.pile-action-hint{font-size:8px}.maal-mini-item{flex-basis:calc(50% - 6px)}}
+@media(max-width:760px){.game-hero{padding:4px 8px;gap:6px}.game-title{font-size:13px}.game-hero-right .maal-badge{padding:3px 7px;font-size:11px;gap:4px}.game-kicker{display:none}.connection-pill{font-size:9px;padding:3px 7px}.stage-guide .hint{display:none}.hand-heading-hint{display:none}}
+@media(max-width:640px){.game-hero-copy{display:none}.game-hero-info-btn{display:inline-flex}.game-hero-right{margin-left:auto;gap:5px}}
+@media(max-width:520px){.player-strip{padding:6px}.player-row{padding:6px 8px}.center-board{margin:2px 0;padding-top:20px}.pile-action-hint{font-size:8px}.maal-mini-item{flex-basis:calc(50% - 6px)}}
 
 :root{--bg-base:#07110d;--bg-gradient:radial-gradient(circle at 50% 0%,#163c2c 0%,#0a1b14 45%,#050b08 100%);--surface-felt:rgba(16,45,34,.94);--surface-board:#0b2a1d;--surface-panel:rgba(8,27,19,.92);--surface-stand:rgba(7,20,15,.92);--surface-border:rgba(217,182,92,.18);--surface-border-light:rgba(217,182,92,.34);--accent-blue:#63d6a5;--accent-blue-hover:#45bf8b;--accent-blue-glow:rgba(99,214,165,.25);--accent-gold:#d9b65c;--accent-gold-soft:#f1d27a;--accent-emerald:#32c58a;--accent-rose:#f06b78;--card-scale:0.85;--card-base-w:72px;--card-base-h:104px;--card-w:calc(var(--card-base-w)*var(--card-scale));--card-h:calc(var(--card-base-h)*var(--card-scale))}
 @media(max-width:760px){:root{--card-base-w:60px;--card-base-h:88px;}}
@@ -3193,7 +3520,7 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
 /* ===== COMPACT TABLE LAYOUT ===== */
 .center-board{position:relative;display:flex;justify-content:center;align-items:center;gap:24px;min-height:102px;padding:10px 16px 8px;overflow:visible;user-select:none;-webkit-user-select:none;}
 .stock-pile-wrapper{position:relative;z-index:8;user-select:none;-webkit-user-select:none;}
-.stock-with-cut{position:relative;width:var(--card-w);height:calc(var(--card-h) + 12px);margin:0 auto}
+.stock-with-cut{position:relative;width:var(--card-w);height:calc(var(--card-h) + 12px);margin:4px auto 0}
 .stock-with-cut #stockDeckBtn{position:relative;z-index:5;touch-action:none!important;}
 .cut-card-under-stock{position:absolute;left:-22px;top:calc((var(--card-h) - var(--card-w)) / 2);width:var(--card-w);height:var(--card-h);transform:rotate(90deg);transform-origin:center center;z-index:2;pointer-events:none}
 .cut-card-under-stock .card{width:var(--card-w)!important;height:var(--card-h)!important;transform:none!important;opacity:.98;box-shadow:0 3px 10px rgba(0,0,0,.45),0 0 0 1px rgba(217,182,92,.3)!important}
@@ -3241,7 +3568,7 @@ body.is-dragging-card-mobile {
 .discard-history-card:hover{filter:brightness(1.08);z-index:55!important;transform:translateX(calc(var(--fan-x))) translateY(-8px) rotate(0deg) scale(1.03)!important;opacity:1}
 .discard-history-card.peeked .card{box-shadow:0 7px 18px rgba(0,0,0,.42)!important}
 .discard-history-card.peeked ~ .discard-history-card{opacity:.72}
-@media(max-width:600px){.center-board{gap:12px;min-height:96px;padding:8px 8px 6px;}.cut-card-under-stock{left:-18px;top:calc((var(--card-h) - var(--card-w)) / 2);transform:rotate(90deg);}.table-turn-banner{margin:1px auto 3px;font-size:9.5px;padding:3px 11px;}.discard-stack-area{width:calc(var(--card-w) + 104px);min-width:160px;height:calc(var(--card-h) + 8px);}.discard-stack-area #discardContainer{left:18px;top:4px}.discard-history{left:32px;top:4px;width:calc(var(--card-w) + 64px);height:calc(var(--card-h) + 4px)}.discard-history-card{width:var(--card-w);height:var(--card-h);top:0}.discard-history-card .card{width:var(--card-w);height:var(--card-h)}.discard-history-card.peeked,.discard-history-card:hover{transform:translateX(var(--fan-x)) translateY(-8px) rotate(0deg) scale(1.02)!important}}
+@media(max-width:600px){.center-board{gap:12px;min-height:96px;padding:10px 8px 6px;}.pile-action-hint{margin:2px 0 8px;line-height:1.3;}.cut-card-under-stock{left:-18px;top:calc((var(--card-h) - var(--card-w)) / 2);transform:rotate(90deg);}.table-turn-banner{margin:1px auto 3px;font-size:9.5px;padding:3px 11px;}.discard-stack-area{width:calc(var(--card-w) + 104px);min-width:160px;height:calc(var(--card-h) + 8px);}.discard-stack-area #discardContainer{left:18px;top:4px}.discard-history{left:32px;top:4px;width:calc(var(--card-w) + 64px);height:calc(var(--card-h) + 4px)}.discard-history-card{width:var(--card-w);height:var(--card-h);top:0}.discard-history-card .card{width:var(--card-w);height:var(--card-h)}.discard-history-card.peeked,.discard-history-card:hover{transform:translateX(var(--fan-x)) translateY(-8px) rotate(0deg) scale(1.02)!important}}
 .discard-history-card.peeked .card{box-shadow:0 7px 18px rgba(0,0,0,.42)!important}
 .discard-history-index{top:-4px;right:-4px;pointer-events:none}
 .discard-history-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:#64748b;padding:0}
@@ -3590,8 +3917,11 @@ body.is-dragging-card-mobile {
 
 /* 1. Single-screen Compact Fit Preset */
 body.compact-fit-mode { padding: 3px 6px; }
-body.compact-fit-mode .game-hero,
 body.compact-fit-mode .stage-guide { display: none !important; }
+body.compact-fit-mode .game-hero { padding: 3px 10px; gap: 6px; }
+body.compact-fit-mode .game-hero .game-title { font-size: 12px; }
+body.compact-fit-mode .game-hero .game-subtitle { display: none; }
+body.compact-fit-mode .game-hero-right .maal-badge { padding: 2px 7px; font-size: 10.5px; }
 body.compact-fit-mode .table-container { gap: 3px; }
 body.compact-fit-mode .status-bar { min-height: 32px; padding: 3px 10px; }
 body.compact-fit-mode .rummy-table-felt { padding: 5px 10px 4px; gap: 3px; min-height: 210px; }
@@ -3599,6 +3929,7 @@ body.compact-fit-mode .opponent-seats-area { min-height: 44px; }
 body.compact-fit-mode .seat-avatar-wrap { width: 36px; height: 36px; }
 body.compact-fit-mode .seat-avatar-ring { width: 36px; height: 36px; }
 body.compact-fit-mode .center-board { min-height: 82px; padding: 8px 12px 4px; gap: 14px; }
+body.compact-fit-mode .pile-action-hint { margin: 1px 0 6px; }
 body.compact-fit-mode .stand-rack { padding: 3px 6px; }
 body.compact-fit-mode .stand-cards { padding: 11px 3px 3px 3px; min-height: calc(var(--card-h) + 12px); }
 body.compact-fit-mode .btn-action { min-height: 34px; padding: 4px 8px; }
@@ -5623,9 +5954,6 @@ input.input-highlight-warning {
       <button type="button" class="auth-status-btn" id="lobbyAuthBtn" onclick="openAccountOrAuthModal()" title="Sign in with Google or Email to get 5,000 starting Chips">
         <span id="lobbyAuthIcon">👤</span> <span id="lobbyAuthLabel">Guest · Sign In</span>
       </button>
-      <button type="button" class="lobby-rules-btn" onclick="openBeginnerVideoModal()" title="Watch the 75-second beginner video guide">
-        <span>🎬 Video Guide</span>
-      </button>
       <button type="button" class="lobby-rules-btn" onclick="openRulesModal()" title="Read complete 21-Card Rummy rules and guide">
         <span>📖 Rules</span>
       </button>
@@ -5874,52 +6202,75 @@ input.input-highlight-warning {
       <div id="turnDot" class="turn-indicator-dot"></div>
       <span id="turnNotice">Connecting...</span>
     </div>
-    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-      <button id="btnSoundToggle" class="sound-toggle-btn" role="button" onclick="toggleSoundSetting()" title="Toggle Sound Effects">
-        <span id="soundIcon">🔊</span>
-        <span id="soundLabel" class="sound-label">Audio: ON</span>
-      </button>
-      <button id="btnCoachToggle" type="button" class="status-action-btn coach-toggle-btn" onclick="toggleLiveCoach()" title="Show or hide the contextual floating Guide window">
-        <span id="coachToggleIcon">💡</span>
-        <span id="coachToggleLabel">Guide: OFF</span>
-      </button>
-      <button id="btnLayoutToggle" type="button" class="status-action-btn" onclick="toggleLayoutMode()" title="Switch between Standard and Compact single-screen layout">
-        <span id="layoutModeIcon">🖥️</span>
-        <span id="layoutModeLabel">Fit: Standard</span>
-      </button>
-      <button id="btnHelpRules" type="button" class="status-action-btn btn-help" onclick="openRulesModal()" title="View or customize 21-Card Rummy rules, groups, and honors guide">
-        <span id="btnHelpRulesLabel">❓ Rules</span>
-      </button>
+    <div class="status-bar-controls">
       <div id="sessionScoresSummary" class="maal-badge session-badge" role="button" tabindex="0" onclick="openSessionScoresModal()" title="View session leaderboard and running scores">
         <span>📊</span>
         <span id="sessionScoresText">Session: 0 pts</span>
       </div>
-      <div id="maalSummary" class="maal-badge" role="button" tabindex="0" aria-expanded="false" title="Click to see Honors details">
-        <span>🏆</span>
-        <span id="maalPtsText">Honors: 0 pts</span>
+      <button id="btnSoundToggle" type="button" class="status-icon-btn" onclick="toggleSoundSetting()" title="Toggle Sound Effects" aria-label="Sound Effects ON">
+        <span id="soundIcon">🔊</span>
+        <span id="soundLabel" class="sr-only">Audio: ON</span>
+      </button>
+      <button id="btnHelpRules" type="button" class="status-icon-btn btn-help-icon" onclick="closeTableMenu(); openRulesModal();" title="Rules &amp; Guide" aria-label="Rules and Guide">
+        <span id="btnHelpRulesLabel">?</span>
+      </button>
+      <div class="table-menu-wrap" id="tableMenuWrap">
+        <button id="btnTableMenu" type="button" class="status-menu-trigger" onclick="toggleTableMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="tableMenuDropdown" title="Open table menu (Guide, Layout, Account, Leave)">
+          <span aria-hidden="true">☰</span>
+          <span class="status-menu-label">Menu</span>
+        </button>
+        <div id="tableMenuDropdown" class="table-menu-dropdown" role="menu" aria-label="Table menu">
+          <div class="table-menu-group-label">Help</div>
+          <button id="btnCoachToggle" type="button" class="table-menu-item coach-toggle-btn" role="menuitem" onclick="closeTableMenu(); toggleLiveCoach();" title="Show or hide the contextual floating Guide window">
+            <span class="table-menu-item-left"><span id="coachToggleIcon" class="table-menu-item-icon">💡</span><span>Live Guide</span></span>
+            <span id="coachToggleLabel" class="table-menu-pill">OFF</span>
+          </button>
+          <div class="table-menu-divider"></div>
+          <div class="table-menu-group-label">Display</div>
+          <button id="btnLayoutToggle" type="button" class="table-menu-item" role="menuitem" onclick="closeTableMenu(); toggleLayoutMode();" title="Switch between Standard and Compact single-screen layout">
+            <span class="table-menu-item-left"><span id="layoutModeIcon" class="table-menu-item-icon">🖥️</span><span>Layout</span></span>
+            <span id="layoutModeLabel" class="table-menu-pill">Standard</span>
+          </button>
+          <div class="table-menu-divider"></div>
+          <div class="table-menu-group-label">Account</div>
+          <button id="gameAuthBtn" type="button" class="table-menu-item" role="menuitem" onclick="closeTableMenu(); openAccountOrAuthModal();" title="View your account &amp; Chips balance">
+            <span class="table-menu-item-left"><span id="gameAuthIcon" class="table-menu-item-icon">👤</span><span>Account</span></span>
+            <span id="gameAuthLabel" class="table-menu-pill">Guest</span>
+          </button>
+          <div class="table-menu-divider"></div>
+          <div class="table-menu-group-label">Exit</div>
+          <button id="btnLeaveSession" type="button" class="table-menu-item btn-menu-leave" role="menuitem" onclick="closeTableMenu(); promptLeaveSession();" title="Leave session and return to start screen">
+            <span class="table-menu-item-left"><span class="table-menu-item-icon">🚪</span><span>Leave Table</span></span>
+          </button>
+          <button id="btnCloseRoom" type="button" class="table-menu-item btn-menu-close" role="menuitem" onclick="closeTableMenu(); promptCloseRoom();" title="Close room for all players and return to start screen">
+            <span class="table-menu-item-left"><span class="table-menu-item-icon">✕</span><span>Close Room</span></span>
+          </button>
+        </div>
       </div>
-      <button id="gameAuthBtn" type="button" class="auth-status-btn" onclick="openAccountOrAuthModal()" title="View your account & Chips balance">
-        <span id="gameAuthIcon">👤</span>
-        <span id="gameAuthLabel">Guest</span>
-      </button>
-      <button id="btnLeaveSession" type="button" class="status-action-btn btn-leave" onclick="promptLeaveSession()" title="Leave session and return to start screen">
-        <span>🚪 Leave</span>
-      </button>
-      <button id="btnCloseRoom" type="button" class="status-action-btn btn-close-room" onclick="promptCloseRoom()" title="Close room for all players and return to start screen">
-        <span>✕ Close Room</span>
-      </button>
     </div>
   </div>
   <div id="liveCoachTopMount" class="live-coach-top-mount">
     <aside id="liveCoachPanel" class="live-coach-panel" role="region" aria-label="Live contextual guide"></aside>
   </div>
 
-  <div class="game-hero">
+  <div class="game-hero" id="gameHeroBar">
+    <button id="btnGameHeroInfo" type="button" class="game-hero-info-btn" onclick="toggleGameHeroInfo(event)" aria-expanded="false" aria-controls="gameHeroInfoPopover" title="21 Card Rummy · Table info" aria-label="Show table info">i</button>
+    <div id="gameHeroInfoPopover" class="game-hero-info-popover" role="tooltip"></div>
     <div class="game-hero-copy">
       <div class="game-title">21 Card Rummy</div>
       <div class="game-subtitle" id="gameHeroSubtitle">Open Joker</div>
     </div>
-    <div class="connection-pill" id="connectionStatus">Live Table</div>
+    <div class="game-hero-right">
+      <div id="maalSummary" class="maal-badge" role="button" tabindex="0" aria-expanded="false" title="Click to see Honors details">
+        <span>🏆</span>
+        <span id="maalPtsText">Honors: 0 pts</span>
+      </div>
+      <div id="demoPracticeIcons" class="demo-practice-icons" aria-label="Solo practice actions">
+        <button id="btnPracticeGrouping" type="button" class="demo-practice-icon-btn" onclick="simulateOpponentDeclare()" title="Practice Grouping (simulate opponent declaring)" aria-label="Practice Grouping"><span aria-hidden="true">⚡</span><span class="demo-practice-btn-label">Practice Grouping</span></button>
+        <button id="btnPracticeNewHand" type="button" class="demo-practice-icon-btn" onclick="demoReset()" title="Deal a fresh practice hand" aria-label="New Hand"><span aria-hidden="true">🔄</span><span class="demo-practice-btn-label">New Hand</span></button>
+      </div>
+      <div class="connection-pill" id="connectionStatus">Live Table</div>
+    </div>
   </div>
   <div id="demoControls" class="demo-controls" style="display:none">
     <span class="demo-controls-title">🧪 Test Table Turns</span>
@@ -6333,6 +6684,16 @@ input.input-highlight-warning {
     <div id="rulesModalBody" class="rules-modal-body">
       <!-- Tab 1: Overview & Table Setup -->
       <div id="rulesTabOverview" class="rules-tab-content">
+        <div class="rules-card-box" style="margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; border-color:rgba(217,182,92,0.42);">
+          <div>
+            <h4 style="margin:0 0 3px;"><span>🎬</span> 75-Second Beginner Video Guide</h4>
+            <div style="font-size:12px; color:#cbd5e1;">Quick animated walkthrough covering the deal, pure sequences, jokers, honors, and winning a hand.</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-tour-start" style="padding:8px 14px; font-size:12.5px;" onclick="openBeginnerVideoModal()">Watch Video ▶</button>
+          </div>
+        </div>
+
         <div class="rules-card-box">
           <h4><span>🎴</span> Game Essentials, Initial Deal &amp; Goal</h4>
           <p id="rulesOverviewSetupText"><strong>21-Card Rummy</strong> (also known as <em>Marriage Rummy</em>) is played with <strong>3 standard 52-card decks plus 3 Printed Jokers (Poochies, 1 per deck)</strong>, totaling <strong>159 cards</strong>. Initially, <strong>21 cards are dealt to each player</strong>, one <strong>Cut Card</strong> is revealed to establish the hand's Jokers and Honors, and one open card begins the Discard Pile.</p>
@@ -7043,6 +7404,7 @@ input.input-highlight-warning {
       if (btn) {
         btn.classList.toggle('sound-muted', !this.enabled);
         btn.title = this.enabled ? 'Sound Effects Enabled (Click to Mute)' : 'Sound Effects Muted (Click to Unmute)';
+        btn.setAttribute('aria-label', this.enabled ? 'Sound Effects ON — click to mute' : 'Sound Effects OFF — click to unmute');
       }
       if (icon) {
         icon.innerText = this.enabled ? '🔊' : '🔇';
@@ -7904,12 +8266,21 @@ input.input-highlight-warning {
   function renderRulesButtonState() {
     const r = getActiveRules();
     const isCust = getBasePresetKey(r) === 'custom' || hasCustomRules(r);
+    const btn = document.getElementById('btnHelpRules');
     const lbl = document.getElementById('btnHelpRulesLabel');
-    if (lbl) {
+    if (lbl) lbl.textContent = '?';
+    if (btn) {
+      btn.classList.toggle('has-tournament', Boolean(r.eliminationEnabled));
+      btn.classList.toggle('has-custom', Boolean(isCust && !r.eliminationEnabled));
       if (r.eliminationEnabled) {
-        lbl.innerHTML = `🏆 Rules <span class="custom-rules-badge">MAX ${r.scoreLimit}</span>`;
+        btn.title = `Rules & Guide · Tournament MAX ${r.scoreLimit}`;
+        btn.setAttribute('aria-label', `Rules and Guide (Tournament MAX ${r.scoreLimit})`);
+      } else if (isCust) {
+        btn.title = 'Rules & Guide · Custom House Rules';
+        btn.setAttribute('aria-label', 'Rules and Guide (Custom House Rules)');
       } else {
-        lbl.innerHTML = isCust ? '⚙️ Custom Rules <span class="custom-rules-badge">CUSTOM</span>' : '❓ Rules';
+        btn.title = 'Rules & Guide';
+        btn.setAttribute('aria-label', 'Rules and Guide');
       }
     }
   }
@@ -8229,7 +8600,7 @@ input.input-highlight-warning {
     const iconEl = document.getElementById('layoutModeIcon');
     const lblEl = document.getElementById('layoutModeLabel');
     if (iconEl) iconEl.innerText = isCompact ? '⚡' : '🖥️';
-    if (lblEl) lblEl.innerText = isCompact ? 'Fit: Compact' : 'Fit: Standard';
+    if (lblEl) lblEl.innerText = isCompact ? 'Compact' : 'Standard';
   }
   function toggleLayoutMode() {
     const isNowCompact = !document.body.classList.contains('compact-fit-mode');
@@ -8238,10 +8609,59 @@ input.input-highlight-warning {
     const iconEl = document.getElementById('layoutModeIcon');
     const lblEl = document.getElementById('layoutModeLabel');
     if (iconEl) iconEl.innerText = isNowCompact ? '⚡' : '🖥️';
-    if (lblEl) lblEl.innerText = isNowCompact ? 'Fit: Compact' : 'Fit: Standard';
+    if (lblEl) lblEl.innerText = isNowCompact ? 'Compact' : 'Standard';
     setTimeout(updateAllStandScrollButtons, 50);
   }
   window.toggleLayoutMode = toggleLayoutMode;
+
+  function closeTableMenu() {
+    const menu = document.getElementById('tableMenuDropdown');
+    const trigger = document.getElementById('btnTableMenu');
+    if (menu) menu.classList.remove('is-open');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  }
+  function toggleTableMenu(event) {
+    if (event) event.stopPropagation();
+    const menu = document.getElementById('tableMenuDropdown');
+    const trigger = document.getElementById('btnTableMenu');
+    if (!menu || !trigger) return;
+    const isOpen = menu.classList.toggle('is-open');
+    trigger.setAttribute('aria-expanded', String(isOpen));
+  }
+  window.closeTableMenu = closeTableMenu;
+  window.toggleTableMenu = toggleTableMenu;
+  document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('tableMenuWrap');
+    if (wrap && !wrap.contains(e.target)) closeTableMenu();
+    const heroBar = document.getElementById('gameHeroBar');
+    if (heroBar && !heroBar.contains(e.target)) closeGameHeroInfo();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeTableMenu();
+      closeGameHeroInfo();
+    }
+  });
+  function closeGameHeroInfo() {
+    const pop = document.getElementById('gameHeroInfoPopover');
+    const btn = document.getElementById('btnGameHeroInfo');
+    if (pop) pop.classList.remove('is-open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  function toggleGameHeroInfo(event) {
+    if (event) event.stopPropagation();
+    const pop = document.getElementById('gameHeroInfoPopover');
+    const btn = document.getElementById('btnGameHeroInfo');
+    const sub = document.getElementById('gameHeroSubtitle');
+    if (!pop || !btn) return;
+    if (sub) {
+      pop.innerHTML = `<div style="font-weight:800;color:#f1d27a;margin-bottom:2px;">21 Card Rummy</div><div>${sub.innerHTML}</div>`;
+    }
+    const isOpen = pop.classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', String(isOpen));
+  }
+  window.closeGameHeroInfo = closeGameHeroInfo;
+  window.toggleGameHeroInfo = toggleGameHeroInfo;
 
   let rejoinDismissed = false;
   function updateLobbyRejoinBanner() {
@@ -8487,7 +8907,7 @@ input.input-highlight-warning {
     const gameIcon = document.getElementById('gameAuthIcon');
     const gameLbl = document.getElementById('gameAuthLabel');
     if (gameIcon) gameIcon.innerText = isSignedIn ? '🪙' : '👤';
-    if (gameLbl) gameLbl.innerText = isSignedIn ? `${chipsText}` : 'Guest';
+    if (gameLbl) gameLbl.innerText = isSignedIn ? `${chipsText} Chips` : 'Guest';
 
     const nameInput = document.getElementById('playerName');
     if (isSignedIn && nameInput && !nameInput.value.trim()) {
@@ -9851,6 +10271,8 @@ input.input-highlight-warning {
     if (sessionModal) sessionModal.style.display = 'none';
     const demoControls = document.getElementById('demoControls');
     if (demoControls) demoControls.style.display = 'none';
+    const practiceIcons = document.getElementById('demoPracticeIcons');
+    if (practiceIcons) practiceIcons.style.display = 'none';
 
     if (typeof endUITour === 'function' && uiTourActive) endUITour();
     if (typeof guidedPractice !== 'undefined') {
@@ -12629,6 +13051,8 @@ input.input-highlight-warning {
         if (turnDot) turnDot.className = 'turn-indicator-dot active';
       }
     }
+    const statusBarEl = turnNotice?.closest('.status-bar');
+    if (statusBarEl) statusBarEl.classList.toggle('has-lobby-actions', Boolean(roomState?.status === 'LOBBY' && turnNotice?.querySelector('button')));
     if (tableTurnBannerText) tableTurnBannerText.innerText = bannerMsg;
 
     // 3. Render Opponent Seats around the Oval Table rotated clockwise relative to viewer (YOU at Bottom)
@@ -12790,7 +13214,12 @@ input.input-highlight-warning {
 
   function renderLobbyTurnNotice() {
     const notice = document.getElementById('turnNotice');
-    if (!notice || (roomState && roomState.status !== 'LOBBY')) return;
+    const statusBar = notice?.closest('.status-bar');
+    if (!notice || (roomState && roomState.status !== 'LOBBY')) {
+      if (statusBar) statusBar.classList.remove('has-lobby-actions');
+      return;
+    }
+    if (statusBar) statusBar.classList.add('has-lobby-actions');
     const count = roomState ? (roomState.players?.length || 0) : 1;
     const handSize = getConfiguredHandSize();
     const rNow = getActiveRules();
@@ -21111,8 +21540,11 @@ input.input-highlight-warning {
     }
 
     renderAll(calculateLocalMaal());
+    const isDebugTestUrl = new URLSearchParams(location.search).get('test') === '1';
     const demoControls = document.getElementById('demoControls');
-    if (demoControls) demoControls.style.display = 'flex';
+    if (demoControls) demoControls.style.display = isDebugTestUrl ? 'flex' : 'none';
+    const practiceIcons = document.getElementById('demoPracticeIcons');
+    if (practiceIcons) practiceIcons.style.display = 'inline-flex';
   }
 
   function passDemoTurn() {
@@ -21509,7 +21941,7 @@ input.input-highlight-warning {
       selector: '#btnHelpRules',
       title: 'Rules, Visual Guide & House Rules',
       audio: '/audio/guide/tour_7.mp3',
-      body: 'Tap <strong>❓ Rules</strong> anytime to view scoring tables, browse the <strong>Visual Guide</strong> tab, customize table rules (Cards Dealt, 0–2 Poochies, 3 Tunellas, tiered honors, Auto or 3–6 packs), or replay this tour.'
+      body: 'Tap <strong>?</strong> anytime to view scoring tables, watch the video guide, browse the <strong>Visual Guide</strong> tab, customize table rules (Cards Dealt, 0–2 Poochies, 3 Tunellas, tiered honors, Auto or 3–6 packs), or replay this tour.'
     }
   ];
 
@@ -22067,7 +22499,7 @@ input.input-highlight-warning {
     const lbl = document.getElementById('coachToggleLabel');
     const active = Boolean(liveCoachEnabled || guidedPractice.active);
     if (btn) btn.classList.toggle('is-active', active);
-    if (lbl) lbl.textContent = active ? 'Guide: ON' : 'Guide: OFF';
+    if (lbl) lbl.textContent = active ? 'ON' : 'OFF';
   }
 
   function toggleLiveCoach() {
@@ -22130,6 +22562,7 @@ input.input-highlight-warning {
     if (s.includes('sticky-submit-btn')) return 'Submit Declaration';
     if (s.includes('guide-me-btn-trigger')) return 'Guide Me';
     if (s.includes('autoGroupFullHand')) return 'Auto-Group';
+    if (s.includes('btnTableMenu')) return 'Menu Button';
     if (s.includes('btnLeaveSession')) return 'Leave Button';
     if (s.includes('stand-rack') || s.includes('standsContainer') || s.includes('.card')) return 'Your Hand';
     return 'Needed Control';
@@ -22505,8 +22938,8 @@ input.input-highlight-warning {
         badge: '🎓 Lesson Complete',
         title: 'Nice work — You Finished!',
         compact: 'Lesson complete — tap Return to Lobby or Leave when ready',
-        msg: 'You practiced the full turn flow: arrange &amp; evaluate (Play vs. Scoot), draw, select, organize, discard, recognize a pure sequence, and try a declaration with zero penalties.<br>When you\'re ready to join a family table or change settings, tap <strong>🏠 Return to Lobby</strong> below or <strong>🚪 Leave</strong> in the top bar.',
-        targets: ['#btnLeaveSession']
+        msg: 'You practiced the full turn flow: arrange &amp; evaluate (Play vs. Scoot), draw, select, organize, discard, recognize a pure sequence, and try a declaration with zero penalties.<br>When you\'re ready to join a family table or change settings, tap <strong>🏠 Return to Lobby</strong> below or open <strong>☰ Menu → Leave Table</strong> in the top bar.',
+        targets: ['#btnTableMenu']
       };
     }
 
@@ -23551,6 +23984,11 @@ input.input-highlight-warning {
           closeFn();
           return true;
         }
+      }
+      const tableMenu = document.getElementById('tableMenuDropdown');
+      if (tableMenu && tableMenu.classList.contains('is-open')) {
+        if (typeof closeTableMenu === 'function') closeTableMenu();
+        return true;
       }
       return false;
     }
