@@ -6722,7 +6722,7 @@ input.input-highlight-warning {
             <li><strong>Card Values for Penalty Points (Deadwood):</strong> Face cards &amp; Aces (<strong>A, K, Q, J, 10</strong>) = <strong>10 pts</strong> each; number cards (<strong>2–9</strong>) = <strong>face value</strong> (2 to 9 pts); <strong>all Jokers</strong> (Joker, Pukka Joker, Poochie, Paplu, Taplu) = <strong>0 penalty pts</strong>.</li>
             <li><strong>If a player Declares (Winner):</strong> Pays <strong>0 penalty points</strong> for the round.</li>
             <li><strong>If you Scoot / Drop before drawing:</strong> Fixed penalty of <strong>30 pts</strong> (First Drop / Scoot) or <strong>70 pts</strong> (Middle Drop), or <strong>0 pts</strong> for a qualifying Free Scoot / Free Game.</li>
-            <li><strong>If another player Declares first (Deadwood Calculation):</strong> Any cards not in protected groups are added together up to the <strong>120-point</strong> cap. If you formed <strong>3+ Pure Sequences</strong> (or 7+ Doubles), all valid groups are protected (only loose cards count); otherwise, only Jokers, 4+ card Pure Runs, and Tunnelas are protected.</li>
+            <li><strong>If another player Declares first (Deadwood Calculation):</strong> Any cards not in protected groups are added together up to the <strong>120-point</strong> cap. If you formed <strong>3+ Pure Sequences</strong> (or 7+ Doubles), all valid groups are protected (only loose cards count); otherwise, only Jokers, 4+ card Pure Runs, and Tunellas are protected.</li>
             <li><strong>Honors (Maal) Settlement:</strong> Holding Cut-suit specials (Marriages, Pukka Jokers, Poochies, Paplus, Taplus) earns Honors points. Under <strong>Winner Takes Honors</strong>, each paying loser also pays the winner's Honors total.</li>
           </ul>
         </div>
@@ -6827,10 +6827,10 @@ input.input-highlight-warning {
                 <li><strong>Natural Suited Run:</strong> 3+ consecutive cards in one suit. <em>Note: A natural sequence can include a joker card, as long as it is played in its natural suit and number (e.g. if 5♠ is the Pukka Joker, 5♠ - 6♠ - 7♠ is a pure sequence; 5♥ - 6♥ - 7♥ is also a pure sequence).</em></li>
                 <li><strong>Marriage Trio:</strong> Holding <strong>Taplu + Pukka Joker + Paplu</strong> in the cut suit (e.g. <strong>6♦ - 7♦ - 8♦</strong>) qualifies as a Pure Sequence!</li>
                 <li><strong>Three Poochies:</strong> 3 Printed Jokers (<strong>PJ★</strong>) grouped together qualifies as a Pure Sequence!</li>
-                <li><strong>Tunnela (also called Tenalla):</strong> Exactly 3 identical cards of the same rank and same suit (e.g. <strong>K♥ - K♥ - K♥</strong>) qualifies as a Pure Sequence!</li>
+                <li><strong>Tunella (also called Tenalla):</strong> Exactly 3 identical cards of the same rank and same suit (e.g. <strong>K♥ - K♥ - K♥</strong>) qualifies as a Pure Sequence!</li>
               </ul>
             </li>
-            <li><strong>Remaining Groups:</strong> All other cards must be arranged into valid Sequences (pure or using Jokers), Sets (3 or 4 cards of same rank in distinct suits), or Tunnelas.</li>
+            <li><strong>Remaining Groups:</strong> All other cards must be arranged into valid Sequences (pure or using Jokers), Sets (3 or 4 cards of same rank in distinct suits), or Tunellas.</li>
             <li><strong>Auto-Grouping Priority:</strong> When auto-grouping upon declare, <strong>Pure Sequences always take precedence over Sets</strong> (e.g. if 9♠ can participate in an 8♠-9♠-10♠ pure sequence or a 9♠-9♦-9♣ set, it will prioritize the pure sequence).</li>
           </ul>
         </div>
@@ -6843,8 +6843,8 @@ input.input-highlight-warning {
             </thead>
             <tbody>
               <tr>
-                <td><strong>3 Tunnelas (Tenallas)</strong></td>
-                <td>3 separate Tunnelas in your hand (e.g. 3× 9♠ + 3× Q♥ + 3× 4♣)</td>
+                <td><strong>3 Tunellas (Tenallas)</strong></td>
+                <td>3 separate Tunellas in your hand (e.g. 3× 9♠ + 3× Q♥ + 3× 4♣)</td>
                 <td><span class="rules-pill rules-pill-gold">Instant Win</span></td>
               </tr>
               <tr>
@@ -6980,8 +6980,8 @@ input.input-highlight-warning {
         <div class="rules-card-box" style="margin-top:10px;">
           <h4><span>🛡️</span> Deadwood Protection Rules</h4>
           <ul style="margin: 4px 0 0 18px; padding: 0;">
-            <li id="rulesScoringDeadwoodEnoughPure"><strong>If you have &ge; 3 Pure Sequences or &ge; 7 Doubles:</strong> All valid grouped cards (pure sequences, impure sequences, sets, tunnelas, and double pairs) are protected (0 deadwood). Only loose cards count as deadwood.</li>
-            <li id="rulesScoringDeadwoodLessPure"><strong>If you have &lt; 3 Pure Sequences:</strong> ONLY <strong>Jokers</strong>, <strong>Pure Sequences of 4 or more cards</strong>, and <strong>Tunnelas</strong> are protected! All other cards (including 3-card pure runs, sets, impure runs, and loose cards) count as deadwood up to the 120-point maximum.</li>
+            <li id="rulesScoringDeadwoodEnoughPure"><strong>If you have &ge; 3 Pure Sequences or &ge; 7 Doubles:</strong> All valid grouped cards (pure sequences, impure sequences, sets, tunellas, and double pairs) are protected (0 deadwood). Only loose cards count as deadwood.</li>
+            <li id="rulesScoringDeadwoodLessPure"><strong>If you have &lt; 3 Pure Sequences:</strong> ONLY <strong>Jokers</strong>, <strong>Pure Sequences of 4 or more cards</strong>, and <strong>Tunellas</strong> are protected! All other cards (including 3-card pure runs, sets, impure runs, and loose cards) count as deadwood up to the 120-point maximum.</li>
             <li>Card values: Face cards (A, K, Q, J, 10) = 10 pts; number cards = face value (2 to 9).</li>
           </ul>
         </div>
@@ -7091,8 +7091,8 @@ input.input-highlight-warning {
               <p class="rules-glossary-def">The card in the Cut Card's exact suit one rank lower (-1 rank, wrapping A → K). Shares the Paplu/Taplu Honors pool and completes a Marriage with Pukka Joker + Paplu.</p>
             </div>
             <div class="rules-glossary-item">
-              <div class="rules-glossary-term">Tunnela (Tenalla)</div>
-              <p class="rules-glossary-def">Three identical cards of the exact same rank and suit across the decks (e.g., three 9♠s) — also sometimes called <strong>Tenalla</strong>. Always protected from Deadwood, counts as a Pure Sequence, and 3 Tunnelas wins instantly (when enabled).</p>
+              <div class="rules-glossary-term">Tunella (Tenalla)</div>
+              <p class="rules-glossary-def">Three identical cards of the exact same rank and suit across the decks (e.g., three 9♠s) — also sometimes called <strong>Tenalla</strong>. Always protected from Deadwood, counts as a Pure Sequence, and 3 Tunellas wins instantly (when enabled).</p>
             </div>
           </div>
         </div>
@@ -10281,7 +10281,17 @@ input.input-highlight-warning {
       guidedPractice.completedSteps = [];
       guidedPractice.declarationOpened = false;
       guidedPractice.declarationAttempted = false;
+      guidedPractice.arrangeSorted = false;
+      guidedPractice.arrangeSelectedAce = false;
+      guidedPractice.arrangeMovedPure = false;
+      guidedPractice.tunellaJoined = false;
+      guidedPractice.tunellaMoved = false;
+      guidedPractice.drewTargetQd = false;
+      guidedPractice.discardedTarget2c = false;
+      guidedPractice.declareReadyToDraw = false;
+      guidedPractice.drewWinningCard = false;
     }
+    if (typeof clearGuidedOpponentTimers === 'function') clearGuidedOpponentTimers();
     const coachElReset = document.getElementById('liveCoachPanel');
     if (coachElReset) coachElReset.classList.remove('is-visible', 'is-tutorial');
     document.querySelectorAll('.coach-pulse, .coach-narration-focus').forEach(el => el.classList.remove('coach-pulse', 'coach-narration-focus'));
@@ -12299,7 +12309,16 @@ input.input-highlight-warning {
       standTypes.push(firstGroup.type || 'PURE_SEQUENCE');
       myHand = userStands.flat();
       saveStandsToStorage();
-      if (typeof onGuidedPracticeAction === 'function') onGuidedPracticeAction('MOVE_GROUP');
+      if (typeof onGuidedPracticeAction === 'function') {
+        const label = String(firstGroup.shortLabel || '');
+        if (label.startsWith('Tunella')) {
+          onGuidedPracticeAction('MOVE_TUNELLA');
+        } else if (firstGroup.type === 'PURE_SEQUENCE') {
+          onGuidedPracticeAction('MOVE_PURE');
+        } else {
+          onGuidedPracticeAction('MOVE_GROUP');
+        }
+      }
       renderAll(null);
     };
 
@@ -14146,9 +14165,17 @@ input.input-highlight-warning {
   function handleStockInteraction(e) {
     if (e && e.type === 'click' && (Date.now() - lastTouchPileTapAt) < 450) return;
     if (!canPlayerDraw()) return;
-    if (typeof guidedPractice !== 'undefined' && guidedPractice.active && getCurrentGuidedStep?.()?.id === 'DRAW') {
-      triggerStockDraw(e);
-      return;
+    if (typeof guidedPractice !== 'undefined' && guidedPractice.active) {
+      const gStep = getCurrentGuidedStep?.();
+      if (gStep?.id === 'DRAW') {
+        nudgeLockedGuidedStep(gStep);
+        return;
+      }
+      if (gStep?.id === 'DECLARE') {
+        if (!guidedPractice.declareReadyToDraw || guidedPractice.drewWinningCard) return;
+        triggerStockDraw(e);
+        return;
+      }
     }
     const now = Date.now();
     // If double tap/click within 850ms (and not duplicate event within 40ms) -> draw!
@@ -14204,6 +14231,20 @@ input.input-highlight-warning {
     if (!canPlayerDrawFromDiscard()) {
       window.alert('A discarded Joker cannot be picked up from the discard pile. You must draw from the Stock deck.');
       return;
+    }
+    if (typeof guidedPractice !== 'undefined' && guidedPractice.active) {
+      const gStep = getCurrentGuidedStep?.();
+      if (gStep?.id === 'DRAW') {
+        triggerDiscardDraw(e);
+        return;
+      }
+      if (gStep?.id === 'DECLARE') {
+        if (!guidedPractice.declareReadyToDraw) return;
+        if (!guidedPractice.drewWinningCard) {
+          nudgeLockedGuidedStep(gStep);
+          return;
+        }
+      }
     }
     const now = Date.now();
     if (now - lastDiscardInteractionTime > 40 && now - lastDiscardInteractionTime < 850) {
@@ -19167,8 +19208,13 @@ input.input-highlight-warning {
         declarationGroups = [];
         selectedCardId = null;
         if (typeof onGuidedPracticeAction === 'function') onGuidedPracticeAction('DECLARE_OPEN');
-        syncInPlaceGroupingState(false);
-        renderAll(null);
+        const isGuidedNow = (typeof guidedPractice !== 'undefined' && guidedPractice?.active);
+        if (isGuidedNow) {
+          autoGroupFullHand(false);
+        } else {
+          syncInPlaceGroupingState(false);
+          renderAll(null);
+        }
         setTimeout(() => {
           const dp = document.getElementById('declarationPanel');
           if (dp) dp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -20063,8 +20109,8 @@ input.input-highlight-warning {
       if (ptsList && ptsList.children.length >= 4) {
         ptsList.children[2].innerHTML = `<strong>If you Scoot / Drop before drawing:</strong> Fixed penalty of <strong>${r.firstDrop} pts</strong> (First Drop / Scoot) or <strong>${r.middleDrop} pts</strong> (Middle Drop), or <strong>0 pts</strong> for a qualifying Free Scoot / Free Game.`;
         const lessPureProtectedText = r.count3CardPureAsDeadwood
-          ? 'only Jokers, 4+ card Pure Runs, and Tunnelas are protected'
-          : 'Jokers, all Pure Sequences (including 3-card pure runs), and Tunnelas are protected';
+          ? 'only Jokers, 4+ card Pure Runs, and Tunellas are protected'
+          : 'Jokers, all Pure Sequences (including 3-card pure runs), and Tunellas are protected';
         const dwCapPhrase = (r.maxDeadwood === null || r.maxDeadwood === 0)
           ? 'with <strong>No Deadwood Cap</strong>'
           : `up to the <strong>${r.maxDeadwood}-point</strong> cap${r.maxDeadwood >= noCapThreshold ? ' (No Cap)' : ''}`;
@@ -20156,14 +20202,14 @@ input.input-highlight-warning {
         : (r.maxDeadwood >= noCapThreshold ? `<strong>${r.maxDeadwood} points (No Cap)</strong>` : `<strong>${r.maxDeadwood} points</strong>`);
       const enoughPureEl = document.getElementById('rulesScoringDeadwoodEnoughPure');
       if (enoughPureEl) {
-        enoughPureEl.innerHTML = `<strong>If you have &ge; ${r.minPureSequences} Pure Sequences${r.allowDoublesShow ? ` or &ge; ${r.freeGameDrawnDoubles} Doubles` : ''}:</strong> All valid grouped cards (pure sequences, impure sequences, sets, tunnelas${r.allowDoublesShow ? ', and double pairs' : ''}) are protected (0 deadwood). Only loose cards count as deadwood.`;
+        enoughPureEl.innerHTML = `<strong>If you have &ge; ${r.minPureSequences} Pure Sequences${r.allowDoublesShow ? ` or &ge; ${r.freeGameDrawnDoubles} Doubles` : ''}:</strong> All valid grouped cards (pure sequences, impure sequences, sets, tunellas${r.allowDoublesShow ? ', and double pairs' : ''}) are protected (0 deadwood). Only loose cards count as deadwood.`;
       }
       const lessPureEl = document.getElementById('rulesScoringDeadwoodLessPure');
       if (lessPureEl) {
         const dwMaxText = (r.maxDeadwood === null || r.maxDeadwood === 0) ? 'with no deadwood cap' : `up to the ${r.maxDeadwood}-point maximum`;
         lessPureEl.innerHTML = r.count3CardPureAsDeadwood
-          ? `<strong>If you have &lt; ${r.minPureSequences} Pure Sequences:</strong> ONLY <strong>Jokers</strong>, <strong>Pure Sequences of 4 or more cards</strong>, and <strong>Tunnelas</strong> are protected! All other cards (including 3-card pure runs, sets, impure runs, and loose cards) count as deadwood ${dwMaxText}.`
-          : `<strong>If you have &lt; ${r.minPureSequences} Pure Sequences:</strong> <strong>Jokers</strong>, <strong>all Pure Sequences (including 3-card pure runs)</strong>, and <strong>Tunnelas</strong> are protected! Sets, impure runs, and loose cards count as deadwood ${dwMaxText}.`;
+          ? `<strong>If you have &lt; ${r.minPureSequences} Pure Sequences:</strong> ONLY <strong>Jokers</strong>, <strong>Pure Sequences of 4 or more cards</strong>, and <strong>Tunellas</strong> are protected! All other cards (including 3-card pure runs, sets, impure runs, and loose cards) count as deadwood ${dwMaxText}.`
+          : `<strong>If you have &lt; ${r.minPureSequences} Pure Sequences:</strong> <strong>Jokers</strong>, <strong>all Pure Sequences (including 3-card pure runs)</strong>, and <strong>Tunellas</strong> are protected! Sets, impure runs, and loose cards count as deadwood ${dwMaxText}.`;
       }
       const honorsBox = document.getElementById('rulesScoringHonorsBox');
       if (honorsBox) {
@@ -21417,6 +21463,7 @@ input.input-highlight-warning {
       guidedPractice.active = false;
       guidedPractice.completed = false;
     }
+    if (typeof clearGuidedOpponentTimers === 'function') clearGuidedOpponentTimers();
     if (typeof loadLiveCoachPreference === 'function') {
       loadLiveCoachPreference(true);
     }
@@ -21674,6 +21721,16 @@ input.input-highlight-warning {
 
   function simulateDrawStock() {
     if (!canPlayerDraw()) return;
+    if (typeof guidedPractice !== 'undefined' && guidedPractice.active) {
+      const gStep = getCurrentGuidedStep?.();
+      if (gStep?.id === 'DRAW') {
+        nudgeLockedGuidedStep(gStep);
+        return;
+      }
+      if (gStep?.id === 'DECLARE' && !guidedPractice.declareReadyToDraw) {
+        return;
+      }
+    }
     soundSystem.playCardDraw();
     const stockCardEl = document.querySelector('#stockDeckBtn .deck-card') || document.getElementById('stockDeckBtn');
     const sourceRect = stockCardEl ? stockCardEl.getBoundingClientRect() : null;
@@ -21684,8 +21741,17 @@ input.input-highlight-warning {
     // Wild/Honors cards test distribution
     const roll = Math.random();
     const allowPoochie = getActiveRules().poochiesPerDeck > 0;
+    const isGuidedDeclareDraw = (
+      typeof guidedPractice !== 'undefined' &&
+      guidedPractice.active &&
+      getCurrentGuidedStep?.()?.id === 'DECLARE' &&
+      guidedPractice.declareReadyToDraw &&
+      !guidedPractice.drewWinningCard
+    );
     let newCard;
-    if (allowPoochie && roll < 0.08) {
+    if (isGuidedDeclareDraw) {
+      newCard = { id: 'gp_4c_win', suit: '♣', rank: '4', rankValue: 4, isPoochie: false };
+    } else if (allowPoochie && roll < 0.08) {
       newCard = { id: 'c_' + Date.now(), suit: '★', rank: 'PJ', rankValue: 0, isPoochie: true };
     } else if (roll < 0.14 && rRoles) {
       // Pukka Joker (cut suit & cut rank) -> 20 pts Honors
@@ -21792,6 +21858,18 @@ input.input-highlight-warning {
 
   function simulateDiscard() {
     if (!selectedCardId) return;
+    if (typeof guidedPractice !== 'undefined' && guidedPractice.active) {
+      const gStep = getCurrentGuidedStep?.();
+      if (gStep?.id === 'DISCARD') {
+        if (selectedCardId !== 'gp_2c') {
+          nudgeLockedGuidedStep(gStep);
+          return;
+        }
+      } else if (gStep && ['ARRANGE', 'EVALUATE', 'DRAW', 'MOVE_TUNELLA', 'DECLARE'].includes(gStep.id)) {
+        nudgeLockedGuidedStep(gStep);
+        return;
+      }
+    }
     soundSystem.playCardDiscard();
     const standSnap = captureStandSnapshot();
     const sourceOrigin = pendingDiscardSource || getCardGlideOrigin(selectedCardId);
@@ -22188,8 +22266,143 @@ input.input-highlight-warning {
     completed: false,
     completedSteps: [],
     declarationOpened: false,
-    declarationAttempted: false
+    declarationAttempted: false,
+    arrangeSorted: false,
+    arrangeSelectedAce: false,
+    arrangeMovedPure: false,
+    tunellaJoined: false,
+    tunellaMoved: false,
+    drewTargetQd: false,
+    discardedTarget2c: false,
+    declareReadyToDraw: false,
+    drewWinningCard: false
   };
+
+  let guidedOpponentTimers = [];
+  function clearGuidedOpponentTimers() {
+    while (guidedOpponentTimers.length > 0) {
+      clearTimeout(guidedOpponentTimers.pop());
+    }
+  }
+
+  function runGuidedOpponentsTurnToShow() {
+    clearGuidedOpponentTimers();
+    if (!guidedPractice.active || !isDemo || !roomState) return;
+    const seq = [
+      { id: 'p_2', name: 'Kay', card: { id: 'gp_opp_kay', suit: '♣', rank: 'J', rankValue: 11, isPoochie: false } },
+      { id: 'p_3', name: 'Sonia', card: { id: 'gp_opp_sonia', suit: '♦', rank: '4', rankValue: 4, isPoochie: false } },
+      { id: 'p_4', name: 'Mo', card: { id: 'gp_opp_mo', suit: '♣', rank: '9', rankValue: 9, isPoochie: false } }
+    ];
+    const isStillDeclareWait = () => guidedPractice.active && isDemo && roomState?.status === 'PLAYING' && getCurrentGuidedStep()?.id === 'DECLARE' && !guidedPractice.declareReadyToDraw;
+
+    const runOne = (idx) => {
+      if (!isStillDeclareWait()) return;
+      if (idx >= seq.length) {
+        guidedPractice.declareReadyToDraw = true;
+        roomState.turnPlayerId = 'p_demo';
+        roomState.turnPlayerName = document.getElementById('playerName')?.value || 'You';
+        roomState.turnStage = 'DRAW';
+        roomState.lastAction = 'Your turn! Draw from the Stock Deck for a winning Show';
+        renderAll(calculateLocalMaal());
+        scrollGuidedStepTargetIntoView({ scrollTarget: '#stockDeckBtn' });
+        return;
+      }
+      const opp = seq[idx];
+      roomState.turnPlayerId = opp.id;
+      roomState.turnPlayerName = opp.name;
+      roomState.turnStage = 'DRAW';
+      roomState.lastAction = `${opp.name} is drawing...`;
+      renderAll(calculateLocalMaal());
+
+      guidedOpponentTimers.push(setTimeout(() => {
+        if (!isStillDeclareWait()) return;
+        const stockEl = document.querySelector('#stockDeckBtn .deck-card') || document.getElementById('stockDeckBtn');
+        const stockRect = stockEl ? stockEl.getBoundingClientRect() : null;
+        try { soundSystem.playCardDraw(); } catch (_) {}
+        if (typeof animateOpponentCardFlight === 'function') {
+          animateOpponentCardFlight('DRAW_STOCK', opp.id, stockRect, null);
+        }
+      }, 240));
+
+      guidedOpponentTimers.push(setTimeout(() => {
+        if (!isStillDeclareWait()) return;
+        const oppCard = { ...opp.card, discardedBy: opp.name, discardedAt: Date.now() };
+        if (!roomState.discardHistory) roomState.discardHistory = [];
+        if (roomState.topDiscard) roomState.discardHistory.push(roomState.topDiscard);
+        roomState.topDiscard = oppCard;
+        roomState.lastAction = `${opp.name} drew and discarded ${oppCard.rank}${oppCard.suit}`;
+        try { soundSystem.playCardDiscard(); } catch (_) {}
+        renderAll(calculateLocalMaal());
+        if (typeof animateOpponentCardFlight === 'function') {
+          requestAnimationFrame(() => animateOpponentCardFlight('DISCARD', opp.id, null, null));
+        }
+        guidedOpponentTimers.push(setTimeout(() => runOne(idx + 1), 360));
+      }, 760));
+    };
+
+    runOne(0);
+  }
+
+  function getGuidedTunellaStandIdx() {
+    if (!Array.isArray(userStands)) return -1;
+    return userStands.findIndex(stand => {
+      if (!Array.isArray(stand)) return false;
+      const qdCount = stand.filter(c => c && !c.isPoochie && c.suit === '♦' && c.rank === 'Q').length;
+      return qdCount >= 3;
+    });
+  }
+
+  function isGuidedTunellaJoined() {
+    return getGuidedTunellaStandIdx() >= 0;
+  }
+
+  function buildScriptedGuidedPracticeDeck(poochiesPerDeck) {
+    const usePoochie = Number(poochiesPerDeck) > 0;
+    const cards = [
+      // Pure Sequence #1 (Marriage: 6♠ 7♠ 8♠ — 50 Honors)
+      { id: 'gp_7s', suit: '♠', rank: '7', rankValue: 7, isPoochie: false },
+      { id: 'gp_8s', suit: '♠', rank: '8', rankValue: 8, isPoochie: false },
+      { id: 'gp_6s', suit: '♠', rank: '6', rankValue: 6, isPoochie: false },
+      // Pure Sequence #2 (Ace-Low: A♠ 2♠ 3♠)
+      { id: 'gp_as', suit: '♠', rank: 'A', rankValue: 1, isPoochie: false },
+      { id: 'gp_2s', suit: '♠', rank: '2', rankValue: 2, isPoochie: false },
+      { id: 'gp_3s', suit: '♠', rank: '3', rankValue: 3, isPoochie: false },
+      // Tunella pair waiting for open Q♦ discard
+      { id: 'gp_qd1', suit: '♦', rank: 'Q', rankValue: 12, isPoochie: false },
+      { id: 'gp_qd2', suit: '♦', rank: 'Q', rankValue: 12, isPoochie: false },
+      // Impure Sequence (9♥ 10♥ + 7♣ Joker)
+      { id: 'gp_9h', suit: '♥', rank: '9', rankValue: 9, isPoochie: false },
+      { id: 'gp_10h', suit: '♥', rank: '10', rankValue: 10, isPoochie: false },
+      { id: 'gp_7c', suit: '♣', rank: '7', rankValue: 7, isPoochie: false },
+      // 3-Joker Sequence (PJ + 7♥ + 7♦)
+      (usePoochie
+        ? { id: 'gp_pj', suit: '★', rank: 'PJ', rankValue: 0, isPoochie: true }
+        : { id: 'gp_7h_alt', suit: '♥', rank: '7', rankValue: 7, isPoochie: false }),
+      { id: 'gp_7h', suit: '♥', rank: '7', rankValue: 7, isPoochie: false },
+      { id: 'gp_7d', suit: '♦', rank: '7', rankValue: 7, isPoochie: false },
+      // Set #1 (K♠ K♥ K♣)
+      { id: 'gp_ks', suit: '♠', rank: 'K', rankValue: 13, isPoochie: false },
+      { id: 'gp_kh', suit: '♥', rank: 'K', rankValue: 13, isPoochie: false },
+      { id: 'gp_kc', suit: '♣', rank: 'K', rankValue: 13, isPoochie: false },
+      // Set #2 (5♥ 5♣ 5♦)
+      { id: 'gp_5h', suit: '♥', rank: '5', rankValue: 5, isPoochie: false },
+      { id: 'gp_5c', suit: '♣', rank: '5', rankValue: 5, isPoochie: false },
+      { id: 'gp_5d', suit: '♦', rank: '5', rankValue: 5, isPoochie: false },
+      // Loose card to discard in Step 5
+      { id: 'gp_2c', suit: '♣', rank: '2', rankValue: 2, isPoochie: false }
+    ];
+    // Deterministic scrambled order across 3 stands so Sort makes a big, clear visual impact
+    const scrambleOrder = [
+      'gp_kh', 'gp_7c', 'gp_qd1', 'gp_2s', 'gp_5d', 'gp_9h', 'gp_8s',
+      'gp_2c', 'gp_as', 'gp_5c', 'gp_kc', 'gp_7d', 'gp_6s', 'gp_10h',
+      'gp_qd2', 'gp_ks', 'gp_3s', 'gp_7h', 'gp_5h', 'gp_7s', usePoochie ? 'gp_pj' : 'gp_7h_alt'
+    ];
+    const byId = new Map(cards.map(c => [c.id, c]));
+    const ordered = scrambleOrder.map(id => byId.get(id)).filter(Boolean);
+    const stands = [ordered.slice(0, 7), ordered.slice(7, 14), ordered.slice(14, 21)];
+    const openDiscard = { id: 'gp_qd_open', suit: '♦', rank: 'Q', rankValue: 12, isPoochie: false, discardedBy: 'Kay' };
+    return { cards: ordered, stands, openDiscard };
+  }
 
   function summarizeGuidedHandForEvaluation() {
     const cards = (Array.isArray(userStands) && userStands.length > 0 ? userStands.flat() : (myHand || [])).filter(Boolean);
@@ -22291,185 +22504,228 @@ input.input-highlight-warning {
       targets: () => ['#stand-rack-0', '#stand-rack-1', '.stands-toolbar .toolbar-right']
     },
     {
-      id: 'EVALUATE',
+      id: 'ARRANGE',
       scrollTarget: '.stands-toolbar',
-      title: 'Step 1: Arrange & Evaluate Hand',
-      badge: '1/7 • Play or Scoot?',
-      unlockHint: () => 'Tap Sort Suit/Rank, Pairs, or Scoot to unlock Next',
-      compact: () => isGuidedStepCompleted('EVALUATE')
-        ? 'Hand evaluated — tap Next ▶ to play & draw (or check Scoot)'
-        : 'Arrange your dealt cards & evaluate whether to Play or Scoot',
+      title: 'Step 1: Arrange Your Hand',
+      badge: '1/6 • Sort & Move Pure',
+      unlockHint: () => {
+        if (!guidedPractice.arrangeSorted) return 'Tap ↕ Sort Suit/Rank to sort your cards';
+        if (!guidedPractice.arrangeSelectedAce) return 'Tap the Ace of Spades (A♠) on Stand 1 to select it';
+        return 'Tap the green ⬇ Move Pure (3) button above Stand 1';
+      },
+      compact: () => {
+        if (!guidedPractice.arrangeSorted) return 'Tap ↕ Sort Suit/Rank (you can also drag & drop cards anytime)';
+        if (!guidedPractice.arrangeSelectedAce) return 'Now tap A♠ to highlight your Ace–2–3 pure sequence';
+        if (!guidedPractice.arrangeMovedPure) return 'Tap ⬇ Move Pure (3) to slide A♠ 2♠ 3♠ to its own stand';
+        return window.innerWidth > 760
+          ? 'Try 2 Cols on wider screens, then tap Next ▶'
+          : 'Great organizing! Tap Next ▶ to evaluate your hand';
+      },
+      instruction: () => {
+        if (!guidedPractice.arrangeSorted) {
+          return 'Let\'s tidy up your dealt hand first! Tap <strong>↕ Sort Suit/Rank</strong> to group cards by suit and order — and remember, you can also <strong>drag and drop</strong> cards between stands anytime.';
+        }
+        if (!guidedPractice.arrangeSelectedAce) {
+          return 'Nice! Your cards are sorted by suit and rank. Now tap the <strong>Ace of Spades (A♠)</strong> on Stand 1 to highlight it — that spots the <strong>A♠ 2♠ 3♠</strong> pure sequence.';
+        }
+        if (!guidedPractice.arrangeMovedPure) {
+          return 'Great! Now tap the green <strong>⬇ Move Pure (3)</strong> button above Stand 1 to slide <strong>A♠ 2♠ 3♠</strong> neatly onto its own stand at the bottom.';
+        }
+        return window.innerWidth > 760
+          ? 'Awesome! Your first pure sequence is on its own stand. <strong>Tip for wider screens:</strong> toggle <strong>2 Cols</strong> in the toolbar to view more stands side-by-side without scrolling! Tap <strong>Next ▶</strong> when ready.'
+          : 'Awesome! Your first pure sequence is on its own stand. Tap <strong>Next ▶</strong> to evaluate whether to play or Scoot!';
+      },
+      narrationCues: () => {
+        if (!guidedPractice.arrangeSorted) {
+          return [
+            { audio: '/audio/guide/arrange_sort_1.mp3', targets: ['.stands-toolbar button[onclick*="sortHand"]', '#standsContainer'], text: "First, let's arrange your hand! Tap Sort Suit and Rank to line up your cards by suit—and remember, you can always drag and drop cards between stands anytime too." }
+          ];
+        }
+        if (!guidedPractice.arrangeSelectedAce) {
+          return [
+            { audio: '/audio/guide/arrange_ace_1.mp3', targets: ['#card-gp_as', '#stand-rack-0'], text: "Much cleaner! Now tap the Ace of Spades on Stand 1 to select it so we can move that pure sequence." }
+          ];
+        }
+        if (!guidedPractice.arrangeMovedPure) {
+          return [
+            { audio: '/audio/guide/arrange_move_pure_1.mp3', targets: ['#stand-rack-0 .stand-move-group-btn', '#stand-rack-0'], text: "Now tap Move Pure right above Stand 1 to slide Ace, Two, and Three of Spades onto their own neat stand." }
+          ];
+        }
+        if (window.innerWidth > 760) {
+          return [
+            { audio: '/audio/guide/arrange_done_wide.mp3', targets: ['#btnStandColumns', '#liveCoachPanel .live-coach-btn.primary'], text: "Lovely! Your first pure sequence has its own stand. On wider screens, try the Two Columns button to view more stands side by side. Tap Next when you're ready!" }
+          ];
+        }
+        return [
+          { audio: '/audio/guide/arrange_done_compact.mp3', targets: ['#liveCoachPanel .live-coach-btn.primary'], text: "Lovely! Your first pure sequence has its own stand. Tap Next when you're ready to evaluate your hand!" }
+        ];
+      },
+      targets: () => {
+        if (!guidedPractice.arrangeSorted) return ['.stands-toolbar button[onclick*="sortHand"]'];
+        if (!guidedPractice.arrangeSelectedAce) return ['#card-gp_as', '#stand-rack-0'];
+        if (!guidedPractice.arrangeMovedPure) return ['#stand-rack-0 .stand-move-group-btn', '#stand-rack-0'];
+        return window.innerWidth > 760 ? ['#btnStandColumns', '#liveCoachPanel .live-coach-btn.primary'] : ['#liveCoachPanel .live-coach-btn.primary'];
+      }
+    },
+    {
+      id: 'EVALUATE',
+      autoComplete: true,
+      scrollTarget: '#btnDrop',
+      title: 'Step 2: Evaluate (Play or Scoot?)',
+      badge: '2/6 • Play or Scoot?',
+      compact: () => 'Check your pure runs, Jokers & Honors — Scoot early if chances look slim',
       instruction: () => {
         const ev = summarizeGuidedHandForEvaluation();
         const r = ev.rules;
-        if (!isGuidedStepCompleted('EVALUATE')) {
-          const dwEvalText = (r.maxDeadwood !== null && r.maxDeadwood > 0) ? `up to ${r.maxDeadwood} pts` : 'uncapped';
-          return `Before drawing on your first turn, <strong>arrange your cards</strong> to evaluate your chances of winning. Tap <strong>↕ Sort Suit/Rank</strong>, <strong>👯 Pairs</strong>, or organize your stands. Strong Jokers &amp; Pure Runs mean <strong>Play</strong>; a weak hand means <strong>Scoot</strong> early for a fixed <strong>${r.firstDrop} pt</strong> First Drop instead of risking ${dwEvalText} deadwood.`;
-        }
-        const freeScootNote = r.allowDoublesShow ? ` (or 0 pts with ${r.freeScootDealtDoubles}+ Doubles)` : '';
-        return `<strong>Hand snapshot:</strong> ${ev.pureCount} Pure Run(s), ${ev.wildCount} Joker(s), ${ev.doublesCount} Pair(s), ${ev.maalPts} Honors pts — <em>${ev.verdict}</em>. In a real game, tap <strong>Scoot</strong> before drawing to fold for ${r.firstDrop} pts${freeScootNote}. Tap <strong>Next ▶</strong> to play this hand and draw!`;
+        const freeScootNote = r.allowDoublesShow ? ` (or 0 pts with ${r.freeScootDealtDoubles}+ dealt Doubles)` : '';
+        return `<strong>Hand snapshot:</strong> ${ev.pureCount} Pure Run(s), ${ev.wildCount} Joker(s), ${ev.doublesCount} Pair(s), <strong>${ev.maalPts} Honors pts</strong> — <em>${ev.verdict}</em>.<br>In a real match, if your chances look slim <strong>before drawing</strong>, tap <strong>Scoot</strong> for a small fixed <strong>${r.firstDrop} pt</strong> penalty${freeScootNote} instead of risking high deadwood! Here we have a strong hand, so tap <strong>Next ▶</strong> to draw.`;
       },
-      narrationCues: () => {
-        if (!isGuidedStepCompleted('EVALUATE')) {
-          return [
-            { audio: '/audio/guide/eval_todo_1.mp3', targets: ['#standsContainer'], text: "Alright, time for our first real decision! Before you draw your very first card, take a calm look at the hand you've been dealt." },
-            { audio: '/audio/guide/eval_todo_2.mp3', targets: ['.stands-toolbar button[onclick*="sortHand"]', '.stands-toolbar button[onclick*="groupDoublesIntoStands"]'], text: 'Go ahead and tap Sort or Pairs right there—it makes spotting strong sequences and matching doubles much easier.' },
-            { audio: '/audio/guide/eval_todo_3.mp3', targets: ['#btnDrop'], text: 'If you see good jokers and pure runs, stay in and play! If the hand looks rough, Scoot lets you fold early for a small, fixed penalty instead of risking a big loss later.' }
-          ];
-        }
-        return [
-          { audio: '/audio/guide/eval_done_1.mp3', targets: ['#standsContainer'], text: 'Lovely! Take a quick glance at your hand snapshot on screen—it shows your pure runs, jokers, pairs, and honors points at a glance.' },
-          { audio: '/audio/guide/eval_done_2.mp3', targets: ['#btnDrop'], text: 'In a real game, if you ever want to sit a tough hand out before drawing, that Scoot button is your safe exit.' },
-          { audio: '/audio/guide/eval_done_3.mp3', targets: ['#liveCoachPanel .live-coach-btn.primary'], text: "Whenever you're ready, tap Next and let's draw our first card!" }
-        ];
-      },
-      targets: () => isGuidedStepCompleted('EVALUATE')
-        ? ['#btnDrop', '#standsContainer']
-        : ['.stands-toolbar button[onclick*="sortHand"]', '.stands-toolbar button[onclick*="groupDoublesIntoStands"]', '#btnDrop', '#standsContainer']
+      narrationCues: () => [
+        { audio: '/audio/guide/eval_1.mp3', targets: ['#standsContainer', '#maalSummary'], text: "Now pause for a second to evaluate your hand—count your pure runs, wild jokers, pairs, and honors points." },
+        { audio: '/audio/guide/eval_2.mp3', targets: ['#btnDrop', '#liveCoachPanel .live-coach-btn.primary'], text: "If your chances of winning ever look slim before you draw, tapping Scoot lets you step out early for a small fixed penalty instead of a big loss. This hand looks promising, so tap Next to play!" }
+      ],
+      targets: () => ['#btnDrop', '#standsContainer', '#maalSummary']
     },
     {
       id: 'DRAW',
-      scrollTarget: '#stockDeckBtn',
-      title: 'Step 2: Draw a Card',
-      badge: '2/7 • Your Turn',
-      unlockHint: () => isDiscardedJoker(roomState?.topDiscard)
-        ? 'Tap or double-tap Stock Deck to draw'
-        : 'Draw 1 card from Stock Deck or Discard pile',
-      compact: () => isDiscardedJoker(roomState?.topDiscard)
-        ? 'Draw from Stock Deck (top discard is a locked Joker)'
-        : `Tap Stock Deck or top Discard to draw your ${formatOrdinal(getConfiguredHandSize() + 1)} card`,
-      instruction: () => {
-        const locked = isDiscardedJoker(roomState?.topDiscard);
-        return locked
-          ? 'Tap the <strong>Stock Deck</strong> to draw because the visible discard is a 🔒 locked Joker — taking a discarded Joker breaks the table rule.'
-          : `Tap the <strong>Stock Deck</strong> or top <strong>Discard</strong> to draw your ${formatOrdinal(getConfiguredHandSize() + 1)} card. Drawing first gives you a candidate card before choosing what to discard.`;
-      },
+      scrollTarget: '#discardContainer',
+      title: 'Step 3: Draw the Open Q♦',
+      badge: '3/6 • Draw Card',
+      unlockHint: () => 'Tap the open Queen of Diamonds (Q♦) on the Discard Pile',
+      compact: () => 'Tap the open Q♦ on the Discard Pile to complete a Tunella',
+      instruction: () => 'Look at the open <strong>Queen of Diamonds (Q♦)</strong> on the Discard Pile! Normally you can pick up the open discard <em>unless it is a locked Joker</em> — this <strong>Q♦</strong> is not a Joker, and it matches the two <strong>Q♦</strong> cards already in your hand to make a <strong>Tunella</strong>! Tap <strong>Q♦</strong> on the Discard Pile to pick it up.',
+      narrationCues: () => [
+        { audio: '/audio/guide/draw_qd_1.mp3', targets: ['#discardContainer'], text: "It's your turn to draw! Normally you can pick up the open discard unless it's a locked Joker. This Queen of Diamonds is fair game—and it matches the two Queens already in your hand to make a Tunella! Tap the Queen of Diamonds to pick it up." }
+      ],
+      targets: () => ['#discardContainer']
+    },
+    {
+      id: 'MOVE_TUNELLA',
+      scrollTarget: '#standsContainer',
+      title: 'Step 4: Build & Move Tunella',
+      badge: '4/6 • Organize Hand',
+      unlockHint: () => !guidedPractice.tunellaJoined
+        ? 'Drag Q♦ (or use Move Pad buttons) to the stand with the other two Q♦ cards'
+        : 'Tap ⬇ Move Tunella (3) above that stand to move all three Q♦ cards together',
+      compact: () => !guidedPractice.tunellaJoined
+        ? 'Move the drawn Q♦ onto the stand holding the other two Q♦ cards'
+        : 'Tap ⬇ Move Tunella (3) to give your Q♦ Tunella its own stand',
+      instruction: () => !guidedPractice.tunellaJoined
+        ? '<strong>Drag the drawn Q♦</strong> (or tap the <strong>▲ / ▼ Move Pad</strong> stand buttons) to move it onto the stand with the other <strong>two Q♦ cards</strong>.'
+        : 'All three <strong>Q♦</strong> cards are together! Now tap the green <strong>⬇ Move Tunella (3)</strong> button above that stand to move your <strong>Tunella</strong> onto its own brand-new stand.',
       narrationCues: () => {
-        const locked = isDiscardedJoker(roomState?.topDiscard);
-        if (locked) {
+        if (!guidedPractice.tunellaJoined) {
           return [
-            { audio: '/audio/guide/draw_locked_1.mp3', targets: ['#stockDeckBtn'], text: "Heads up—the top card on the Discard Pile is a locked joker, and table rules don't allow picking up a discarded joker. So go ahead and tap the Stock Deck instead!" }
+            { audio: '/audio/guide/tunella_join_1.mp3', targets: ['#card-gp_qd_open', '#card-gp_qd1', '#card-gp_qd2', '#standMoveOptions'], text: "Great pickup! Now drag that Queen of Diamonds—or use the Move Pad buttons—to bring it over to the stand with your other two Queens of Diamonds." }
           ];
         }
+        const tIdx = getGuidedTunellaStandIdx();
+        const btnSel = tIdx >= 0 ? `#stand-rack-${tIdx} .stand-move-group-btn` : '.stand-move-group-btn';
         return [
-          { audio: '/audio/guide/draw_open_1.mp3', targets: ['#stockDeckBtn'], text: "It's your turn! Start by picking up one new card—you can tap the Stock Deck for a fresh mystery card." },
-          { audio: '/audio/guide/draw_open_2.mp3', targets: ['#discardContainer'], text: 'Or tap the open Discard Pile if that top card completes a nice group for you. Give one a tap!' }
+          { audio: '/audio/guide/tunella_move_1.mp3', targets: [btnSel, tIdx >= 0 ? `#stand-rack-${tIdx}` : '#standsContainer'], text: "All three Queens of Diamonds are together! Tap Move Tunella above that stand to give your Tunella its own neat tray." }
         ];
       },
-      targets: () => isDiscardedJoker(roomState?.topDiscard) ? ['#stockDeckBtn'] : ['#stockDeckBtn', '#discardContainer']
-    },
-    {
-      id: 'SELECT',
-      scrollTarget: '#standsContainer',
-      title: 'Step 3: Highlight a Card',
-      badge: '3/7 • Select',
-      unlockHint: () => 'Tap any card in your hand below to select it',
-      compact: () => `Tap any card in your hand (${getHandCount()} held) to select & reveal Move Pad`,
-      instruction: () => `You now hold ${getHandCount()} cards. Tap one card to select it — highlighting reveals the Move Pad and tells the game which card you want to move or discard.`,
-      narrationCues: () => [
-        { audio: '/audio/guide/select_1.mp3', targets: ['#stand-cards-0 .card', '#standsContainer'], text: "Nice draw! Now you've got one extra card in hand. Just give any single card a tap to highlight it." },
-        { audio: '/audio/guide/select_2.mp3', targets: ['#standsContainer'], text: "That opens up your handy Move Pad and lets the game know which card you'd like to shift around or discard." }
-      ],
-      targets: () => ['#stand-cards-0 .card', '#standsContainer']
-    },
-    {
-      id: 'MOVE_PAD',
-      scrollTarget: '#reorderBar',
-      title: 'Step 4: Organize Your Hand',
-      badge: '4/7 • Move & Sort',
-      unlockHint: () => 'Tap a Move Pad arrow, Stand button, Move Group, or Sort',
-      compact: () => 'Use Move Pad arrows, Move Group, or Sort Suit/Rank to arrange cards',
-      instruction: () => 'Use the Move Pad arrows or stand buttons to move your selected card. You can also tap <strong>⬇ Move Group</strong> or <strong>↕ Sort Suit/Rank</strong>. Organizing helps you spot runs and sets without ending your turn.',
-      narrationCues: () => [
-        { audio: '/audio/guide/move_pad_1.mp3', targets: ['#reorderBar .reorder-nav-group', '#standMoveOptions'], text: 'See that Move Pad? You can nudge your card left or right with the arrows, or hop it straight into another stand with one tap.' },
-        { audio: '/audio/guide/move_pad_2.mp3', targets: ['.stand-move-group-btn', '.stands-toolbar button[onclick*="sortHand"]'], text: 'You can also hit Move Group or Sort to keep things tidy—organizing never ends your turn, so take your time.' }
-      ],
-      targets: () => ['#reorderBar .reorder-nav-group', '#standMoveOptions', '.stand-move-group-btn', '.stands-toolbar button[onclick*="sortHand"]']
+      targets: () => {
+        if (!guidedPractice.tunellaJoined) {
+          return ['#card-gp_qd_open', '#card-gp_qd1', '#card-gp_qd2', '#standMoveOptions'];
+        }
+        const tIdx = getGuidedTunellaStandIdx();
+        return tIdx >= 0
+          ? [`#stand-rack-${tIdx} .stand-move-group-btn`, `#stand-rack-${tIdx}`]
+          : ['.stand-move-group-btn', '#standsContainer'];
+      }
     },
     {
       id: 'DISCARD',
       scrollTarget: '#btnDiscard',
-      title: 'Step 5: Discard a Card',
-      badge: '5/7 • End Turn',
-      unlockHint: () => selectedCardId
-        ? 'Tap Discard Card (or Discard pile) to end your turn'
-        : 'Select an unneeded card in your hand, then tap Discard Card',
-      compact: () => `Tap an unneeded card & press Discard Card to return to ${getConfiguredHandSize()} cards`,
-      instruction: () => selectedCardId
-        ? `Tap <strong>Discard Card</strong> (or the Discard pile). Because you drew an extra card, you must discard 1 card to finish your turn and return to ${getConfiguredHandSize()} cards.`
-        : `Tap a card you do not need to select it, then tap <strong>Discard Card</strong>. A turn is not complete until you discard back down to ${getConfiguredHandSize()} cards.`,
-      narrationCues: () => {
-        if (selectedCardId) {
-          return [
-            { audio: '/audio/guide/discard_selected_1.mp3', targets: ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn'], text: 'Great! Now to finish your turn, tap the Discard Card button.' },
-            { audio: '/audio/guide/discard_selected_2.mp3', targets: ['#discardContainer'], text: 'Or simply tap the Discard Pile directly. That brings your hand right back to the right card count and passes the turn smoothly.' }
-          ];
-        }
-        return [
-          { audio: '/audio/guide/discard_unselected_1.mp3', targets: ['#standsContainer'], text: "First, pick one card you don't really need and give it a tap." },
-          { audio: '/audio/guide/discard_unselected_2.mp3', targets: ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn'], text: 'Then hit Discard Card to wrap up your turn cleanly.' }
-        ];
-      },
-      targets: () => ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn', '#discardContainer', '#standsContainer']
-    },
-    {
-      id: 'SEQUENCE',
-      scrollTarget: '.stands-toolbar',
-      title: 'Step 6: Spot a Pure Sequence',
-      badge: '6/7 • Pure Run',
-      unlockHint: () => 'Tap 2 Cols or Sort Suit/Rank to inspect Pure Runs',
-      compact: () => 'Spot 3+ consecutive same-suit cards with no Joker (try 2 Cols or Sort)',
-      instruction: () => {
-        const reqPure = getActiveRules().minPureSequences || 3;
-        return `This is a <strong>pure sequence</strong>: three or more consecutive cards of the same suit, with no Joker. Because your table requires at least <strong>${reqPure}</strong> pure sequences before winning, look for green <strong>💎 Pure Run</strong> badges — tap <strong>2 Cols</strong> or <strong>Sort Suit/Rank</strong> to spot runs faster.`;
-      },
-      narrationCues: () => [
-        { audio: '/audio/guide/sequence_1.mp3', targets: ['#stand-rack-0', '#standsContainer'], text: "Now here's the golden rule of winning: a pure sequence! That's three or more cards of the exact same suit lined up in order, with zero jokers inside. Watch for those lovely green Pure Run badges." },
-        { audio: '/audio/guide/sequence_2.mp3', targets: ['#btnStandColumns', '.stands-toolbar button[onclick*="sortHand"]'], text: "Try toggling Two Columns or hitting Sort—it's a wonderful shortcut for spotting runs in a flash." }
-      ],
-      targets: () => ['#btnStandColumns', '.stands-toolbar button[onclick*="sortHand"]', '#stand-rack-0', '#standsContainer']
+      title: 'Step 5: Discard the Loose 2♣',
+      badge: '5/6 • End Turn',
+      unlockHint: () => selectedCardId === 'gp_2c'
+        ? 'Tap Discard Card (or Discard Pile) to drop the 2♣'
+        : 'Tap the loose 2 of Clubs (2♣) to select it first',
+      compact: () => selectedCardId === 'gp_2c'
+        ? 'Tap Discard Card to drop 2♣ and reach 21 grouped cards'
+        : 'Select the loose 2♣ card — it does not belong in any group',
+      instruction: () => selectedCardId === 'gp_2c'
+        ? 'Perfect! Now tap <strong>Discard Card</strong> (or the Discard Pile) to drop the <strong>2♣</strong>. That leaves you with <strong>21 cards</strong> ready for a winning Show!'
+        : 'Look for the single loose card that doesn\'t fit any sequence or set: the <strong>2 of Clubs (2♣)</strong>. Tap <strong>2♣</strong> to select it so we can discard it.',
+      narrationCues: () => selectedCardId === 'gp_2c'
+        ? [
+          { audio: '/audio/guide/discard_confirm_2c.mp3', targets: ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn', '#discardContainer'], text: "Perfect! Now tap Discard Card—or the Discard Pile—to drop the Two of Clubs and finish your turn." }
+        ]
+        : [
+          { audio: '/audio/guide/discard_select_2c.mp3', targets: ['#card-gp_2c', '#standsContainer'], text: "Every turn ends by discarding one extra card. The Two of Clubs doesn't fit any run or set—give it a tap to select it." }
+        ],
+      targets: () => selectedCardId === 'gp_2c'
+        ? ['#btnDiscard', '#standMoveOptions .stand-discard-quick-btn', '#discardContainer']
+        : ['#card-gp_2c', '#standsContainer']
     },
     {
       id: 'DECLARE',
-      scrollTarget: '#btnDeclare',
-      title: 'Step 7: Try Show / Declare',
-      badge: '7/7 • Show Practice',
-      unlockHint: () => !guidedPractice.declarationOpened
-        ? 'Tap Show / Declare below your hand to open Grouping Mode'
-        : 'Tap 🏆 Submit Declaration (penalty-free practice check)',
-      compact: () => !guidedPractice.declarationOpened
-        ? 'Tap Show / Declare to open Grouping Mode (penalty-free)'
-        : (!guidedPractice.declarationAttempted ? 'Tap Submit Declaration to test validation' : 'Lesson complete — press Finish or Return to Lobby'),
+      scrollTarget: '#stockDeckBtn',
+      title: 'Step 6: Draw & Try Show / Declare',
+      badge: '6/6 • Show Practice',
+      unlockHint: () => {
+        if (!guidedPractice.declareReadyToDraw) return 'Wait a moment for Kay, Sonia, and Mo to finish their turns';
+        if (!guidedPractice.drewWinningCard) return 'Tap the face-down Stock Deck to draw your 22nd card';
+        if (!guidedPractice.declarationOpened) return 'Tap Show / Declare below your hand to open Grouping Mode';
+        return 'Tap 🏆 Submit Declaration to complete your winning Show!';
+      },
+      compact: () => {
+        if (!guidedPractice.declareReadyToDraw) return 'Watch Kay, Sonia & Mo take their turns…';
+        if (!guidedPractice.drewWinningCard) return 'Your turn! Tap the Stock Deck to draw your 22nd card';
+        if (!guidedPractice.declarationOpened) return '22 cards ready! Tap Show / Declare (penalty-free)';
+        return !guidedPractice.declarationAttempted
+          ? 'Tap Submit Declaration — Grouping Mode shows each group clearly'
+          : 'Lesson complete — tap Finish or Return to Lobby';
+      },
       instruction: () => {
-        const hs = getConfiguredHandSize();
-        const reqPure = getActiveRules().minPureSequences || 3;
+        if (!guidedPractice.declareReadyToDraw) {
+          return 'After discarding <strong>2♣</strong>, play moves clockwise around the table. Watch <strong>Kay, Sonia, and Mo</strong> draw and discard before your turn comes right back around!';
+        }
+        if (!guidedPractice.drewWinningCard) {
+          return 'It\'s your turn again with <strong>21 cards</strong> cleanly ready! Tap the face-down <strong>Stock Deck</strong> to draw your <strong>22nd card</strong> so you can declare a winning Show.';
+        }
         if (!guidedPractice.declarationOpened) {
-          return `Tap <strong>Show / Declare</strong> to open Grouping Mode. The game checks for at least <strong>${reqPure} pure sequences</strong> and all <strong>${hs} cards grouped</strong>; opening this mode is penalty-free. When finished, tap <strong>🚪 Leave</strong> anytime to return to the lobby.`;
+          return '<strong>Awesome — you now hold 22 cards</strong> (<strong>21</strong> grouped across 3 pure groups: <strong>A♠ 2♠ 3♠</strong>, <strong>6♠ 7♠ 8♠</strong> Marriage, and <strong>Q♦ Q♦ Q♦</strong> Tunella, plus your extra <strong>4♣</strong> finishing discard)! Tap <strong>Show / Declare</strong> to open Grouping Mode — completely penalty-free.';
         }
         if (!guidedPractice.declarationAttempted) {
-          return `Grouping Mode is open. Review the groups, then tap <strong>🏆 Submit Declaration</strong> once to see the validation result. This is a practice hand, so there are zero penalties.`;
+          return 'Grouping Mode is open with all <strong>21 / 21 cards</strong> valid and <strong>4♣</strong> set aside as your finishing discard! <em>Note: your cards have been rearranged here to show each group clearly — in a real game, keeping each group on its own stand is <strong>not necessary</strong> to declare.</em> Tap <strong>🏆 Submit Declaration</strong>!';
         }
-        return 'You tried submitting a declaration and completed the hands-on lesson! Tap <strong>Finish ✓</strong> or <strong>🏠 Return to Lobby</strong> whenever you are ready.';
+        return '<strong>🎉 You did it!</strong> You played a complete winning hand from Sort to Show. <em>Quick Honors tip:</em> in real rounds, watch for your Cut-suit specials (<strong>Pukka Joker, Paplu, Taplu, Marriage, Poochies,</strong> and <strong>Chourangi</strong>) for bonus Honors points. Tap <strong>Finish ✓</strong> or <strong>🏠 Return to Lobby</strong>!';
       },
       narrationCues: () => {
+        if (!guidedPractice.declareReadyToDraw) {
+          return [
+            { audio: '/audio/guide/declare_wait_1.mp3', targets: ['#opponentSeatsArea', '#tableTurnBanner'], text: "Now let's watch Kay, Sonia, and Mo take their turns before play comes right back to you." }
+          ];
+        }
+        if (!guidedPractice.drewWinningCard) {
+          return [
+            { audio: '/audio/guide/declare_draw_1.mp3', targets: ['#stockDeckBtn'], text: "It's your turn again! Tap the Stock Deck to draw your twenty-second card for a winning Show." }
+          ];
+        }
         if (!guidedPractice.declarationOpened) {
           return [
-            { audio: '/audio/guide/declare_open_1.mp3', targets: ['#btnDeclare'], text: "Now for the exciting part—Show or Declare! Go ahead and tap it to open Grouping Mode. Don't worry at all, opening this view is completely penalty-free." }
+            { audio: '/audio/guide/declare_ready_1.mp3', targets: ['#btnDeclare'], text: "Awesome! You now have all 21 cards ready with three pure groups—including your Marriage and your Tunella. Tap Show or Declare to open Grouping Mode, completely penalty-free." }
           ];
         }
         if (!guidedPractice.declarationAttempted) {
           return [
-            { audio: '/audio/guide/declare_grouping_1.mp3', targets: ['.guide-me-btn-trigger', 'button[onclick*="autoGroupFullHand"]'], text: 'Brilliant! Grouping Mode is open—take a quick look at how your cards are neatly bundled into sets and sequences.' },
-            { audio: '/audio/guide/declare_grouping_2.mp3', targets: ['.sticky-submit-btn'], text: 'Now tap Submit Declaration to see the validation in action. Remember, this is just practice, so zero penalties apply!' }
+            { audio: '/audio/guide/declare_grouped_1.mp3', targets: ['.guide-me-btn-trigger', 'button[onclick*="autoGroupFullHand"]'], text: "Look how cleanly all 21 cards fit! Quick note: your cards have been rearranged here just to show each group clearly—in a real game, you don't need each group on its own stand to declare." },
+            { audio: '/audio/guide/declare_grouped_2.mp3', targets: ['.sticky-submit-btn'], text: "Whenever you're ready, tap Submit Declaration to see your winning Show!" }
           ];
         }
         return [
-          { audio: '/audio/guide/declare_done_1.mp3', targets: ['#liveCoachPanel .live-coach-btn.primary'], text: "And that's a wrap—well done! You've mastered the basics from start to show. Tap Finish or head back to the lobby whenever you're ready to play!" }
+          { audio: '/audio/guide/declare_finish_1.mp3', targets: ['#liveCoachPanel .live-coach-btn.primary'], text: "Well done—you just completed a winning hand from start to show! In real games, keep an eye out for Jokers and Honors like Pukka Joker, Paplu, Taplu, Marriage, and Chourangi for extra points. Tap Finish whenever you're ready to play!" }
         ];
       },
-      targets: () => guidedPractice.declarationOpened
-        ? ['.guide-me-btn-trigger', 'button[onclick*="autoGroupFullHand"]', '.sticky-submit-btn']
-        : ['#btnDeclare']
+      targets: () => {
+        if (!guidedPractice.declareReadyToDraw) return ['#opponentSeatsArea', '#tableTurnBanner'];
+        if (!guidedPractice.drewWinningCard) return ['#stockDeckBtn'];
+        if (!guidedPractice.declarationOpened) return ['#btnDeclare'];
+        return ['.guide-me-btn-trigger', 'button[onclick*="autoGroupFullHand"]', '.sticky-submit-btn'];
+      }
     }
   ];
 
@@ -22730,22 +22986,46 @@ input.input-highlight-warning {
     guidedPractice.completedSteps = [];
     guidedPractice.declarationOpened = false;
     guidedPractice.declarationAttempted = false;
+    guidedPractice.arrangeSorted = false;
+    guidedPractice.arrangeSelectedAce = false;
+    guidedPractice.arrangeMovedPure = false;
+    guidedPractice.tunellaJoined = false;
+    guidedPractice.tunellaMoved = false;
+    guidedPractice.drewTargetQd = false;
+    guidedPractice.discardedTarget2c = false;
+    guidedPractice.declareReadyToDraw = false;
+    guidedPractice.drewWinningCard = false;
+    clearGuidedOpponentTimers();
     lastDrawActionTime = 0;
     liveCoachEnabled = true;
     liveCoachMinimized = false;
 
     startDemoMode({ keepGuided: true });
 
-    // Start with a real draw so the learner experiences the normal turn sequence first
+    // Load the deterministic scripted practice hand (Cut Card 7♠, Open Discard Q♦)
+    const rNow = getActiveRules();
+    const scripted = buildScriptedGuidedPracticeDeck(rNow.poochiesPerDeck);
+    myHand = scripted.cards;
+    userStands = scripted.stands;
+    standTypes = [];
     selectedCardId = null;
     declarationMode = false;
     declarationGroups = [];
     declarationSelectedIds.clear();
     if (roomState) {
+      roomState.cutCard = { id: 'gp_cut', suit: '♠', rank: '7', rankValue: 7, isPoochie: false };
+      roomState.roles = { tipluSuit: '♠', tipluRank: '7', papluRank: '8', nichluRank: '6' };
+      roomState.topDiscard = scripted.openDiscard;
+      roomState.discardHistory = [
+        { id: 'gp_h1', suit: '♣', rank: '4', rankValue: 4, isPoochie: false, discardedBy: 'Kay' },
+        { id: 'gp_h2', suit: '♥', rank: '9', rankValue: 9, isPoochie: false, discardedBy: 'Sonia' }
+      ];
       roomState.turnPlayerId = 'p_demo';
       roomState.turnPlayerName = document.getElementById('playerName')?.value || 'You';
       roomState.turnStage = 'DRAW';
       roomState.lastAction = 'Guided Practice started • Intro: Meet the Table, Your Hand & Stands';
+      const meP = roomState.players?.find(p => p.id === 'p_demo');
+      if (meP) meP.cardCount = myHand.length;
     }
     const connEl = document.getElementById('connectionStatus');
     if (connEl) {
@@ -22781,6 +23061,7 @@ input.input-highlight-warning {
 
   function prevGuidedStep() {
     if (!guidedPractice.active || guidedPractice.stepIdx <= 0) return;
+    clearGuidedOpponentTimers();
     guidedPractice.nudgeStepIdx = -1;
     guidedPractice.stepIdx--;
     renderLiveCoach();
@@ -22832,23 +23113,34 @@ input.input-highlight-warning {
     }
     guidedPractice.stepIdx++;
     const nextStep = getCurrentGuidedStep();
-    const hs = getConfiguredHandSize();
-    if (nextStep?.id === 'SELECT' && !guidedPractice.completedSteps[guidedPractice.stepIdx]) {
-      selectedCardId = null; // Clear auto-selected drawn card so single tap highlights and completes Step 3
-    } else if (nextStep?.id === 'MOVE_PAD' && !selectedCardId && userStands?.[0]?.[0]) {
-      selectedCardId = userStands[0][0].id;
-    } else if (nextStep?.id === 'DISCARD' && myHand.length < hs + 1 && roomState) {
-      ensureGuidedPracticeHandHasShow();
-      roomState.turnPlayerId = 'p_demo';
-      roomState.turnPlayerName = document.getElementById('playerName')?.value || 'You';
-      roomState.turnStage = 'DISCARD';
-    } else if (nextStep?.id === 'DECLARE') {
-      ensureGuidedPracticeHandHasShow();
+    if (nextStep?.id === 'MOVE_TUNELLA' && isGuidedTunellaJoined()) {
+      guidedPractice.tunellaJoined = true;
+    } else if (nextStep?.id === 'DISCARD') {
       if (roomState) {
         roomState.turnPlayerId = 'p_demo';
         roomState.turnPlayerName = document.getElementById('playerName')?.value || 'You';
         roomState.turnStage = 'DISCARD';
       }
+      if (selectedCardId !== 'gp_2c') {
+        selectedCardId = null;
+      }
+    } else if (nextStep?.id === 'DECLARE') {
+      if (myHand.length >= 22 && guidedPractice.drewWinningCard) {
+        if (roomState) {
+          roomState.turnPlayerId = 'p_demo';
+          roomState.turnPlayerName = document.getElementById('playerName')?.value || 'You';
+          roomState.turnStage = 'DISCARD';
+        }
+        renderAll(calculateLocalMaal());
+        scrollGuidedStepTargetIntoView({ scrollTarget: '#btnDeclare' });
+        return;
+      }
+      guidedPractice.declareReadyToDraw = false;
+      guidedPractice.drewWinningCard = false;
+      guidedPractice.declarationOpened = false;
+      guidedPractice.declarationAttempted = false;
+      runGuidedOpponentsTurnToShow();
+      return;
     }
     renderAll(calculateLocalMaal());
     scrollGuidedStepTargetIntoView(nextStep);
@@ -22861,6 +23153,16 @@ input.input-highlight-warning {
     guidedPractice.completedSteps = [];
     guidedPractice.declarationOpened = false;
     guidedPractice.declarationAttempted = false;
+    guidedPractice.arrangeSorted = false;
+    guidedPractice.arrangeSelectedAce = false;
+    guidedPractice.arrangeMovedPure = false;
+    guidedPractice.tunellaJoined = false;
+    guidedPractice.tunellaMoved = false;
+    guidedPractice.drewTargetQd = false;
+    guidedPractice.discardedTarget2c = false;
+    guidedPractice.declareReadyToDraw = false;
+    guidedPractice.drewWinningCard = false;
+    clearGuidedOpponentTimers();
     markGuidedLessonDone();
     const connEl = document.getElementById('connectionStatus');
     if (connEl && isDemo) {
@@ -22877,34 +23179,73 @@ input.input-highlight-warning {
     const step = getCurrentGuidedStep();
     if (!step) return;
 
-    const step0Ids = ['TABLE_INTRO', 'HAND_INTRO', 'STAND_INTRO', 'EVALUATE'];
-    const completes = {
-      SORT: ['EVALUATE', 'MOVE_PAD'],
-      PAIRS: ['EVALUATE'],
-      SCOOT_EVAL: ['EVALUATE'],
-      ADD_STAND: ['EVALUATE'],
-      DRAW: ['DRAW'],
-      SELECT: ['SELECT'],
-      MOVE_PAD: ['EVALUATE', 'MOVE_PAD'],
-      MOVE_GROUP: ['EVALUATE', 'MOVE_PAD'],
-      DISCARD: ['DISCARD'],
-      TOGGLE_COLS: ['EVALUATE', 'SEQUENCE'],
-      SEQUENCE: ['EVALUATE', 'SEQUENCE']
-    };
-    if (actionType === 'DRAW' && step0Ids.includes(step.id)) {
-      const drawIdx = GUIDED_PRACTICE_STEPS.findIndex(s => s.id === 'DRAW');
-      for (let i = 0; i <= drawIdx; i++) {
-        guidedPractice.completedSteps[i] = true;
+    if (step.id === 'ARRANGE') {
+      if (actionType === 'SORT' && !guidedPractice.arrangeSorted) {
+        guidedPractice.arrangeSorted = true;
+        if (selectedCardId === 'gp_as') guidedPractice.arrangeSelectedAce = true;
+        renderLiveCoach();
+        return;
       }
-      if (drawIdx >= 0) {
-        guidedPractice.stepIdx = drawIdx;
+      if (actionType === 'SELECT' && guidedPractice.arrangeSorted && !guidedPractice.arrangeSelectedAce && selectedCardId === 'gp_as') {
+        guidedPractice.arrangeSelectedAce = true;
+        renderLiveCoach();
+        return;
+      }
+      if ((actionType === 'MOVE_PURE' || actionType === 'MOVE_GROUP') && guidedPractice.arrangeSorted && guidedPractice.arrangeSelectedAce && !guidedPractice.arrangeMovedPure) {
+        guidedPractice.arrangeMovedPure = true;
+        guidedPractice.completedSteps[guidedPractice.stepIdx] = true;
+        renderLiveCoach();
+        return;
+      }
+      return;
+    }
+
+    if (step.id === 'EVALUATE') {
+      if (actionType === 'SCOOT_EVAL' || actionType === 'SORT' || actionType === 'PAIRS') {
+        guidedPractice.completedSteps[guidedPractice.stepIdx] = true;
+        renderLiveCoach();
+      }
+      return;
+    }
+
+    if (step.id === 'DRAW' && actionType === 'DRAW') {
+      guidedPractice.drewTargetQd = true;
+      guidedPractice.completedSteps[guidedPractice.stepIdx] = true;
+      if (isGuidedTunellaJoined()) guidedPractice.tunellaJoined = true;
+      renderLiveCoach();
+      return;
+    }
+
+    if (step.id === 'MOVE_TUNELLA') {
+      if (isGuidedTunellaJoined()) guidedPractice.tunellaJoined = true;
+      if (actionType === 'MOVE_TUNELLA' && guidedPractice.tunellaJoined && !guidedPractice.tunellaMoved) {
+        guidedPractice.tunellaMoved = true;
+        guidedPractice.completedSteps[guidedPractice.stepIdx] = true;
+        renderLiveCoach();
+        return;
       }
       renderLiveCoach();
       return;
     }
-    if ((completes[actionType] || []).includes(step.id)) {
-      guidedPractice.completedSteps[guidedPractice.stepIdx] = true;
+
+    if (step.id === 'DISCARD') {
+      if (actionType === 'SELECT') {
+        renderLiveCoach();
+        return;
+      }
+      if (actionType === 'DISCARD') {
+        guidedPractice.discardedTarget2c = true;
+        guidedPractice.completedSteps[guidedPractice.stepIdx] = true;
+        renderLiveCoach();
+        return;
+      }
+      return;
+    }
+
+    if (actionType === 'DRAW' && step.id === 'DECLARE') {
+      guidedPractice.drewWinningCard = true;
       renderLiveCoach();
+      scrollGuidedStepTargetIntoView({ scrollTarget: '#btnDeclare' });
       return;
     }
     if (actionType === 'DECLARE_OPEN' && step.id === 'DECLARE') {
@@ -23613,6 +23954,9 @@ input.input-highlight-warning {
       panel.classList.add('is-tutorial');
       const step = getCurrentGuidedStep();
       if (!step) return;
+      if (step.id === 'MOVE_TUNELLA' && isGuidedTunellaJoined()) {
+        guidedPractice.tunellaJoined = true;
+      }
       const dotsHtml = GUIDED_PRACTICE_STEPS.map((s, idx) => {
         const cls = idx < guidedPractice.stepIdx ? 'done' : idx === guidedPractice.stepIdx ? 'active' : '';
         return `<span class="live-coach-dot ${cls}" title="${escapeHtml(s.title)}"></span>`;
@@ -23677,10 +24021,26 @@ input.input-highlight-warning {
         </div>`;
       const speechKey = !step.autoComplete && isStepReady
         ? `guided:${guidedPractice.stepIdx}:done`
-        : (step.id === 'DECLARE' && guidedPractice.declarationOpened && !guidedPractice.declarationAttempted
-          ? `guided:${guidedPractice.stepIdx}:grouping`
-          : `guided:${guidedPractice.stepIdx}`);
-      const hasCustomDoneCues = (step.id === 'EVALUATE' && isStepReady) || (step.id === 'DECLARE' && guidedPractice.declarationAttempted);
+        : (step.id === 'ARRANGE'
+          ? (!guidedPractice.arrangeSorted
+            ? `guided:${guidedPractice.stepIdx}:sort`
+            : (!guidedPractice.arrangeSelectedAce
+              ? `guided:${guidedPractice.stepIdx}:ace`
+              : (!guidedPractice.arrangeMovedPure ? `guided:${guidedPractice.stepIdx}:move_pure` : `guided:${guidedPractice.stepIdx}:done`)))
+          : (step.id === 'MOVE_TUNELLA'
+            ? (!guidedPractice.tunellaJoined ? `guided:${guidedPractice.stepIdx}:join` : `guided:${guidedPractice.stepIdx}:move`)
+            : (step.id === 'DISCARD'
+              ? (selectedCardId === 'gp_2c' ? `guided:${guidedPractice.stepIdx}:confirm` : `guided:${guidedPractice.stepIdx}:select`)
+              : (step.id === 'DECLARE'
+                ? (!guidedPractice.declareReadyToDraw
+                  ? `guided:${guidedPractice.stepIdx}:wait`
+                  : (!guidedPractice.drewWinningCard
+                    ? `guided:${guidedPractice.stepIdx}:draw`
+                    : (!guidedPractice.declarationOpened
+                      ? `guided:${guidedPractice.stepIdx}:ready`
+                      : (!guidedPractice.declarationAttempted ? `guided:${guidedPractice.stepIdx}:grouping` : `guided:${guidedPractice.stepIdx}:done`))))
+                : `guided:${guidedPractice.stepIdx}`))));
+      const hasCustomDoneCues = (step.id === 'ARRANGE' && isStepReady) || (step.id === 'EVALUATE') || (step.id === 'DECLARE' && guidedPractice.declarationAttempted);
       const cues = !step.autoComplete && isStepReady && !hasCustomDoneCues
         ? [{ audio: '/audio/guide/step_done_next.mp3', targets: ['#liveCoachPanel .live-coach-btn.primary'], text: `Nicely done! Tap ${isLastStep ? 'Finish' : 'Next'} whenever you're ready to keep going.` }]
         : (typeof step.narrationCues === 'function' ? step.narrationCues() : [{ targets, text: `${step.title}. ${msgHtml}` }]);
@@ -24124,7 +24484,7 @@ input.input-highlight-warning {
     },
     minPureSequences: {
       title: 'Min Pure Groups',
-      what: 'Sets how many Pure Sequences (or Tunnelas) are required for a valid Show/Declaration.',
+      what: 'Sets how many Pure Sequences (or Tunellas) are required for a valid Show/Declaration.',
       why: 'Default is 3 for 21-card play (2 is recommended under 18 cards). Lowering it speeds up shorter hands.',
       terms: [
         { term: 'Pure Sequence', def: '3+ consecutive cards of the same suit with no wild Joker used as a substitute.' },
@@ -24205,7 +24565,7 @@ input.input-highlight-warning {
     },
     count3CardPureAsDeadwood: {
       title: 'Count 3-Card Pure Sequences as Deadwood',
-      what: 'When checked, 3-card Pure Sequences still count as penalty deadwood if you haven’t formed the minimum required Pure Groups (4+ card pure runs and Tunnelas stay protected).',
+      what: 'When checked, 3-card Pure Sequences still count as penalty deadwood if you haven’t formed the minimum required Pure Groups (4+ card pure runs and Tunellas stay protected).',
       why: 'Enforces stricter classic scoring so players commit to full sets of pure runs rather than hiding points in small 3-card runs.',
       terms: [
         { term: 'Pure Sequence', def: '3+ consecutive cards of the same suit with no Joker substitution.' },
@@ -24233,7 +24593,7 @@ input.input-highlight-warning {
     },
     allow3TunellasShow: {
       title: 'Allow 3 Tunellas Instant Show',
-      what: 'Lets a player declare an instant Show with 3 Tunnelas (three-of-a-kind of identical rank and suit).',
+      what: 'Lets a player declare an instant Show with 3 Tunellas (three-of-a-kind of identical rank and suit).',
       why: 'Rewards an extremely rare hand with an immediate win instead of waiting for regular sequences.',
       terms: [
         { term: 'Tunella', def: 'Three identical cards of the exact same rank and suit (e.g., three 9♥).' }
