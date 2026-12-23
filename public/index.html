@@ -9607,15 +9607,19 @@ input.input-highlight-warning {
       showAuthModalError('Password reset email is not configured on this server yet.');
       return;
     }
+    const isYahooMail = /@(yahoo|ymail)\.com$/i.test(email);
+    const successMsg = isYahooMail
+      ? `If an account exists for ${email}, we sent a password reset link. Yahoo/Ymail tip: check Spam, Bulk, or All Mail (emails can be delayed or filtered). If it doesn't arrive in a few minutes, ask support or an admin for a manual reset link—or use "Continue with Google" if your email is linked to Google.`
+      : `If an account exists for ${email}, we sent a password reset link. Check your inbox and spam folder.`;
     if (btn) btn.disabled = true;
     try {
       const { auth, sendPasswordResetEmail } = await ensureFirebaseAuthRuntime();
       await sendPasswordResetEmail(auth, email);
-      showAuthModalSuccess(`If an account exists for ${email}, we sent a password reset link. Check your inbox and spam folder.`);
+      showAuthModalSuccess(successMsg);
     } catch (err) {
       const code = err?.code || '';
       if (code === 'auth/user-not-found') {
-        showAuthModalSuccess(`If an account exists for ${email}, we sent a password reset link. Check your inbox and spam folder.`);
+        showAuthModalSuccess(successMsg);
       } else if (code === 'auth/invalid-email') {
         showAuthModalError('Please enter a valid email address.');
       } else if (code === 'auth/too-many-requests') {
