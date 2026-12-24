@@ -77,7 +77,7 @@
       overscroll-behavior: none;
       overscroll-behavior-x: none;
       overscroll-behavior-y: none;
-      touch-action: pan-y;
+      touch-action: pan-x pan-y;
       display: flex;
       flex-direction: column;
     }
@@ -1057,8 +1057,8 @@
       -webkit-overflow-scrolling: touch;
       scroll-behavior: smooth;
       overscroll-behavior-x: contain;
-      overscroll-behavior-y: contain;
-      touch-action: pan-x;
+      overscroll-behavior-y: auto;
+      touch-action: pan-x pan-y;
       scrollbar-width: thin;
       scrollbar-color: rgba(217, 182, 92, 0.4) rgba(0, 0, 0, 0.2);
     }
@@ -1989,6 +1989,14 @@
     }
     body.card-selected-mobile {
       padding-bottom: 160px !important;
+    }
+    body.hide-move-pad .reorder-bar,
+    body.hide-move-pad .reorder-bar.is-active,
+    body.hide-move-pad.card-selected-mobile .reorder-bar {
+      display: none !important;
+    }
+    body.hide-move-pad.card-selected-mobile {
+      padding-bottom: 0 !important;
     }
     @media (max-width: 1024px), (pointer: coarse), (hover: none) {
       .reorder-info {
@@ -3677,11 +3685,17 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
 .cut-card-under-stock{position:absolute;left:-22px;top:calc((var(--card-h) - var(--card-w)) / 2);width:var(--card-w);height:var(--card-h);transform:rotate(90deg);transform-origin:center center;z-index:2;pointer-events:none}
 .cut-card-under-stock .card{width:var(--card-w)!important;height:var(--card-h)!important;transform:none!important;opacity:.98;box-shadow:0 3px 10px rgba(0,0,0,.45),0 0 0 1px rgba(217,182,92,.3)!important}
 .rummy-table-felt, .center-board, #gameView .status-bar, #gameView .hand-heading {
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   -webkit-touch-callout: none !important;
 }
-.stand-rack, .stand-cards { -webkit-touch-callout: none !important; }
-.card, .deck-card, #stockDeckBtn, #discardContainer, .pile-wrapper {
+.stand-rack, .stand-scroll-container, .stand-cards { touch-action: pan-x pan-y; -webkit-touch-callout: none !important; }
+.card {
+  touch-action: pan-x pan-y !important;
+  -webkit-touch-callout: none !important;
+}
+body.is-dragging-card-mobile .card,
+.card.is-selected,
+.deck-card, #stockDeckBtn, #discardContainer, .pile-wrapper {
   touch-action: none !important;
   -webkit-touch-callout: none !important;
 }
@@ -4084,6 +4098,141 @@ body.compact-fit-mode .center-board { min-height: 82px; padding: 8px 12px 4px; g
 body.compact-fit-mode .pile-action-hint { margin: 1px 0 6px; }
 body.compact-fit-mode .stand-rack { padding: 3px 6px; }
 body.compact-fit-mode .stand-cards { padding: 11px 3px 3px 3px; min-height: calc(var(--card-h) + 12px); }
+/* Fanned card overlap in Compact View (~42% exposed width per card so rank + suit stay readable) */
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards {
+  gap: 0;
+  padding: 15px 8px 6px 8px;
+  min-height: calc(var(--card-h) + 18px);
+}
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card {
+  position: relative;
+  flex-shrink: 0;
+  isolation: isolate;
+  margin-left: 0;
+  margin-right: calc(var(--card-w) * -0.58);
+  z-index: 1;
+  transition: transform 0.14s ease, margin-right 0.16s ease, box-shadow 0.14s ease;
+}
+body.compact-fit-mode .stand-rack .stand-cards .card.is-dragging {
+  transition: none !important;
+}
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:last-child {
+  margin-right: 0;
+}
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(2),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(2) { z-index: 2; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(3),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(3) { z-index: 3; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(4),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(4) { z-index: 4; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(5),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(5) { z-index: 5; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(6),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(6) { z-index: 6; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(7),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(7) { z-index: 7; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(8),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(8) { z-index: 8; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(9),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(9) { z-index: 9; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(10),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(10) { z-index: 10; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(11),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(11) { z-index: 11; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(12),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(12) { z-index: 12; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(13),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(13) { z-index: 13; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(14),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(14) { z-index: 14; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(15),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(15) { z-index: 15; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(16),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(16) { z-index: 16; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(17),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(17) { z-index: 17; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(18),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(18) { z-index: 18; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(19),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(19) { z-index: 19; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(20),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(20) { z-index: 20; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(21),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(21) { z-index: 21; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(22),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(22) { z-index: 22; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(23),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(23) { z-index: 23; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(24),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(24) { z-index: 24; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(n+25),
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(n+25) { z-index: 25; }
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:hover:not(.is-selected) {
+  z-index: 60 !important;
+}
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card.is-selected:not(:last-child) {
+  margin-right: calc(var(--card-w) * -0.22);
+}
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card.drag-over-left,
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card.drag-over-right {
+  transform: none !important;
+}
+/* Compact left-aligned role badges on overlapped cards so tags don't collide; full pill on hover/select/last */
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:not(:last-child):not(:hover):not(.is-selected) .card-role-tag {
+  left: 2px;
+  transform: none;
+  max-width: calc(var(--card-w) * 0.38);
+  overflow: hidden;
+  padding: 1px 3px;
+  font-size: clamp(5.5px, calc(6.4px * var(--card-scale, 1)), 8px);
+  letter-spacing: 0;
+}
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:not(:last-child):not(:hover):not(.is-selected) .card-pts-chip {
+  opacity: 0;
+}
+/* Also fan cards inside each raised cluster during in-place grouping in Compact View */
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster {
+  gap: 0;
+  padding: 5px 7px 11px 7px;
+}
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card {
+  position: relative;
+  flex-shrink: 0;
+  isolation: isolate;
+  margin-left: 0;
+  margin-right: calc(var(--card-w) * -0.56);
+  z-index: 1;
+  transition: transform 0.14s ease, margin-right 0.16s ease, box-shadow 0.14s ease;
+}
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:last-of-type {
+  margin-right: 0;
+}
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:hover:not(.is-selected) {
+  z-index: 60 !important;
+}
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card.is-selected:not(:last-of-type) {
+  margin-right: calc(var(--card-w) * -0.22);
+}
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:not(:last-of-type):not(:hover):not(.is-selected) .card-role-tag {
+  left: 2px;
+  transform: none;
+  max-width: calc(var(--card-w) * 0.4);
+  overflow: hidden;
+  padding: 1px 3px;
+  font-size: clamp(5.5px, calc(6.4px * var(--card-scale, 1)), 8px);
+  letter-spacing: 0;
+}
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:not(:last-of-type):not(:hover):not(.is-selected) .card-pts-chip {
+  opacity: 0;
+}
+/* Keep loose cards distinct when in-place grouping is active */
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-cards > .card {
+  position: relative;
+  flex-shrink: 0;
+  isolation: isolate;
+}
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-cards > .card:hover { z-index: 60 !important; }
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-cards > .card.is-selected { z-index: 70 !important; }
 body.compact-fit-mode .btn-action { min-height: 34px; padding: 4px 8px; }
 body.compact-fit-mode .hand-heading { margin-bottom: 2px; }
 body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
@@ -6441,6 +6590,10 @@ input.input-highlight-warning {
           <button id="btnTurnAlertsToggle" type="button" class="table-menu-item coach-toggle-btn is-active" role="menuitem" onclick="toggleTurnAlertsSetting()" title="Chime, vibrate, and flash browser tab title when it becomes your turn">
             <span class="table-menu-item-left"><span id="turnAlertsToggleIcon" class="table-menu-item-icon">🔔</span><span>Turn Alerts</span></span>
             <span id="turnAlertsToggleLabel" class="table-menu-pill">ON</span>
+          </button>
+          <button id="btnMovePadToggle" type="button" class="table-menu-item coach-toggle-btn is-active" role="menuitem" onclick="toggleMovePadSetting()" title="Show or hide the bottom Card Move Pad when a card is selected (turn off if you prefer drag-and-drop)">
+            <span class="table-menu-item-left"><span id="movePadToggleIcon" class="table-menu-item-icon">🎛️</span><span>Move Pad</span></span>
+            <span id="movePadToggleLabel" class="table-menu-pill">ON</span>
           </button>
           <button id="btnBrowserNotifyEnable" type="button" class="table-menu-item" role="menuitem" style="display:none;" onclick="closeTableMenu(); requestTurnNotificationPermission();" title="Allow optional desktop notification when your turn starts in a background tab">
             <span class="table-menu-item-left"><span class="table-menu-item-icon">💬</span><span>Tab Pop-up</span></span>
@@ -9206,6 +9359,34 @@ input.input-highlight-warning {
   }
   window.toggleStandColumns = toggleStandColumns;
 
+  const HIDE_MOVE_PAD_STORAGE_KEY = 'rummy_hide_move_pad';
+  let hideMovePad = false;
+  function isGuidedPracticeActiveSafe() {
+    try { return Boolean(guidedPractice && guidedPractice.active); } catch (_) { return false; }
+  }
+  function applyMovePadSetting() {
+    const effectiveHidden = Boolean(hideMovePad && !isGuidedPracticeActiveSafe());
+    document.body.classList.toggle('hide-move-pad', effectiveHidden);
+    const btn = document.getElementById('btnMovePadToggle');
+    const lbl = document.getElementById('movePadToggleLabel');
+    if (btn) {
+      btn.classList.toggle('is-active', !hideMovePad);
+      btn.setAttribute('aria-pressed', hideMovePad ? 'false' : 'true');
+    }
+    if (lbl) lbl.innerText = hideMovePad ? 'OFF' : 'ON';
+  }
+  function initMovePadSetting() {
+    try { hideMovePad = localStorage.getItem(HIDE_MOVE_PAD_STORAGE_KEY) === '1'; } catch (_) { hideMovePad = false; }
+    applyMovePadSetting();
+  }
+  function toggleMovePadSetting() {
+    hideMovePad = !hideMovePad;
+    try { localStorage.setItem(HIDE_MOVE_PAD_STORAGE_KEY, hideMovePad ? '1' : '0'); } catch (_) {}
+    applyMovePadSetting();
+    if (typeof updateReorderControls === 'function') updateReorderControls();
+  }
+  window.toggleMovePadSetting = toggleMovePadSetting;
+
   function isGuidedLessonPreviouslyDone() {
     try { return localStorage.getItem('rummy_guided_lesson_done') === '1'; } catch (_) { return false; }
   }
@@ -10508,6 +10689,7 @@ input.input-highlight-warning {
 
   initLayoutMode();
   initStandColumns();
+  initMovePadSetting();
   renderLobbyRulesPanel();
   renderRulesButtonState();
   syncSoloPracticeLobbyOption();
@@ -17866,7 +18048,12 @@ input.input-highlight-warning {
     const standsLabel = document.getElementById('reorderStandsLabel');
     if (!reorderBox) return;
 
-    if (selectedCardId) {
+    const movePadHidden = Boolean(
+      typeof hideMovePad !== 'undefined' && hideMovePad &&
+      !isGuidedPracticeActiveSafe()
+    );
+    document.body.classList.toggle('hide-move-pad', movePadHidden);
+    if (selectedCardId && !movePadHidden) {
       const allCards = [...(userStands ? userStands.flat() : []), ...(myHand || [])];
       const card = allCards.find(c => c && c.id === selectedCardId);
       reorderBox.classList.add('is-active');
@@ -18280,6 +18467,20 @@ input.input-highlight-warning {
     onPileDragEnd();
   }
 
+  function getCardVisibleBounds(cardEl) {
+    const rect = cardEl.getBoundingClientRect();
+    let visRight = rect.right;
+    const next = cardEl.nextElementSibling;
+    if (next && next.classList && next.classList.contains('card')) {
+      const nextRect = next.getBoundingClientRect();
+      if (nextRect.left > rect.left && nextRect.left < rect.right) {
+        visRight = nextRect.left;
+      }
+    }
+    const visWidth = Math.max(8, visRight - rect.left);
+    return { left: rect.left, right: visRight, width: visWidth, center: rect.left + visWidth / 2 };
+  }
+
   function resolveStandInsertPosition(standIdx, clientX) {
     const cards = (Array.isArray(userStands) && userStands[standIdx]) ? userStands[standIdx] : [];
     if (cards.length === 0) {
@@ -18293,9 +18494,8 @@ input.input-highlight-warning {
       if (!c) continue;
       const cEl = document.getElementById('card-' + c.id);
       if (!cEl) continue;
-      const rect = cEl.getBoundingClientRect();
-      const center = rect.left + rect.width / 2;
-      if (clientX < center) {
+      const bounds = getCardVisibleBounds(cEl);
+      if (clientX < bounds.center) {
         return { insertIdx: i, targetCardId: c.id, insertAfter: false };
       }
     }
@@ -18494,6 +18694,13 @@ input.input-highlight-warning {
       if (rack) {
         document.querySelectorAll('.stand-rack.drag-over-stand').forEach(r => { if (r !== rack) r.classList.remove('drag-over-stand'); });
         rack.classList.add('drag-over-stand');
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        const m = rack.id ? rack.id.match(/^stand-rack-(\d+)$/) : null;
+        if (m) {
+          const excl = draggedGroupCardIds ? new Set(draggedGroupCardIds) : (draggedCardId ? new Set([draggedCardId]) : null);
+          highlightStandDropEdge(parseInt(m[1], 10), e.clientX, excl);
+          return;
+        }
       }
     }
     if (!draggedCardId && !(draggedGroupCardIds && draggedGroupCardIds.length > 0) && !isDiscardPileDrag) return;
@@ -18504,8 +18711,8 @@ input.input-highlight-warning {
     document.querySelectorAll('.card.drag-over-left, .card.drag-over-right').forEach(node => {
       if (node !== el) node.classList.remove('drag-over-left', 'drag-over-right');
     });
-    const rect = el.getBoundingClientRect();
-    if (e.clientX < rect.left + rect.width / 2) {
+    const bounds = getCardVisibleBounds(el);
+    if (e.clientX < bounds.center) {
       el.classList.add('drag-over-left');
       el.classList.remove('drag-over-right');
     } else {
@@ -18525,8 +18732,8 @@ input.input-highlight-warning {
     const targetEl = document.getElementById('card-' + targetCardId);
     if (targetEl) targetEl.classList.remove('drag-over-left', 'drag-over-right');
 
-    const rect = targetEl ? targetEl.getBoundingClientRect() : null;
-    const insertAfter = Boolean(rect && (e.clientX >= rect.left + rect.width / 2));
+    const bounds = targetEl ? getCardVisibleBounds(targetEl) : null;
+    const insertAfter = Boolean(bounds && (e.clientX >= bounds.center));
 
     if (draggedPileType) {
       const pileType = draggedPileType;
@@ -18639,21 +18846,76 @@ input.input-highlight-warning {
   let touchGroupState = null;
   let touchGroupGhost = null;
 
+  let touchCardHoldTimer = null;
+  function clearTouchCardHoldTimer() {
+    if (touchCardHoldTimer) {
+      clearTimeout(touchCardHoldTimer);
+      touchCardHoldTimer = null;
+    }
+  }
+  function beginTouchCardDrag(cardId, clientX, clientY) {
+    if (!touchCardState || touchCardState.cardId !== cardId || touchCardState.isDragging) return;
+    clearTouchCardHoldTimer();
+    touchCardState.isDragging = true;
+    touchCardState.mode = 'drag';
+    draggedCardId = cardId;
+    document.body.classList.add('is-dragging-card-mobile');
+    try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
+
+    if (!touchDragGhost && touchCardState.el) {
+      touchDragGhost = touchCardState.el.cloneNode(true);
+      touchDragGhost.id = 'touchDragGhost';
+      touchDragGhost.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+      touchDragGhost.className = touchCardState.el.className + ' card-touch-lifted';
+      touchDragGhost.style.position = 'fixed';
+      touchDragGhost.style.zIndex = '999999';
+      touchDragGhost.style.pointerEvents = 'none';
+      touchDragGhost.style.width = touchCardState.el.offsetWidth + 'px';
+      touchDragGhost.style.height = touchCardState.el.offsetHeight + 'px';
+      touchDragGhost.style.transformOrigin = 'center center';
+      touchDragGhost.style.transform = 'translate(-50%, -50%) scale(1.09) rotate(-2.8deg)';
+      touchDragGhost.style.boxShadow = '0 22px 50px rgba(0,0,0,0.72), 0 8px 18px rgba(0,0,0,0.45), 0 0 20px rgba(217,182,92,0.45)';
+      touchDragGhost.style.opacity = '0.98';
+      touchDragGhost.style.borderRadius = '9px';
+      touchDragGhost.style.left = clientX + 'px';
+      touchDragGhost.style.top = clientY + 'px';
+      touchDragGhost.style.transition = 'transform 0.08s ease-out, box-shadow 0.15s ease-out';
+      document.body.appendChild(touchDragGhost);
+    }
+
+    if (touchCardState.el) {
+      touchCardState.el.style.opacity = '0.35';
+    }
+  }
+
   function onTouchCardStart(e, cardId) {
     if (e.touches.length !== 1) return;
-    if (e.stopPropagation) e.stopPropagation();
+    clearTouchCardHoldTimer();
     const touch = e.touches[0];
     const el = document.getElementById('card-' + cardId);
     if (!el) return;
 
+    const wasSelected = selectedCardId === cardId;
     touchCardState = {
       cardId,
       el,
       startX: touch.clientX,
       startY: touch.clientY,
+      lastX: touch.clientX,
+      lastY: touch.clientY,
       startTime: Date.now(),
+      wasSelected,
+      mode: null,
+      hasScrolled: false,
       isDragging: false
     };
+
+    // Brief hold (140ms) lifts any card for cross-stand dragging while quick swipes scroll natively
+    touchCardHoldTimer = setTimeout(() => {
+      if (touchCardState && touchCardState.cardId === cardId && !touchCardState.hasScrolled && !touchCardState.isDragging && touchCardState.mode !== 'scroll') {
+        beginTouchCardDrag(cardId, touchCardState.lastX, touchCardState.lastY);
+      }
+    }, 140);
   }
 
   function findTouchStandDropTarget(x, y, excludeIds = null) {
@@ -18776,54 +19038,40 @@ input.input-highlight-warning {
   function onTouchCardMove(e, cardId) {
     if (!touchCardState || touchCardState.cardId !== cardId) return;
     if (e.touches && e.touches.length > 1) {
+      clearTouchCardHoldTimer();
       touchCardState.isDragging = false;
       touchCardState.dropTarget = null;
       touchCardState.startTime = 0;
       onTouchCardCancel(e, cardId);
       return;
     }
-    if (e.stopPropagation) e.stopPropagation();
     const touch = e.touches[0];
+    touchCardState.lastX = touch.clientX;
+    touchCardState.lastY = touch.clientY;
     const dx = touch.clientX - touchCardState.startX;
     const dy = touch.clientY - touchCardState.startY;
     const dist = Math.hypot(dx, dy);
 
-    // Call preventDefault early so tablet/phone browser never steals gesture for scroll
-    if (dist > 5 && e.cancelable) {
-      e.preventDefault();
-    }
+    if (touchCardState.mode === 'scroll') return;
 
-    // Deliberate movement threshold initiates card drag (avoids false drags on capacitive taps)
-    if (!touchCardState.isDragging && dist > 22) {
-      touchCardState.isDragging = true;
-      draggedCardId = cardId;
-      document.body.classList.add('is-dragging-card-mobile');
-
-      if (!touchDragGhost) {
-        touchDragGhost = touchCardState.el.cloneNode(true);
-        touchDragGhost.id = 'touchDragGhost';
-        touchDragGhost.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-        touchDragGhost.className = touchCardState.el.className + ' card-touch-lifted';
-        touchDragGhost.style.position = 'fixed';
-        touchDragGhost.style.zIndex = '999999';
-        touchDragGhost.style.pointerEvents = 'none';
-        touchDragGhost.style.width = touchCardState.el.offsetWidth + 'px';
-        touchDragGhost.style.height = touchCardState.el.offsetHeight + 'px';
-        touchDragGhost.style.transformOrigin = 'center center';
-        touchDragGhost.style.transform = 'translate(-50%, -50%) scale(1.09) rotate(-2.8deg)';
-        touchDragGhost.style.boxShadow = '0 22px 50px rgba(0,0,0,0.72), 0 8px 18px rgba(0,0,0,0.45), 0 0 20px rgba(217,182,92,0.45)';
-        touchDragGhost.style.opacity = '0.98';
-        touchDragGhost.style.borderRadius = '9px';
-        touchDragGhost.style.left = touch.clientX + 'px';
-        touchDragGhost.style.top = touch.clientY + 'px';
-        touchDragGhost.style.transition = 'transform 0.08s ease-out, box-shadow 0.15s ease-out';
-        document.body.appendChild(touchDragGhost);
+    if (!touchCardState.isDragging) {
+      const moveThresh = touchCardState.wasSelected ? 6 : 14;
+      if (dist < moveThresh) return;
+      clearTouchCardHoldTimer();
+      // Already-selected cards drag immediately; unselected quick swipes scroll natively
+      if (touchCardState.wasSelected) {
+        if (e.cancelable) e.preventDefault();
+        if (e.stopPropagation) e.stopPropagation();
+        beginTouchCardDrag(cardId, touch.clientX, touch.clientY);
+      } else {
+        touchCardState.mode = 'scroll';
+        touchCardState.hasScrolled = true;
+        return;
       }
-
-      touchCardState.el.style.opacity = '0.35';
     }
 
     if (touchCardState.isDragging) {
+      if (e.stopPropagation) e.stopPropagation();
       if (e.cancelable) e.preventDefault();
 
       if (touchDragGhost) {
@@ -18838,8 +19086,14 @@ input.input-highlight-warning {
   }
 
   function onTouchCardEnd(e, cardId) {
+    clearTouchCardHoldTimer();
     document.body.classList.remove('is-dragging-card-mobile');
     if (!touchCardState || touchCardState.cardId !== cardId) return;
+    if (touchCardState.hasScrolled && !touchCardState.isDragging) {
+      touchCardState = null;
+      draggedCardId = null;
+      return;
+    }
     if (e.stopPropagation) e.stopPropagation();
 
     let touchDropOrigin = null;
@@ -18978,6 +19232,7 @@ input.input-highlight-warning {
   }
 
   function onTouchCardCancel(e, cardId) {
+    clearTouchCardHoldTimer();
     document.body.classList.remove('is-dragging-card-mobile');
     if (touchDragGhost) {
       touchDragGhost.remove();
@@ -18995,9 +19250,9 @@ input.input-highlight-warning {
       onTouchCardEnd(e, cardId);
       return;
     }
-    // On Android Chrome, if a touch is cancelled quickly without dragging, treat it as a tap:
+    // Only treat quick cancel as a tap if the user wasn't scrolling
     const now = Date.now();
-    if (touchCardState && !touchCardState.isDragging && (now - (touchCardState.startTime || now) < 500)) {
+    if (touchCardState && !touchCardState.isDragging && !touchCardState.hasScrolled && (now - (touchCardState.startTime || now) < 260)) {
       lastTouchSelectTime = now;
       lastTouchActionTime = now;
       selectCard(cardId, true);
