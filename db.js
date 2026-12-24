@@ -1612,6 +1612,8 @@ export function createAuthAndChipsStore({
       hostUserId: rec.hostUserId,
       hostName: rec.hostName,
       isChipsTable: rec.isChipsTable,
+      isTournament: Boolean(rec.state?.rules?.eliminationEnabled),
+      pausedByName: rec.state?.pausedByName || null,
       tournamentPot: rec.tournamentPot,
       tournamentBuyIn: Math.max(0, Math.floor(Number(rec.state?.tournamentBuyIn) || 0)),
       scoreLimit: Math.max(0, Math.floor(Number(rec.state?.rules?.scoreLimit) || 500)),
@@ -1639,7 +1641,7 @@ export function createAuthAndChipsStore({
     if (!cleanRoomId) throw new Error('roomId is required.');
     const cleanUserIds = Array.from(new Set((playerUserIds || []).filter(Boolean).map(String)));
     const nowDate = new Date();
-    const expDate = expiresAt instanceof Date ? expiresAt : new Date(expiresAt || (Date.now() + 7 * 24 * 60 * 60 * 1000));
+    const expDate = expiresAt instanceof Date ? expiresAt : new Date(expiresAt || (Date.now() + 14 * 24 * 60 * 60 * 1000));
     const safePot = Math.max(0, Math.floor(Number(tournamentPot) || 0));
     const safeHand = Math.max(0, Math.floor(Number(handNumber) || 0));
     const safeHostName = hostName ? String(hostName).slice(0, 64) : null;
