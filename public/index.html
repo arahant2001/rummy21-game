@@ -3527,6 +3527,56 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.34);
 }
+.felt-table-name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 2px auto 0;
+  padding: 1px 10px;
+  font-size: 11px;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(241, 210, 122, 0.78);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+}
+.felt-table-name-label {
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(167, 193, 181, 0.65);
+  letter-spacing: 0.18em;
+}
+.felt-table-name-value {
+  font-weight: 800;
+  color: rgba(241, 210, 122, 0.92);
+}
+.solo-stats-mini {
+  font-size: 11px;
+  font-weight: 700;
+  color: #9edbb9;
+}
+.solo-actions-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.solo-actions-row .lobby-path-action {
+  flex: 1 1 180px;
+}
+.solo-lesson-btn {
+  flex: 0 1 auto !important;
+  min-width: 148px;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(217, 182, 92, 0.38) !important;
+  color: #f1d27a !important;
+}
+.solo-lesson-btn:hover {
+  background: rgba(217, 182, 92, 0.16) !important;
+}
 .tourney-status-cell {
   min-width: 155px;
 }
@@ -5511,34 +5561,56 @@ input.input-highlight-warning {
 .lobby-mode-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 11px;
-  background: rgba(3, 14, 10, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  margin-bottom: 10px;
+  gap: 0;
+  margin: -11px -13px 13px;
+  padding: 0;
+  border-radius: 13px 13px 0 0;
+  overflow: hidden;
+  background: rgba(2, 10, 7, 0.65);
+  border-bottom: 1px solid rgba(217, 182, 92, 0.28);
 }
 .lobby-mode-tab {
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #9cb5a8;
-  font-size: 12.5px;
+  position: relative;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 0;
+  background: rgba(2, 10, 7, 0.45);
+  color: #8aa598;
+  font-size: 14px;
   font-weight: 800;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  transition: all .15s ease;
+  transition: background .16s ease, color .16s ease, box-shadow .16s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
+  box-shadow: inset 0 -1px 0 rgba(217, 182, 92, 0.22);
 }
-.lobby-mode-tab:hover { color: #e2e8f0; background: rgba(255, 255, 255, 0.05); }
+.lobby-mode-tab + .lobby-mode-tab {
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+.lobby-mode-tab:hover {
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.05);
+}
+.lobby-mode-tab:focus-visible {
+  outline: 2px solid #f1d27a;
+  outline-offset: -3px;
+}
 .lobby-mode-tab.is-active {
-  background: linear-gradient(135deg, rgba(217, 182, 92, 0.24), rgba(22, 82, 56, 0.88));
-  border-color: rgba(241, 210, 122, 0.55);
+  background: linear-gradient(180deg, rgba(217, 182, 92, 0.16) 0%, rgba(16, 46, 34, 0.08) 100%);
   color: #fef08a;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 3px 0 #f1d27a, inset 0 -1px 0 transparent;
+}
+.lobby-mode-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: rgba(16, 46, 34, 0.92);
 }
 .create-seg-group {
   margin-bottom: 9px;
@@ -6232,13 +6304,19 @@ input.input-highlight-warning {
 
     <div class="lobby-path-card is-tutorial" id="soloPracticeCard">
       <div class="lobby-path-head">
-        <span class="lobby-path-title">🃏 Solo Practice</span>
+        <span class="lobby-path-title">🤖 Solo Play &amp; Practice</span>
+        <span id="soloStatsMini" class="solo-stats-mini" style="display:none;"></span>
       </div>
-      <div class="lobby-path-desc">Play offline at your own pace with simulated table players — starts with the step-by-step Guided Lesson (you can exit it anytime).</div>
-      <button type="button" class="lobby-path-action is-tutorial-btn" id="btnStartSoloPractice" onclick="launchSoloPractice()">
-        <span id="btnStartSoloLabel">Start Solo Practice</span>
-        <span>▶</span>
-      </button>
+      <div class="lobby-path-desc">Play a real 1-on-1 game offline against the Computer (no Chips), or take the step-by-step Guided Lesson.</div>
+      <div class="solo-actions-row">
+        <button type="button" class="lobby-path-action is-tutorial-btn" id="btnStartSoloVsCpu" onclick="startSoloVsCpu()">
+          <span id="btnStartSoloCpuLabel">Play vs Computer (1v1)</span>
+          <span>▶</span>
+        </button>
+        <button type="button" class="lobby-path-action solo-lesson-btn" id="btnStartSoloPractice" onclick="launchSoloPractice()">
+          <span id="btnStartSoloLabel">🎓 Guided Lesson</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -6492,6 +6570,8 @@ input.input-highlight-warning {
         </div>
       </div>
     </div>
+
+    <div id="feltTableName" class="felt-table-name" style="display:none;" aria-label="Table name"></div>
 
     <!-- Bottom Player Seat (YOU) integrated at the bottom felt rim -->
     <div id="bottomUserSeat" class="bottom-user-seat-container"></div>
@@ -9116,6 +9196,16 @@ input.input-highlight-warning {
     } catch (_) {}
     syncSoloPracticeLobbyOption();
   }
+  // --- Heads-Up Solo Play vs Computer State (initialized before lobby sync) ---
+  const SOLO_STATS_STORAGE_KEY = 'rummy_solo_stats';
+  let isSoloCpu = false;
+  let soloDifficulty = 'smart';
+  let soloDeck = [];
+  let soloCpuHand = [];
+  let soloCpuDeclared = null;
+  let soloCpuTimers = [];
+  let soloPlayerPickedCards = [];
+
   function applySoloPracticeLobbyVisuals() {
     const card = document.getElementById('soloPracticeCard');
     const tag = document.getElementById('soloPracticeTag');
@@ -9124,7 +9214,8 @@ input.input-highlight-warning {
     if (card) card.classList.add('is-tutorial');
     if (tag) tag.innerText = 'Guided Lesson';
     if (btn) btn.classList.add('is-tutorial-btn');
-    if (lbl) lbl.innerText = 'Start Solo Practice';
+    if (lbl) lbl.innerText = '🎓 Guided Lesson';
+    if (typeof syncSoloLobbyUI === 'function') syncSoloLobbyUI();
   }
   function syncSoloPracticeLobbyOption() {
     applySoloPracticeLobbyVisuals();
@@ -9183,6 +9274,19 @@ input.input-highlight-warning {
     }
   }
 
+  function renderFeltTableName() {
+    const el = document.getElementById('feltTableName');
+    if (!el) return;
+    const roomId = (!isDemo && roomState && roomState.id) ? String(roomState.id).trim() : '';
+    if (!roomId) {
+      el.style.display = 'none';
+      el.textContent = '';
+      return;
+    }
+    el.style.display = 'inline-flex';
+    el.innerHTML = `<span class="felt-table-name-label">Table</span><span class="felt-table-name-value">${escapeHtml(roomId)}</span>`;
+  }
+
   function renderGameHeroSubtitle() {
     const heroSub = document.getElementById('gameHeroSubtitle');
     if (heroSub) {
@@ -9207,6 +9311,7 @@ input.input-highlight-warning {
       }
     }
     renderTournamentPotDisplay();
+    renderFeltTableName();
   }
 
   function updateLobbyTableTypeUI() {
@@ -10739,7 +10844,9 @@ input.input-highlight-warning {
     );
     const penPts = isForfeit ? r.forfeitPenalty : (isBeforeAnyPickup ? 0 : r.middleDrop);
     if (isDemo) {
-      if (globalSessionScores && penPts > 0) {
+      const wasSolo = Boolean(isSoloCpu);
+      const summarySnap = captureSessionSummarySnapshot(wasSolo ? 'Left solo match vs Computer.' : 'Left practice table.');
+      if (globalSessionScores && penPts > 0 && !wasSolo) {
         const sc = globalSessionScores.find(s => s.playerId === 'p_demo' || s.name === 'You');
         if (sc) {
           sc.handsPlayed++;
@@ -10748,10 +10855,13 @@ input.input-highlight-warning {
         }
       }
       resetToLobbyScreen(
-        isForfeit
-          ? `You left the table after a wrong declare (${penPts} pts penalty).`
-          : (penPts === 0 ? 'You left the test table (0 pts).' : `You left the test table as a Mid-Scoot (${penPts} pts penalty).`)
+        summarySnap
+          ? ''
+          : (isForfeit
+            ? `You left the table after a wrong declare (${penPts} pts penalty).`
+            : (penPts === 0 ? 'You left the table (0 pts).' : `You left the table (${penPts} pts penalty).`))
       );
+      if (summarySnap) openSessionSummaryModal(summarySnap);
       return;
     }
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -10793,7 +10903,12 @@ input.input-highlight-warning {
       } catch (e) {}
       ws = null;
     }
+    if (typeof clearSoloCpuTimers === 'function') clearSoloCpuTimers();
     isDemo = false;
+    isSoloCpu = false;
+    soloDeck = [];
+    soloCpuHand = [];
+    soloCpuDeclared = null;
     roomState = null;
     myHand = [];
     userStands = [];
@@ -13859,6 +13974,7 @@ input.input-highlight-warning {
   function renderAll(maalData) {
     renderPlayerStrip();
     renderTournamentPotDisplay();
+    renderFeltTableName();
     renderMaalDetails(maalData);
     document.getElementById('deckCountText').innerText = roomState ? roomState.deckCount : 0;
     
@@ -17241,6 +17357,20 @@ input.input-highlight-warning {
       const waitProg = document.getElementById('groupingWaitProgress');
       const playersList = document.getElementById('groupingPlayersList');
 
+      if (isSoloCpu) {
+        const waitModal = document.getElementById('groupingWaitModal');
+        if (waitModal) waitModal.style.display = 'none';
+        isDemoGroupingWait = false;
+        finishSoloCpuRound({
+          winnerId: 'p_cpu',
+          playerGroups: declarationGroups,
+          cpuGroups: soloCpuDeclared?.groups || autoArrangeHandToGroups(soloCpuHand, roomState.cutCard, roomState.roles),
+          cpuFinalDiscard: soloCpuDeclared?.finalDiscard || null
+        });
+        renderAll(null);
+        return;
+      }
+
       if (waitModal) {
         waitModal.style.display = 'flex';
         if (waitTitle) waitTitle.innerText = '✅ Groups Submitted!';
@@ -19967,6 +20097,23 @@ input.input-highlight-warning {
         details: { chourangis: 0, chourangiPts: 0, marriages: 0, marriagePts: 0, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 }
       };
 
+      if (isSoloCpu) {
+        declarationMode = false;
+        const playerShowGroups = declarationGroups.slice();
+        resetDeclarationAuxState();
+        selectedCardId = null;
+        isDemoGroupingWait = false;
+        finishSoloCpuRound({
+          winnerId: 'p_demo',
+          playerGroups: playerShowGroups,
+          playerFinalDiscard: discardedCard,
+          cpuGroups: autoArrangeHandToGroups(soloCpuHand, roomState.cutCard, roomState.roles)
+        });
+        declarationGroups = [];
+        renderAll(null);
+        return;
+      }
+
       const waitModal = document.getElementById('groupingWaitModal');
       const waitTitle = document.getElementById('groupingWaitTitle');
       const waitSub = document.getElementById('groupingWaitSubtitle');
@@ -20676,6 +20823,7 @@ input.input-highlight-warning {
         lastWinner: sessionHighlights.lastWinner ? { ...sessionHighlights.lastWinner } : null
       },
       wasDemo: Boolean(isDemo),
+      wasSoloCpu: Boolean(isSoloCpu),
       rulesSnapshot: activeRulesSnap,
       wasTournamentFinished: Boolean(roomState?.tournamentFinished || lastRoundResultData?.tournamentFinished),
       tournamentWinnerName: roomState?.tournamentWinnerName || lastRoundResultData?.tournamentWinnerName || ''
@@ -20724,6 +20872,10 @@ input.input-highlight-warning {
 
   function rematchCurrentSession() {
     closeSessionScoresModal();
+    if (isSoloCpu) {
+      startSoloVsCpu();
+      return;
+    }
     if (isDemo) {
       startDemoMode();
       return;
@@ -20740,6 +20892,10 @@ input.input-highlight-warning {
     if (snap.rulesSnapshot && typeof sanitizeClientRules === 'function') {
       customLobbyRules = sanitizeClientRules(snap.rulesSnapshot);
       if (typeof renderLobbyRulesPanel === 'function') renderLobbyRulesPanel();
+    }
+    if (snap.wasSoloCpu) {
+      startSoloVsCpu();
+      return;
     }
     if (snap.wasDemo) {
       startDemoMode();
@@ -22089,6 +22245,10 @@ input.input-highlight-warning {
 
   // --- Start Next Hand in Demo Mode with Clockwise Starting Turns & 3 Groups ---
   function startNextHandDemo() {
+    if (isSoloCpu) {
+      startNextHandSoloCpu();
+      return;
+    }
     currentRoundWinnerName = null;
     currentRoundWinnerId = null;
     renderGameHeroSubtitle();
@@ -22289,8 +22449,630 @@ input.input-highlight-warning {
     }
   });
 
+  // --- Heads-Up Solo Play vs Computer (1v1, 100% Client-Side, No Chips) ---
+  function loadSoloStats() {
+    try {
+      const raw = localStorage.getItem(SOLO_STATS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            played: Math.max(0, Number(parsed.played) || 0),
+            won: Math.max(0, Number(parsed.won) || 0),
+            streak: Math.max(0, Number(parsed.streak) || 0),
+            bestStreak: Math.max(0, Number(parsed.bestStreak) || 0),
+            bestHonors: Math.max(0, Number(parsed.bestHonors) || 0)
+          };
+        }
+      }
+    } catch (_) {}
+    return { played: 0, won: 0, streak: 0, bestStreak: 0, bestHonors: 0 };
+  }
+
+  function recordSoloStats(playerWon, honorsPts = 0) {
+    const st = loadSoloStats();
+    st.played += 1;
+    if (playerWon) {
+      st.won += 1;
+      st.streak += 1;
+      if (st.streak > st.bestStreak) st.bestStreak = st.streak;
+      if (honorsPts > st.bestHonors) st.bestHonors = honorsPts;
+    } else {
+      st.streak = 0;
+    }
+    try { localStorage.setItem(SOLO_STATS_STORAGE_KEY, JSON.stringify(st)); } catch (_) {}
+    syncSoloLobbyUI();
+  }
+
+  function syncSoloLobbyUI() {
+    const statsEl = document.getElementById('soloStatsMini');
+    if (statsEl) {
+      const st = loadSoloStats();
+      if (st.played > 0) {
+        statsEl.style.display = 'inline-block';
+        statsEl.textContent = `${st.won}W / ${st.played}G${st.streak >= 2 ? ` · 🔥${st.streak}` : ''}`;
+      } else {
+        statsEl.style.display = 'none';
+      }
+    }
+  }
+
+  function clearSoloCpuTimers() {
+    while (soloCpuTimers.length > 0) {
+      clearTimeout(soloCpuTimers.pop());
+    }
+  }
+
+  function createSoloCpuDeck(rulesCfg, activePlayers = 2) {
+    const handSize = rulesCfg.cardsPerPlayer || 21;
+    const packs = getResolvedPackCount(rulesCfg.decks, activePlayers, rulesCfg.poochiesPerDeck, handSize);
+    const poochiesPerDeck = Math.max(0, Number(rulesCfg.poochiesPerDeck) || 0);
+    const suits = ['♠', '♥', '♣', '♦'];
+    const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    const deck = [];
+    let seq = 0;
+    for (let d = 0; d < packs; d++) {
+      for (const s of suits) {
+        ranks.forEach((r, idx) => {
+          deck.push({ id: `sc_${demoHandNumber}_${++seq}`, suit: s, rank: r, rankValue: idx + 1, isPoochie: false });
+        });
+      }
+      for (let p = 0; p < poochiesPerDeck; p++) {
+        deck.push({ id: `sc_${demoHandNumber}_${++seq}`, suit: '★', rank: 'PJ', rankValue: 0, isPoochie: true });
+      }
+    }
+    return shuffleCardList(deck);
+  }
+
+  function drawFromSoloDeck() {
+    if (soloDeck.length === 0) {
+      const history = Array.isArray(roomState?.discardHistory) ? roomState.discardHistory : [];
+      if (history.length > 0) {
+        const recycled = history.map(c => {
+          const clean = { ...c };
+          delete clean.isInitialOpenCard;
+          delete clean.discardedBy;
+          delete clean.discardedAt;
+          return clean;
+        });
+        roomState.discardHistory = [];
+        soloDeck = shuffleCardList(recycled);
+        roomState.lastAction = 'Stock deck recycled from discard pile.';
+      }
+    }
+    const card = soloDeck.pop() || null;
+    if (roomState) roomState.deckCount = soloDeck.length;
+    return card;
+  }
+
+  function getSoloRankNum(card) {
+    if (!card || card.isPoochie || card.suit === '★' || card.rank === 'PJ') return 0;
+    const order = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    const idx = order.indexOf(card.rank);
+    return idx >= 0 ? idx + 1 : 0;
+  }
+
+  function getSoloCardPointVal(card) {
+    const r = getSoloRankNum(card);
+    if (r === 1 || r >= 11) return 10;
+    return r;
+  }
+
+  function soloCpuHandSynergy(cards, cutCard, roles, rCfg) {
+    let score = 0;
+    const usedIds = new Set();
+    const groups = autoArrangeHandToGroups(cards, cutCard, roles);
+    const dw = calculateCurrentDeadwood(groups, cards);
+    const pureCount = groups.filter(g => g && g.type === 'PURE_SEQUENCE').length;
+    const groupedIds = new Set();
+    groups.forEach(g => (g?.cards || []).forEach(c => { if (c && c.id) groupedIds.add(c.id); }));
+
+    // Primary objectives: pure sequences, low deadwood, grouped cards
+    score += Math.min(pureCount, rCfg.minPureSequences) * 95;
+    if (pureCount > rCfg.minPureSequences) score += (pureCount - rCfg.minPureSequences) * 20;
+    score += groupedIds.size * 12;
+    score -= dw.points * (soloDifficulty === 'easy' ? 1.1 : 1.7);
+
+    // Honors & wild value
+    if (rCfg.honorsEnabled !== false && cutCard && roles) {
+      const m = calculateLocalMaal(cards);
+      if (m && m.total > 0) score += m.total * (soloDifficulty === 'smart' ? 1.6 : 1.0);
+    }
+
+    // Loose-card potential (pairs, same-suit runs, same-rank sets)
+    const loose = cards.filter(c => c && !groupedIds.has(c.id));
+    for (let i = 0; i < loose.length; i++) {
+      const a = loose[i];
+      if (!a || usedIds.has(a.id)) continue;
+      if (declarationIsWildForCut(a, cutCard, roles)) {
+        score += 48;
+        continue;
+      }
+      const ra = getSoloRankNum(a);
+      for (let j = i + 1; j < loose.length; j++) {
+        const b = loose[j];
+        if (!b || declarationIsWildForCut(b, cutCard, roles)) continue;
+        const rb = getSoloRankNum(b);
+        if (a.suit === b.suit) {
+          const diff = Math.abs(ra - rb);
+          const wrapDiff = (ra === 1 && rb >= 12) || (rb === 1 && ra >= 12) ? (14 - Math.max(ra, rb)) : 99;
+          const d = Math.min(diff, wrapDiff);
+          if (d === 0) score += (rCfg.allowDoublesShow ? 14 : 9);
+          else if (d === 1) score += 11;
+          else if (d === 2) score += 6;
+        } else if (ra === rb && ra > 0) {
+          score += 7;
+        }
+      }
+    }
+
+    if (rCfg.allowDoublesShow) {
+      const dCount = countDoubles(cards).count;
+      if (dCount >= 4) score += dCount * 10;
+    }
+    return { score, groups, dw, pureCount, groupedCount: groupedIds.size };
+  }
+
+  function soloCpuPickCardPenaltyForFeeding(card) {
+    if (soloDifficulty !== 'smart' || !card || soloPlayerPickedCards.length === 0) return 0;
+    const rc = getSoloRankNum(card);
+    let danger = 0;
+    for (const p of soloPlayerPickedCards.slice(-6)) {
+      if (!p) continue;
+      const rp = getSoloRankNum(p);
+      if (p.suit === card.suit && Math.abs(rp - rc) <= 2) danger += 14;
+      else if (rp === rc && rp > 0) danger += 10;
+    }
+    return danger;
+  }
+
+  function soloCpuChooseBestDiscard(cards22, cutCard, roles, rCfg) {
+    const nonWild = cards22.filter(c => c && !declarationIsWildForCut(c, cutCard, roles));
+    const candidates = nonWild.length > 0 ? nonWild : cards22.filter(Boolean);
+    let bestCard = candidates[0];
+    let bestScore = -Infinity;
+    for (const c of candidates) {
+      const rem = cards22.filter(x => x && x.id !== c.id);
+      const ev = soloCpuHandSynergy(rem, cutCard, roles, rCfg);
+      const feedPen = soloCpuPickCardPenaltyForFeeding(c);
+      const pointTieBreak = getSoloCardPointVal(c) * 0.15; // gently shed higher deadwood cards on ties
+      const noise = soloDifficulty === 'easy' ? (Math.random() - 0.5) * 42 : (soloDifficulty === 'medium' ? (Math.random() - 0.5) * 6 : 0);
+      const total = ev.score - feedPen + pointTieBreak + noise;
+      if (total > bestScore) {
+        bestScore = total;
+        bestCard = c;
+      }
+    }
+    return bestCard;
+  }
+
+  function soloCpuCanDeclareWithFinish(rem21, cutCard, roles, rCfg) {
+    const handSize = rCfg.cardsPerPlayer || 21;
+    if (rem21.length !== handSize) return null;
+    if (rCfg.allowDoublesShow && countDoubles(rem21).count >= rCfg.freeGameDrawnDoubles) {
+      const dGroups = countDoubles(rem21).pairs.map((pair, idx) => ({
+        type: 'DOUBLE',
+        typeLabel: `Double #${idx + 1}`,
+        cards: pair
+      }));
+      return { groups: dGroups, isDoubles: true };
+    }
+    if (rCfg.allow3TunellasShow !== false && countTunellas(rem21).count >= 3) {
+      const groups = autoArrangeHandToGroups(rem21, cutCard, roles);
+      return { groups, isTunellasShow: true };
+    }
+    const groups = autoArrangeHandToGroups(rem21, cutCard, roles);
+    const dw = calculateCurrentDeadwood(groups, rem21);
+    const pureCount = groups.filter(g => g && g.type === 'PURE_SEQUENCE').length;
+    const groupedIds = new Set();
+    groups.forEach(g => (g?.cards || []).forEach(c => { if (c && c.id) groupedIds.add(c.id); }));
+    if (dw.points === 0 && pureCount >= rCfg.minPureSequences && groupedIds.size === rem21.length) {
+      return { groups };
+    }
+    return null;
+  }
+
+  function soloCpuFindWinningDeclaration(cards22, cutCard, roles, rCfg) {
+    const nonWild = cards22.filter(c => c && !declarationIsWildForCut(c, cutCard, roles));
+    const sorted = [...(nonWild.length > 0 ? nonWild : cards22)]
+      .sort((a, b) => getSoloCardPointVal(b) - getSoloCardPointVal(a));
+    // Test top candidates for fastest valid declaration
+    const testLimit = soloDifficulty === 'easy' ? 3 : 8;
+    for (let i = 0; i < Math.min(testLimit, sorted.length); i++) {
+      const fin = sorted[i];
+      const rem21 = cards22.filter(x => x && x.id !== fin.id);
+      const valid = soloCpuCanDeclareWithFinish(rem21, cutCard, roles, rCfg);
+      if (valid) return { finalDiscard: fin, groups: valid.groups, hand21: rem21 };
+    }
+    return null;
+  }
+
+  function soloCpuShouldTakeDiscard(hand21, topDiscard, cutCard, roles, rCfg) {
+    if (!topDiscard) return false;
+    const isWildTop = declarationIsWildForCut(topDiscard, cutCard, roles);
+    if (isWildTop && !topDiscard.isInitialOpenCard) return false;
+    if (isWildTop && topDiscard.isInitialOpenCard) {
+      return soloDifficulty === 'easy' ? Math.random() > 0.35 : true;
+    }
+    if (soloDifficulty === 'easy' && Math.random() < 0.35) return false;
+
+    const baseEv = soloCpuHandSynergy(hand21, cutCard, roles, rCfg);
+    const withTop = [...hand21, topDiscard];
+    // Quick check: if picking up allows immediate show, always take it
+    if (soloCpuFindWinningDeclaration(withTop, cutCard, roles, rCfg)) return true;
+
+    const discardIfTaken = soloCpuChooseBestDiscard(withTop, cutCard, roles, rCfg);
+    if (!discardIfTaken || discardIfTaken.id === topDiscard.id) return false;
+    const afterEv = soloCpuHandSynergy(withTop.filter(x => x && x.id !== discardIfTaken.id), cutCard, roles, rCfg);
+    const minGain = soloDifficulty === 'smart' ? 2 : (soloDifficulty === 'medium' ? 5 : 10);
+    return (afterEv.score - baseEv.score) >= minGain;
+  }
+
+  function getSoloDifficultyLabel() {
+    return soloDifficulty === 'smart' ? 'Smart' : (soloDifficulty === 'easy' ? 'Easy' : 'Medium');
+  }
+
+  function dealSoloCpuHand(isFirstHand) {
+    clearSoloCpuTimers();
+    soloDifficulty = 'smart';
+    soloCpuDeclared = null;
+    soloPlayerPickedCards = [];
+    const baseSoloRules = isFirstHand
+      ? sanitizeClientRules(customLobbyRules)
+      : getActiveRules();
+    const rCfg = sanitizeClientRules({
+      ...baseSoloRules,
+      eliminationEnabled: false,
+      isChipsTable: false
+    });
+    const handSize = rCfg.cardsPerPlayer || 21;
+    soloDeck = createSoloCpuDeck(rCfg, 2);
+
+    // Cut card must not be a Poochie
+    let cutCard = null;
+    for (let i = soloDeck.length - 1; i >= 0; i--) {
+      if (!soloDeck[i].isPoochie && soloDeck[i].suit !== '★' && soloDeck[i].rank !== 'PJ') {
+        cutCard = soloDeck.splice(i, 1)[0];
+        break;
+      }
+    }
+    if (!cutCard) cutCard = { id: `cut_${demoHandNumber}`, suit: '♠', rank: '7', rankValue: 7, isPoochie: false };
+    const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    const cutVal = Math.max(1, ranks.indexOf(cutCard.rank) + 1);
+    const roles = {
+      tipluSuit: cutCard.suit,
+      tipluRank: cutCard.rank,
+      papluRank: ranks[cutVal % 13],
+      nichluRank: ranks[(cutVal - 2 + 13) % 13]
+    };
+
+    const dealtYou = [];
+    const dealtCpu = [];
+    for (let i = 0; i < handSize; i++) {
+      const c1 = soloDeck.pop();
+      const c2 = soloDeck.pop();
+      if (c1) dealtYou.push(c1);
+      if (c2) dealtCpu.push(c2);
+    }
+    myHand = dealtYou;
+    soloCpuHand = dealtCpu;
+
+    const firstOpen = soloDeck.pop() || null;
+    if (firstOpen) {
+      firstOpen.isInitialOpenCard = true;
+      firstOpen.discardedBy = 'Deck';
+    }
+
+    const totalSeats = 2;
+    if (isFirstHand) {
+      demoStarterIndex = 0; // Player goes first on Hand #1 for instant action
+    } else {
+      demoStarterIndex = (demoStarterIndex + 1) % totalSeats;
+    }
+    const playerName = (document.getElementById('playerName')?.value || '').trim() || 'You';
+    const cpuName = 'Computer';
+    const starterId = demoStarterIndex === 0 ? 'p_demo' : 'p_cpu';
+    const dealerId = demoStarterIndex === 0 ? 'p_cpu' : 'p_demo';
+
+    roomState = {
+      id: 'SOLO-CPU',
+      maxPlayers: 2,
+      rules: rCfg,
+      handNumber: demoHandNumber,
+      starterIndex: demoStarterIndex,
+      dealerId,
+      status: 'PLAYING',
+      turnPlayerId: starterId,
+      turnPlayerName: starterId === 'p_demo' ? playerName : cpuName,
+      turnStage: 'DRAW',
+      lastAction: `Hand #${demoHandNumber} dealt • ${starterId === 'p_demo' ? 'Your turn to draw!' : 'Computer opens Hand #' + demoHandNumber}`,
+      cutCard,
+      roles,
+      topDiscard: firstOpen,
+      discardHistory: [],
+      deckCount: soloDeck.length,
+      players: [
+        { id: 'p_demo', name: playerName, cardCount: myHand.length, hasDropped: false, hasForfeited: false, dropType: null, dropPenalty: 0, turnsTaken: 0, readyForNextHand: false },
+        { id: 'p_cpu', name: cpuName, cardCount: soloCpuHand.length, hasDropped: false, hasForfeited: false, dropType: null, dropPenalty: 0, turnsTaken: 0, readyForNextHand: false }
+      ]
+    };
+
+    if (isFirstHand) {
+      applyFreshTableEntryDefaults();
+    }
+    initDefaultStands(3);
+    renderAll(calculateLocalMaal());
+
+    if (starterId === 'p_cpu') {
+      scheduleSoloCpuTurn();
+    }
+  }
+
+  function startSoloVsCpu() {
+    clearSoloCpuTimers();
+    if (typeof guidedPractice !== 'undefined') {
+      guidedPractice.active = false;
+      guidedPractice.completed = false;
+    }
+    if (typeof clearGuidedOpponentTimers === 'function') clearGuidedOpponentTimers();
+    if (typeof loadLiveCoachPreference === 'function') loadLiveCoachPreference(true);
+    isDemo = true;
+    isSoloCpu = true;
+    demoHandNumber = 1;
+    demoStarterIndex = 0;
+    demoReadyPlayers.clear();
+    if (demoReadyTimer) clearTimeout(demoReadyTimer);
+    currentRoundWinnerName = null;
+    currentRoundWinnerId = null;
+    lastRoundResultData = null;
+    hasInitializedGroupingPhase = false;
+    const playerName = (document.getElementById('playerName')?.value || '').trim() || 'You';
+    globalSessionScores = [
+      { id: 'p_demo', playerId: 'p_demo', name: playerName, handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 },
+      { id: 'p_cpu', playerId: 'p_cpu', name: 'Computer', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 }
+    ];
+    sessionHighlights = createEmptySessionHighlights();
+    updateSessionHeaderBadge();
+    const bannerDemo = document.getElementById('tableTurnBanner');
+    if (bannerDemo) bannerDemo.classList.remove('is-winner-banner');
+
+    document.getElementById('lobbyView').style.display = 'none';
+    document.getElementById('gameView').style.display = 'flex';
+    if (typeof armGameBackGuard === 'function') armGameBackGuard();
+
+    const connectionStatus = document.getElementById('connectionStatus');
+    if (connectionStatus) {
+      connectionStatus.innerText = 'Solo · 1v1';
+      connectionStatus.style.color = '#7eedba';
+      connectionStatus.style.borderColor = 'rgba(50,197,138,.40)';
+    }
+    const demoControls = document.getElementById('demoControls');
+    if (demoControls) demoControls.style.display = 'none';
+    const practiceIcons = document.getElementById('demoPracticeIcons');
+    if (practiceIcons) practiceIcons.style.display = 'inline-flex';
+    const btnGroupPractice = document.getElementById('btnPracticeGrouping');
+    if (btnGroupPractice) btnGroupPractice.style.display = 'none';
+
+    dealSoloCpuHand(true);
+    renderGameHeroSubtitle();
+  }
+  window.startSoloVsCpu = startSoloVsCpu;
+
+  function startNextHandSoloCpu() {
+    currentRoundWinnerName = null;
+    currentRoundWinnerId = null;
+    demoHandNumber += 1;
+    const bannerNext = document.getElementById('tableTurnBanner');
+    if (bannerNext) bannerNext.classList.remove('is-winner-banner');
+    dealSoloCpuHand(false);
+    renderGameHeroSubtitle();
+  }
+
+  function scheduleSoloCpuTurn() {
+    clearSoloCpuTimers();
+    if (!isSoloCpu || !roomState || roomState.status !== 'PLAYING' || roomState.turnPlayerId !== 'p_cpu') return;
+    const cpuP = roomState.players.find(p => p.id === 'p_cpu');
+    if (!cpuP || cpuP.hasDropped || cpuP.isEliminated) return;
+    const rCfg = getActiveRules();
+
+    const t1 = setTimeout(() => {
+      if (!isSoloCpu || !roomState || roomState.status !== 'PLAYING' || roomState.turnPlayerId !== 'p_cpu') return;
+
+      // Smart difficulty: consider First Scoot on genuinely awful opening hand
+      if (soloDifficulty === 'smart' && (cpuP.turnsTaken || 0) === 0 && roomState.players.every(p => !p.hasDropped)) {
+        const openEv = soloCpuHandSynergy(soloCpuHand, roomState.cutCard, roomState.roles, rCfg);
+        const wilds = soloCpuHand.filter(c => declarationIsWildForCut(c, roomState.cutCard, roomState.roles)).length;
+        if (openEv.pureCount === 0 && wilds <= 1 && openEv.dw.points >= 95 && Math.random() < 0.3) {
+          cpuP.hasDropped = true;
+          cpuP.dropType = 'FIRST_DROP';
+          cpuP.dropPenalty = rCfg.firstDrop;
+          roomState.lastAction = `Computer took a First Scoot (${rCfg.firstDrop} pts)!`;
+          finishSoloCpuRound({ winnerId: 'p_demo', cpuScooted: true });
+          return;
+        }
+      }
+
+      const wantsDiscard = soloCpuShouldTakeDiscard(soloCpuHand, roomState.topDiscard, roomState.cutCard, roomState.roles, rCfg);
+      let drawnCard = null;
+      let tookDiscard = false;
+      if (wantsDiscard && roomState.topDiscard) {
+        drawnCard = roomState.topDiscard;
+        roomState.topDiscard = (roomState.discardHistory && roomState.discardHistory.length > 0)
+          ? roomState.discardHistory.pop()
+          : null;
+        tookDiscard = true;
+        const srcEl = document.getElementById('discardContainer');
+        soundSystem.playCardDraw();
+        animateOpponentCardFlight('DRAW_DISCARD', 'p_cpu', srcEl ? srcEl.getBoundingClientRect() : null, null);
+      } else {
+        drawnCard = drawFromSoloDeck();
+        const stockEl = document.querySelector('#stockDeckBtn .deck-card') || document.getElementById('stockDeckBtn');
+        soundSystem.playCardDraw();
+        animateOpponentCardFlight('DRAW_STOCK', 'p_cpu', stockEl ? stockEl.getBoundingClientRect() : null, null);
+      }
+      if (drawnCard) soloCpuHand.push(drawnCard);
+      cpuP.cardCount = soloCpuHand.length;
+      roomState.turnStage = 'DISCARD';
+      roomState.lastAction = tookDiscard
+        ? `Computer picked ${drawnCard.rank}${drawnCard.suit} from Discard...`
+        : 'Computer drew from Stock...';
+      renderAll(calculateLocalMaal());
+
+      const t2 = setTimeout(() => {
+        if (!isSoloCpu || !roomState || roomState.status !== 'PLAYING' || roomState.turnPlayerId !== 'p_cpu') return;
+        const winDecl = soloCpuFindWinningDeclaration(soloCpuHand, roomState.cutCard, roomState.roles, rCfg);
+        if (winDecl) {
+          soloCpuHand = winDecl.hand21;
+          soloCpuDeclared = winDecl;
+          cpuP.cardCount = soloCpuHand.length;
+          cpuP.isGrouped = true;
+          if (roomState.topDiscard) {
+            if (!roomState.discardHistory) roomState.discardHistory = [];
+            roomState.discardHistory.push(roomState.topDiscard);
+          }
+          winDecl.finalDiscard.discardedBy = cpuP.name;
+          delete winDecl.finalDiscard.isInitialOpenCard;
+          roomState.topDiscard = winDecl.finalDiscard;
+          roomState.status = 'GROUPING';
+          roomState.groupingDeadline = Date.now() + (rCfg.groupingTimeSec * 1000);
+          roomState.winnerId = 'p_cpu';
+          roomState.winnerName = cpuP.name;
+          roomState.lastAction = `Computer declared ${rCfg.cardsPerPlayer || 21}-card Show! Group your cards and tap Submit Groups.`;
+          const meP = roomState.players.find(p => p.id === 'p_demo');
+          if (meP) meP.isGrouped = false;
+          hasInitializedGroupingPhase = false;
+          declarationMode = true;
+          declarationGroups = [];
+          resetDeclarationAuxState();
+          selectedCardId = null;
+          soundSystem.playDeclarationAccepted();
+          renderAll(calculateLocalMaal());
+          startGroupingCountdownTracker();
+          setTimeout(() => {
+            const dp = document.getElementById('declarationPanel');
+            if (dp) dp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 50);
+          return;
+        }
+
+        const toDiscard = soloCpuChooseBestDiscard(soloCpuHand, roomState.cutCard, roomState.roles, rCfg);
+        if (!toDiscard) return;
+        soloCpuHand = soloCpuHand.filter(c => c && c.id !== toDiscard.id);
+        cpuP.cardCount = soloCpuHand.length;
+        cpuP.turnsTaken = (cpuP.turnsTaken || 0) + 1;
+        toDiscard.discardedBy = cpuP.name;
+        toDiscard.discardedAt = Date.now();
+        delete toDiscard.isInitialOpenCard;
+        if (roomState.topDiscard) {
+          if (!roomState.discardHistory) roomState.discardHistory = [];
+          roomState.discardHistory.push(roomState.topDiscard);
+        }
+        roomState.topDiscard = toDiscard;
+        roomState.turnPlayerId = 'p_demo';
+        roomState.turnPlayerName = roomState.players.find(p => p.id === 'p_demo')?.name || 'You';
+        roomState.turnStage = 'DRAW';
+        roomState.lastAction = tookDiscard
+          ? `Computer took ${drawnCard.rank}${drawnCard.suit} & discarded ${toDiscard.rank}${toDiscard.suit}`
+          : `Computer drew & discarded ${toDiscard.rank}${toDiscard.suit}`;
+        soundSystem.playCardDiscard();
+        renderAll(calculateLocalMaal());
+        requestAnimationFrame(() => animateOpponentCardFlight('DISCARD', 'p_cpu', null, null));
+      }, soloDifficulty === 'easy' ? 750 : 950);
+      soloCpuTimers.push(t2);
+    }, 520);
+    soloCpuTimers.push(t1);
+  }
+
+  function finishSoloCpuRound({
+    winnerId,
+    playerGroups = [],
+    playerFinalDiscard = null,
+    cpuGroups = [],
+    cpuFinalDiscard = null,
+    playerScooted = false,
+    cpuScooted = false
+  }) {
+    clearSoloCpuTimers();
+    const rCfg = getActiveRules();
+    const honorsOn = rCfg.honorsEnabled !== false;
+    const meP = roomState?.players?.find(p => p.id === 'p_demo');
+    const cpuP = roomState?.players?.find(p => p.id === 'p_cpu');
+    const myName = meP?.name || 'You';
+    const cpuName = cpuP?.name || 'Computer';
+    const playerWon = winnerId === 'p_demo';
+
+    const winnerHand = playerWon
+      ? myHand.filter(c => c && (!playerFinalDiscard || c.id !== playerFinalDiscard.id))
+      : soloCpuHand.filter(c => c && (!cpuFinalDiscard || c.id !== cpuFinalDiscard.id));
+    const winnerMaal = honorsOn
+      ? (calculateLocalMaal(winnerHand) || { total: 0, details: { chourangis: 0, chourangiPts: 0, marriages: 0, marriagePts: 0, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 } })
+      : { total: 0, disabled: true, details: { chourangis: 0, chourangiPts: 0, marriages: 0, marriagePts: 0, tiplus: 0, tipluPts: 0, poochies: 0, poochiePts: 0, paplus: 0, papluPts: 0, tuplus: 0, tupluPts: 0 } };
+    const wHonors = winnerMaal.total || 0;
+
+    const results = [];
+    const revealedHands = [];
+
+    if (playerWon) {
+      if (cpuScooted) {
+        const pen = cpuP?.dropPenalty ?? rCfg.firstDrop;
+        results.push({ name: myName, status: 'WINNER', points: 0, net: honorsOn ? `Won (Computer scooted) + collects ${wHonors} Honors` : 'Won (Computer scooted)' });
+        results.push({ name: cpuName, status: 'DROPPED', dropPenalty: pen, points: pen + wHonors, net: honorsOn ? `Pays ${pen + wHonors} pts (${pen} drop + ${wHonors} Honors)` : `Pays ${pen} drop pts` });
+      } else {
+        const cpuEvalGroups = cpuGroups.length ? cpuGroups : autoArrangeHandToGroups(soloCpuHand, roomState.cutCard, roomState.roles);
+        const cpuDw = calculateCurrentDeadwood(cpuEvalGroups, soloCpuHand).points;
+        results.push({ name: myName, status: 'WINNER', points: 0, net: honorsOn ? `Won + collects ${wHonors} Honors` : 'Won hand (0 penalty pts • Honors off)' });
+        results.push({ name: cpuName, status: 'LOST', deadwood: cpuDw, points: cpuDw + wHonors, net: honorsOn ? `Pays ${cpuDw + wHonors} pts (${cpuDw} deadwood + ${wHonors} Honors)` : `Pays ${cpuDw} deadwood pts` });
+        revealedHands.push({ name: myName, isWinner: true, finalDiscard: playerFinalDiscard, groups: playerGroups, hand: winnerHand });
+        revealedHands.push({ name: cpuName, isWinner: false, deadwood: cpuDw, groups: cpuEvalGroups, hand: soloCpuHand });
+      }
+      if (cpuScooted) {
+        revealedHands.push({ name: myName, isWinner: true, groups: autoArrangeHandToGroups(myHand, roomState.cutCard, roomState.roles), hand: myHand });
+        revealedHands.push({ name: cpuName, isWinner: false, hasDropped: true, dropType: 'FIRST_DROP', dropPenalty: cpuP?.dropPenalty ?? rCfg.firstDrop, hand: soloCpuHand });
+      }
+    } else {
+      if (playerScooted) {
+        const isFree = Boolean(meP?.isFreeScoot || meP?.dropType === 'FREE_SCOOT');
+        const pen = isFree ? 0 : (meP?.dropPenalty ?? rCfg.firstDrop);
+        results.push({ name: cpuName, status: 'WINNER', points: 0, net: isFree ? 'Won hand (You claimed Free Scoot • 0 pts)' : (honorsOn ? `Won (You scooted) + collects ${wHonors} Honors` : 'Won (You scooted)') });
+        results.push({
+          name: myName,
+          status: 'DROPPED',
+          isFreeScoot: isFree,
+          dropPenalty: pen,
+          points: isFree ? 0 : (pen + wHonors),
+          net: isFree ? 'Pays 0 pts (Free Scoot)' : (honorsOn ? `Pays ${pen + wHonors} pts (${pen} drop + ${wHonors} Honors)` : `Pays ${pen} drop pts`)
+        });
+        revealedHands.push({ name: cpuName, isWinner: true, groups: autoArrangeHandToGroups(soloCpuHand, roomState.cutCard, roomState.roles), hand: soloCpuHand });
+        revealedHands.push({ name: myName, isWinner: false, hasDropped: true, isFreeScoot: isFree, dropType: meP?.dropType || 'FIRST_DROP', dropPenalty: pen, hand: myHand });
+      } else {
+        const myDw = calculateCurrentDeadwood(playerGroups, myHand).points;
+        results.push({ name: cpuName, status: 'WINNER', points: 0, net: honorsOn ? `Won + collects ${wHonors} Honors` : 'Won hand (0 penalty pts • Honors off)' });
+        results.push({ name: myName, status: 'LOST', deadwood: myDw, points: myDw + wHonors, net: honorsOn ? `Pays ${myDw + wHonors} pts (${myDw} deadwood + ${wHonors} Honors)` : `Pays ${myDw} deadwood pts` });
+        revealedHands.push({ name: cpuName, isWinner: true, finalDiscard: cpuFinalDiscard, groups: cpuGroups, hand: winnerHand });
+        revealedHands.push({ name: myName, isWinner: false, deadwood: myDw, groups: playerGroups, hand: myHand });
+      }
+    }
+
+    const soloData = {
+      handNumber: demoHandNumber,
+      winnerId: playerWon ? 'p_demo' : 'p_cpu',
+      winnerName: playerWon ? myName : cpuName,
+      winnerMaal,
+      results,
+      revealedHands
+    };
+    roomState.status = 'ROUND_OVER';
+    recordSoloStats(playerWon, playerWon ? wHonors : 0);
+    renderAll(calculateLocalMaal());
+    soundSystem.playDeclaration();
+    showWinnerFanfare(soloData);
+    setTimeout(() => showResultsModal(soloData), 900);
+  }
+
   // --- Offline Demo Simulation Mode ---
   function startDemoMode(options = {}) {
+    clearSoloCpuTimers();
+    isSoloCpu = false;
     const keepGuided = Boolean(options && options.keepGuided);
     if (!keepGuided && typeof guidedPractice !== 'undefined') {
       guidedPractice.active = false;
@@ -22301,6 +23083,8 @@ input.input-highlight-warning {
       loadLiveCoachPreference(true);
     }
     isDemo = true;
+    const btnGroupPractice = document.getElementById('btnPracticeGrouping');
+    if (btnGroupPractice) btnGroupPractice.style.display = 'inline-flex';
     currentRoundWinnerName = null;
     currentRoundWinnerId = null;
     lastRoundResultData = null;
@@ -22431,6 +23215,19 @@ input.input-highlight-warning {
   function passDemoTurn() {
     if (!isDemo || !roomState || !roomState.players.length) return;
     if (typeof guidedPractice !== 'undefined' && guidedPractice.active) return;
+    if (isSoloCpu) {
+      const meP = roomState.players.find(p => p.id === 'p_demo');
+      if (meP?.hasDropped) {
+        finishSoloCpuRound({ winnerId: 'p_cpu', playerScooted: true });
+        return;
+      }
+      roomState.turnPlayerId = 'p_cpu';
+      roomState.turnPlayerName = 'Computer';
+      roomState.turnStage = 'DRAW';
+      renderAll(calculateLocalMaal());
+      scheduleSoloCpuTurn();
+      return;
+    }
     const currentIndex = roomState.players.findIndex(p => p.id === roomState.turnPlayerId);
     let nextIndex = currentIndex === -1 ? 0 : currentIndex;
     let attempts = 0;
@@ -22545,6 +23342,10 @@ input.input-highlight-warning {
 
   function demoReset() {
     if (!isDemo) return;
+    if (isSoloCpu) {
+      startSoloVsCpu();
+      return;
+    }
     startDemoMode();
   }
 
@@ -22583,7 +23384,10 @@ input.input-highlight-warning {
       !guidedPractice.drewWinningCard
     );
     let newCard;
-    if (isGuidedDeclareDraw) {
+    if (isSoloCpu) {
+      newCard = drawFromSoloDeck();
+      if (!newCard) return;
+    } else if (isGuidedDeclareDraw) {
       newCard = { id: 'gp_4c_win', suit: '♣', rank: '4', rankValue: 4, isPoochie: false };
     } else if (allowPoochie && roll < 0.08) {
       newCard = { id: 'c_' + Date.now(), suit: '★', rank: 'PJ', rankValue: 0, isPoochie: true };
@@ -22615,7 +23419,11 @@ input.input-highlight-warning {
     const meP = roomState.players.find(p => p.id === 'p_demo');
     if (meP) meP.cardCount = myHand.length;
     
-    roomState.deckCount--;
+    if (isSoloCpu) {
+      roomState.deckCount = soloDeck.length;
+    } else {
+      roomState.deckCount--;
+    }
     roomState.turnStage = 'DISCARD';
     selectedCardId = newCard.id;
     if (typeof onGuidedPracticeAction === 'function') {
@@ -22670,9 +23478,13 @@ input.input-highlight-warning {
     if (meP) meP.cardCount = myHand.length;
 
     // Pop the next buried card from discard history if available
+    if (isSoloCpu) {
+      soloPlayerPickedCards.push({ suit: drawn.suit, rank: drawn.rank });
+      if (soloPlayerPickedCards.length > 10) soloPlayerPickedCards.shift();
+    }
     const prevDiscard = (roomState.discardHistory && roomState.discardHistory.length > 0)
       ? roomState.discardHistory.pop()
-      : { id: 'c_prev_' + Date.now(), suit: '♣', rank: '9', rankValue: 9, isPoochie: false, discardedBy: 'Kay' };
+      : (isSoloCpu ? null : { id: 'c_prev_' + Date.now(), suit: '♣', rank: '9', rankValue: 9, isPoochie: false, discardedBy: 'Kay' });
 
     roomState.topDiscard = prevDiscard;
     roomState.turnStage = 'DISCARD';
@@ -22727,6 +23539,7 @@ input.input-highlight-warning {
 
     card.discardedBy = meP?.name || 'You';
     card.discardedAt = Date.now();
+    delete card.isInitialOpenCard;
 
     if (!roomState.discardHistory) roomState.discardHistory = [];
     if (roomState.topDiscard) roomState.discardHistory.push(roomState.topDiscard);
