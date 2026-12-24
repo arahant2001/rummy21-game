@@ -3561,15 +3561,19 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
 }
 .solo-actions-row {
   display: flex;
-  gap: 8px;
+  gap: 14px;
   flex-wrap: wrap;
+  margin-top: 6px;
 }
 .solo-actions-row .lobby-path-action {
   flex: 1 1 180px;
+  justify-content: center;
+  padding: 10px 16px;
+  text-align: center;
 }
 .solo-lesson-btn {
   flex: 0 1 auto !important;
-  min-width: 148px;
+  min-width: 164px;
   background: rgba(255, 255, 255, 0.08) !important;
   border: 1px solid rgba(217, 182, 92, 0.38) !important;
   color: #f1d27a !important;
@@ -6311,7 +6315,6 @@ input.input-highlight-warning {
       <div class="solo-actions-row">
         <button type="button" class="lobby-path-action is-tutorial-btn" id="btnStartSoloVsCpu" onclick="startSoloVsCpu()">
           <span id="btnStartSoloCpuLabel">Play vs Computer (1v1)</span>
-          <span>▶</span>
         </button>
         <button type="button" class="lobby-path-action solo-lesson-btn" id="btnStartSoloPractice" onclick="launchSoloPractice()">
           <span id="btnStartSoloLabel">🎓 Guided Lesson</span>
