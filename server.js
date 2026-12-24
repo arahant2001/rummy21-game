@@ -81,6 +81,9 @@ app.get('/api/rooms/:roomId', async (req, res) => {
     hasStarted: isPaused ? true : Boolean(room.hasStarted && room.status !== 'LOBBY'),
     playerCount: seatedPlayers.length,
     activeCount,
+    playerNames: seatedPlayers.length > 0
+      ? seatedPlayers.map(p => String(p.name || '').trim()).filter(Boolean)
+      : (Array.isArray(pausedRec?.playerNames) ? pausedRec.playerNames.map(n => String(n || '').trim()).filter(Boolean) : []),
     maxPlayers: getMaxPlayersForRules(r),
     creatorName: sourceState.creatorName || seatedPlayers[0]?.name || pausedRec?.hostName || null,
     handNumber: Number(sourceState.handNumber ?? pausedRec?.handNumber) || 1,

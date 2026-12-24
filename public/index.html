@@ -8781,18 +8781,34 @@ input.input-highlight-warning {
           : `🟢 Open: <strong>${escapeHtml(data.roomId)}</strong> (${data.playerCount}/${data.maxPlayers}${hostBit})`);
       const dwText = r.maxDeadwood ? `${r.maxDeadwood} Penalty Cap` : 'No Penalty Cap';
       const chipsText = r.isChipsTable ? `🪙 Chips (${r.pointsPerChip}P / ${r.honorsPerChip}H)` : '🤝 Friendly';
-      const badges = [
-        `<span class="join-preview-badge">${escapeHtml(r.presetName || 'Classic South Indian')}</span>`,
-        `<span class="join-preview-badge">${chipsText}</span>`,
-        r.eliminationEnabled ? `<span class="join-preview-badge is-gold">🏆 Tournament ≤${r.scoreLimit}</span>` : '',
-        data.canLateJoin ? `<span class="join-preview-badge is-gold">➕ Late join open (host approval${r.eliminationEnabled ? ` · ${Number(data.highestActiveScore) || 0} pts` : ''}${Number(data.buyInChips) > 0 ? ` · ${Number(data.buyInChips)} Chips` : ''})</span>` : '',
-        isPausedPreview && data.tournamentPot > 0 ? `<span class="join-preview-badge is-gold">Pot: ${Number(data.tournamentPot).toLocaleString()} Chips</span>` : '',
-        `<span class="join-preview-badge">${r.honorsEnabled === false ? 'No Honors' : 'Honors On'}</span>`,
-        r.allowCancelDeclaration === false ? `<span class="join-preview-badge">No Cancel Declare</span>` : '',
-        `<span class="join-preview-badge">${dwText}</span>`
-      ].filter(Boolean).join('');
+      const myNameLower = String(
+        (document.getElementById('playerName')?.value || '') ||
+        currentAuthUser?.displayName ||
+        currentAuthUser?.name ||
+        ''
+      ).trim().toLowerCase();
+      const allPreviewPlayers = Array.isArray(data.playerNames) ? data.playerNames.map(n => String(n || '').trim()).filter(Boolean) : [];
+      const otherPlayers = myNameLower
+        ? allPreviewPlayers.filter(n => n.toLowerCase() !== myNameLower)
+        : allPreviewPlayers;
+      const pausedBadges = otherPlayers.length > 0
+        ? `<span style="font-size:11px; color:#9db8ac; font-weight:700; align-self:center;">With:</span>` + otherPlayers.map(n => `<span class="join-preview-badge">👤 ${escapeHtml(n)}</span>`).join('')
+        : (allPreviewPlayers.length > 0
+          ? `<span class="join-preview-badge">Solo seat (${escapeHtml(allPreviewPlayers[0])})</span>`
+          : '');
+      const badges = isPausedPreview
+        ? pausedBadges
+        : [
+            `<span class="join-preview-badge">${escapeHtml(r.presetName || 'Classic South Indian')}</span>`,
+            `<span class="join-preview-badge">${chipsText}</span>`,
+            r.eliminationEnabled ? `<span class="join-preview-badge is-gold">🏆 Tournament ≤${r.scoreLimit}</span>` : '',
+            data.canLateJoin ? `<span class="join-preview-badge is-gold">➕ Late join open (host approval${r.eliminationEnabled ? ` · ${Number(data.highestActiveScore) || 0} pts` : ''}${Number(data.buyInChips) > 0 ? ` · ${Number(data.buyInChips)} Chips` : ''})</span>` : '',
+            `<span class="join-preview-badge">${r.honorsEnabled === false ? 'No Honors' : 'Honors On'}</span>`,
+            r.allowCancelDeclaration === false ? `<span class="join-preview-badge">No Cancel Declare</span>` : '',
+            `<span class="join-preview-badge">${dwText}</span>`
+          ].filter(Boolean).join('');
       preview.className = `join-room-preview ${data.hasStarted ? 'is-busy' : 'is-open'}`;
-      preview.innerHTML = `<div>${statusHtml}</div><div class="join-room-preview-badges">${badges}</div>`;
+      preview.innerHTML = `<div>${statusHtml}</div>${badges ? `<div class="join-room-preview-badges">${badges}</div>` : ''}`;
     } catch (_) {
       joinPreviewRoomData = null;
     }
@@ -9465,15 +9481,17 @@ input.input-highlight-warning {
           ? ` • 🪙 Pot: ${Number(t.tournamentPot).toLocaleString()} Chips`
           : '';
         const pausedByBit = t.pausedByName ? ` • ${escapeHtml(t.pausedByName)}` : '';
-        const namesBit = (t.playerNames || []).slice(0, 4).map(n => escapeHtml(n)).join(', ')
-          + ((t.playerNames || []).length > 4 ? ` +${t.playerNames.length - 4}` : '');
+        const myNameLower = String(currentAuthUser?.displayName || currentAuthUser?.name || document.getElementById('playerName')?.value || '').trim().toLowerCase();
+        const otherNames = (t.playerNames || []).filter(n => !myNameLower || String(n || '').trim().toLowerCase() !== myNameLower);
+        const namesBit = otherNames.slice(0, 4).map(n => escapeHtml(n)).join(', ')
+          + (otherNames.length > 4 ? ` +${otherNames.length - 4}` : '');
         const safeRoom = escapeHtml(t.roomId);
         return `
           <div class="paused-tourney-card">
             <div class="paused-tourney-info">
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><strong>${safeRoom}</strong> <span style="color:#fde68a; font-size:11px; font-weight:700;">Hand #${Number(t.handNumber) || 1}</span> ${typeBadge}${isHost ? ' <span style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(241,210,122,0.2); color:#fef08a;">Host</span>' : ''}</div>
               <div class="paused-tourney-meta">${Number(t.activeCount || t.playerCount || 0)} active${potBit}${pausedByBit} &bull; ${escapeHtml(formatPausedExpiry(t.expiresAt))}</div>
-              ${namesBit ? `<div class="paused-tourney-meta">${namesBit}</div>` : ''}
+              ${namesBit ? `<div class="paused-tourney-meta">With: ${namesBit}</div>` : ''}
             </div>
             <div class="paused-tourney-actions">
               <button type="button" class="btn-paused-resume" data-room="${safeRoom}" onclick="resumePausedTournamentFromLobby(this.dataset.room)">Resume</button>
