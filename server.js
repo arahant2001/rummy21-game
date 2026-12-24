@@ -130,7 +130,7 @@ const ROOM_INACTIVITY_TIMEOUT_MS = Math.max(
   1000,
   parseInt(process.env.ROOM_INACTIVITY_TIMEOUT_MS || String(60 * 60 * 1000), 10) || (60 * 60 * 1000)
 );
-const PAUSED_TOURNAMENT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const PAUSED_TOURNAMENT_TTL_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 
 // --- Player Auth (Google via Firebase ID Token + Email/Password) & Chips API ---
 const USER_SESSION_COOKIE = 'rummy_session';
@@ -629,31 +629,33 @@ app.post('/api/tournaments/paused/:roomId/end', async (req, res) => {
   }
   const existing = await authStore.getPausedTournament(roomId);
   if (!existing) {
-    return res.status(404).json({ error: 'Paused tournament not found or already resumed.' });
+    return res.status(404).json({ error: 'Saved table not found or already resumed.' });
   }
   if (!existing.hostUserId || existing.hostUserId !== current.id) {
-    return res.status(403).json({ error: 'Only the tournament host can end and refund this saved tournament.' });
+    return res.status(403).json({ error: 'Only the host can end and delete this saved table.' });
   }
   // Atomically delete first so concurrent calls can never double-refund the pot
   const removed = await authStore.deletePausedTournament(roomId);
   if (!removed) {
-    return res.status(404).json({ error: 'Paused tournament was already ended or resumed.' });
+    return res.status(404).json({ error: 'Saved table was already ended or resumed.' });
   }
   const state = removed.state || {};
+  const isTourney = Boolean(state.rules?.eliminationEnabled);
+  const modeLabel = isTourney ? 'tournament' : 'table';
   let refundedPotAmt = 0;
   if (state.tournamentPotActive && !state.tournamentPotAwarded && Number(state.tournamentPot) > 0 && Array.isArray(state.tournamentPotContributors) && state.tournamentPotContributors.length > 0) {
     const r = await authStore.refundTournamentPot({
       roomId,
       contributions: state.tournamentPotContributors,
-      reason: `Saved tournament ${roomId} ended by ${current.displayName} — Tournament Pot refund`
+      reason: `Saved ${modeLabel} ${roomId} ended by ${current.displayName} — Tournament Pot refund`
     });
     refundedPotAmt = r.refundedTotal || 0;
   }
   const liveRoom = rooms.get(roomId);
   if (liveRoom && liveRoom.status === 'PAUSED') {
     const closeMsg = refundedPotAmt > 0
-      ? `${current.displayName} ended the paused tournament. Tournament Pot (${refundedPotAmt} Chips) was refunded to players.`
-      : `${current.displayName} ended the paused tournament.`;
+      ? `${current.displayName} ended the saved ${modeLabel}. Tournament Pot (${refundedPotAmt} Chips) was refunded to players.`
+      : `${current.displayName} ended the saved ${modeLabel}.`;
     (liveRoom.players || []).forEach(p => {
       if (p.ws && p.ws.readyState === WebSocket.OPEN) {
         try { p.ws.send(JSON.stringify({ type: 'ROOM_CLOSED', message: closeMsg })); } catch (_) {}
@@ -1127,10 +1129,35 @@ function touchRoomActivity(room) {
   }
   room.inactivityTimer = setTimeout(() => {
     if (!rooms.has(room.id) || rooms.get(room.id) !== room) return;
-    // Paused tournaments are persisted in DB until 7-day expiry: drop only the idle in-memory copy without refunding
+    // Paused/saved tables are persisted in DB until 14-day expiry: drop only the idle in-memory copy without refunding
     if (room.status === 'PAUSED') {
       clearRoomTimers(room);
       rooms.delete(room.id);
+      return;
+    }
+    // Auto-save idle ROUND_OVER tables (unfinished) so groups never lose their scoreboard or seats
+    if (room.status === 'ROUND_OVER' && !room.tournamentFinished && !room._savingPaused) {
+      void pauseAndSaveRoom(room, { pausedByName: 'Auto-saved (idle 1 hr)', autoSaved: true })
+        .catch(err => {
+          console.error('[saved-table] Auto-save failed on inactivity timeout:', room.id, err?.message || err);
+          if (!rooms.has(room.id) || rooms.get(room.id) !== room) return;
+          if (room.tournamentPotActive && !room.tournamentPotAwarded && room.tournamentPot > 0 && Array.isArray(room.tournamentPotContributors) && room.tournamentPotContributors.length > 0) {
+            void refundRoomTournamentPot(room, `Table "${room.id}" inactivity timeout — Tournament Pot refund`).catch(() => {});
+          }
+          (room.players || []).forEach(p => {
+            if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+              try {
+                p.ws.send(JSON.stringify({
+                  type: 'ROOM_CLOSED',
+                  reason: 'inactivity_timeout',
+                  message: `Table "${room.id}" was closed after 1 hour of inactivity.`
+                }));
+              } catch (_) {}
+            }
+          });
+          clearRoomTimers(room);
+          rooms.delete(room.id);
+        });
       return;
     }
     if (room.tournamentPotActive && !room.tournamentPotAwarded && room.tournamentPot > 0 && Array.isArray(room.tournamentPotContributors) && room.tournamentPotContributors.length > 0) {
@@ -1215,7 +1242,71 @@ function clearPendingJoinRequests(room, message) {
   }
 }
 
-function serializePausedTournament(room) {
+function summarizeServerHonorsDetails(details) {
+  if (!details || typeof details !== 'object') return '';
+  const bits = [];
+  if (details.chourangis > 0) bits.push(`${details.chourangis} Chourangi`);
+  if (details.marriages > 0) bits.push(`${details.marriages} Marriage${details.marriages > 1 ? 's' : ''}`);
+  if (details.tiplus > 0) bits.push(`${details.tiplus} Pukka Joker${details.tiplus > 1 ? 's' : ''}`);
+  if (details.poochies > 0) bits.push(`${details.poochies} Poochie${details.poochies > 1 ? 's' : ''}`);
+  if (details.paplus > 0) bits.push(`${details.paplus} Paplu${details.paplus > 1 ? 's' : ''}`);
+  if (details.tuplus > 0) bits.push(`${details.tuplus} Taplu${details.tuplus > 1 ? 's' : ''}`);
+  return bits.slice(0, 2).join(', ');
+}
+
+function updateRoomSessionHighlights(room, resultPayload) {
+  if (!room || !resultPayload) return;
+  if (!room.sessionHighlights || typeof room.sessionHighlights !== 'object') {
+    room.sessionHighlights = {
+      handsRecorded: 0,
+      topHonorsHand: null,
+      biggestWin: null,
+      lastWinner: null,
+      lastSeenHandKey: null
+    };
+  }
+  const hl = room.sessionHighlights;
+  const handNum = Number(resultPayload.handNumber || room.handNumber || 1) || 1;
+  const winnerName = String(resultPayload.winnerName || '').trim();
+  const honorsTotal = Number(resultPayload.winnerMaal?.total || 0);
+  const key = `${room.id}_${handNum}_${resultPayload.winnerId || winnerName}_${honorsTotal}`;
+  if (hl.lastSeenHandKey === key) return;
+  hl.lastSeenHandKey = key;
+  hl.handsRecorded = Math.max(Number(hl.handsRecorded || 0) + 1, handNum);
+
+  const summary = summarizeServerHonorsDetails(resultPayload.winnerMaal?.details);
+  if (winnerName && honorsTotal > 0 && (!hl.topHonorsHand || honorsTotal > hl.topHonorsHand.pts)) {
+    hl.topHonorsHand = {
+      playerName: winnerName,
+      pts: honorsTotal,
+      handNumber: handNum,
+      summary: summary || 'Honors haul'
+    };
+  }
+  const winnerResult = Array.isArray(resultPayload.results)
+    ? resultPayload.results.find(r => r && (r.playerId === resultPayload.winnerId || r.name === winnerName))
+    : null;
+  const winChips = Number(winnerResult?.chipsDelta || 0);
+  const opponentsHaul = Array.isArray(resultPayload.results)
+    ? resultPayload.results.reduce((acc, r) => {
+      if (!r || r.name === winnerName || (resultPayload.winnerId && r.playerId === resultPayload.winnerId)) return acc;
+      return acc + Math.max(0, Number(r.maalOwed ?? r.honorsOwed ?? 0)) + Math.max(0, Number(r.deadwood ?? r.drop ?? 0));
+    }, 0)
+    : 0;
+  if (winnerName && opponentsHaul > 0 && (!hl.biggestWin || opponentsHaul > hl.biggestWin.pts)) {
+    hl.biggestWin = {
+      playerName: winnerName,
+      pts: opponentsHaul,
+      chipsDelta: winChips,
+      handNumber: handNum
+    };
+  }
+  if (winnerName) {
+    hl.lastWinner = { name: winnerName, handNumber: handNum, honorsPts: honorsTotal };
+  }
+}
+
+function serializePausedTournament(room, meta = {}) {
   const rConfig = sanitizeRules(room.rules || DEFAULT_RULES);
   const creatorPlayer = (room.players || []).find(p => p && p.id === room.creatorId) || null;
   const hostUserId = room.creatorUserId || creatorPlayer?.userId || null;
@@ -1226,6 +1317,7 @@ function serializePausedTournament(room) {
   Object.entries(room.sessionScores || {}).forEach(([k, sc]) => {
     if (sc && typeof sc === 'object') cleanSessionScores[k] = { ...sc };
   });
+  const pausedByName = meta.pausedByName || room.pausedByName || null;
   return {
     hostUserId,
     hostName,
@@ -1237,6 +1329,7 @@ function serializePausedTournament(room) {
       creatorUserId: hostUserId,
       createdAt: room.createdAt || Date.now(),
       startedAt: room.startedAt || Date.now(),
+      pausedByName,
       rules: rConfig,
       handNumber: Number(room.handNumber) || 1,
       starterIndex: Number(room.starterIndex) || 0,
@@ -1251,6 +1344,7 @@ function serializePausedTournament(room) {
         ? room.tournamentPotContributors.map(c => ({ userId: c.userId, name: c.name, amount: Math.max(0, Math.floor(Number(c.amount) || 0)) }))
         : [],
       sessionScores: cleanSessionScores,
+      sessionHighlights: room.sessionHighlights ? JSON.parse(JSON.stringify(room.sessionHighlights)) : null,
       lastRoundResult: room.lastRoundResult ? JSON.parse(JSON.stringify(room.lastRoundResult)) : null,
       players: seatedPlayers.map(p => ({
         id: p.id,
@@ -1268,6 +1362,7 @@ function serializePausedTournament(room) {
 function hydratePausedTournament(rec) {
   const st = rec?.state || {};
   const rConfig = sanitizeRules(st.rules || DEFAULT_RULES);
+  const isTourney = Boolean(rConfig.eliminationEnabled);
   const players = (Array.isArray(st.players) ? st.players : []).map(p => ({
     id: p.id,
     name: p.name,
@@ -1301,6 +1396,7 @@ function hydratePausedTournament(rec) {
     handStartedAt: null,
     lastActivityAt: Date.now(),
     pausedAt: rec.pausedAt || new Date().toISOString(),
+    pausedByName: st.pausedByName || null,
     expiresAt: rec.expiresAt || new Date(Date.now() + PAUSED_TOURNAMENT_TTL_MS).toISOString(),
     rules: rConfig,
     players,
@@ -1323,11 +1419,64 @@ function hydratePausedTournament(rec) {
     tournamentPotAwarded: Boolean(st.tournamentPotAwarded),
     tournamentPotContributors: Array.isArray(st.tournamentPotContributors) ? [...st.tournamentPotContributors] : [],
     sessionScores: (st.sessionScores && typeof st.sessionScores === 'object') ? { ...st.sessionScores } : {},
+    sessionHighlights: (st.sessionHighlights && typeof st.sessionHighlights === 'object') ? JSON.parse(JSON.stringify(st.sessionHighlights)) : null,
     lastRoundResult: st.lastRoundResult || null,
-    lastAction: `Tournament paused after Hand #${Number(st.handNumber ?? rec.handNumber) || 1}. Waiting for players to resume.`,
+    lastAction: `${isTourney ? 'Tournament' : 'Table'} paused after Hand #${Number(st.handNumber ?? rec.handNumber) || 1}. Waiting for players to resume.`,
     _countedSessionUserIds: new Set(players.map(p => p.userId).filter(Boolean)),
     _countedGuestNames: new Set(players.filter(p => !p.userId).map(p => normalizePlayerName(p.name)))
   };
+}
+
+async function pauseAndSaveRoom(room, { pausedByName = null, autoSaved = false } = {}) {
+  if (!room || room._savingPaused) return null;
+  room._savingPaused = true;
+  try {
+    const isTourney = Boolean(room.rules?.eliminationEnabled);
+    const modeTitle = isTourney ? 'Tournament' : 'Table';
+    const expiresAtDate = new Date(Date.now() + PAUSED_TOURNAMENT_TTL_MS);
+    const snapshot = serializePausedTournament(room, { pausedByName });
+    await authStore.savePausedTournament({
+      roomId: room.id,
+      hostUserId: snapshot.hostUserId,
+      hostName: snapshot.hostName,
+      isChipsTable: Boolean(room.rules?.isChipsTable),
+      tournamentPot: Number(room.tournamentPot) || 0,
+      handNumber: Number(room.handNumber) || 1,
+      playerUserIds: snapshot.playerUserIds,
+      state: snapshot.state,
+      expiresAt: expiresAtDate
+    });
+    const potMsg = room.tournamentPotActive && !room.tournamentPotAwarded && Number(room.tournamentPot) > 0
+      ? ` Buy-In pot (${Number(room.tournamentPot).toLocaleString()} Chips) stays safely frozen.`
+      : '';
+    const whoBit = autoSaved
+      ? ' after 1 hour idle'
+      : (pausedByName ? ` by ${pausedByName}` : '');
+    const pausedMsg = `⏸️ ${modeTitle} "${room.id}" saved${whoBit} after Hand #${room.handNumber || 1}.${potMsg} Rejoin anytime within 14 days using code "${room.id}".`;
+    (room.players || []).forEach(p => {
+      if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+        try {
+          p.ws.send(JSON.stringify({
+            type: 'TOURNAMENT_PAUSED',
+            roomId: room.id,
+            handNumber: Number(room.handNumber) || 1,
+            potAmount: Number(room.tournamentPot) || 0,
+            isTournament: isTourney,
+            autoSaved: Boolean(autoSaved),
+            pausedByName: pausedByName || null,
+            expiresAt: expiresAtDate.toISOString(),
+            message: pausedMsg
+          }));
+        } catch (_) {}
+      }
+    });
+    clearPendingJoinRequests(room, `${modeTitle} "${room.id}" was paused & saved. Rejoin with code "${room.id}" to request a seat while paused.`);
+    clearRoomTimers(room);
+    rooms.delete(room.id);
+    return { expiresAtDate, pausedMsg };
+  } finally {
+    room._savingPaused = false;
+  }
 }
 
 let _cleanupPausedInFlight = null;
@@ -1337,6 +1486,8 @@ async function cleanupExpiredPausedTournaments() {
     const expiredList = await authStore.popExpiredPausedTournaments();
     for (const rec of expiredList) {
       const st = rec?.state || {};
+      const isTourney = Boolean(st.rules?.eliminationEnabled);
+      const modeLabel = isTourney ? 'tournament' : 'table';
       const liveRoom = rooms.get(rec.roomId);
       if (liveRoom && liveRoom.status === 'PAUSED') {
         (liveRoom.players || []).forEach(p => {
@@ -1345,7 +1496,7 @@ async function cleanupExpiredPausedTournaments() {
               p.ws.send(JSON.stringify({
                 type: 'ROOM_CLOSED',
                 reason: 'paused_expired',
-                message: `Saved tournament "${rec.roomId}" expired after 7 days.${st.tournamentPotActive && !st.tournamentPotAwarded && Number(st.tournamentPot) > 0 ? ' Buy-In Pot was refunded.' : ''}`
+                message: `Saved ${modeLabel} "${rec.roomId}" expired after 14 days.${st.tournamentPotActive && !st.tournamentPotAwarded && Number(st.tournamentPot) > 0 ? ' Buy-In Pot was refunded.' : ''}`
               }));
             } catch (_) {}
           }
@@ -1357,7 +1508,7 @@ async function cleanupExpiredPausedTournaments() {
         await authStore.refundTournamentPot({
           roomId: rec.roomId,
           contributions: st.tournamentPotContributors,
-          reason: `Paused tournament ${rec.roomId} expired after 7 days — Buy-In Pot refund`
+          reason: `Saved ${modeLabel} ${rec.roomId} expired after 14 days — Buy-In Pot refund`
         }).catch(err => {
           console.error('[paused-tournament] Failed to refund expired pot:', rec.roomId, err?.message || 'Unknown error');
         });
@@ -1430,7 +1581,9 @@ function getSafeRoom(room) {
     creatorName: room.creatorName || null,
     creatorUserId: room.creatorUserId || null,
     pausedAt: room.pausedAt || null,
+    pausedByName: room.pausedByName || null,
     expiresAt: room.expiresAt || null,
+    sessionHighlights: room.sessionHighlights || null,
     maxPlayers: getMaxPlayersForRules(rConfig),
     resolvedDecks: resolveDeckCount(rConfig, Math.max(2, (room.players || []).filter(p => p && !p.isEliminated && !p.hasLeft).length)),
     rules: rConfig,
@@ -2046,6 +2199,7 @@ async function finalizeRound(userRoom) {
       readyPlayers: []
     };
     userRoom.lastRoundResult = resultPayload;
+    updateRoomSessionHighlights(userRoom, resultPayload);
 
     userRoom.players.forEach(p => {
       if (p.ws && p.ws.readyState === WebSocket.OPEN) {
@@ -2295,11 +2449,12 @@ wss.on('connection', (ws, req) => {
             if (expMs > 0 && expMs <= Date.now()) {
               await cleanupExpiredPausedTournaments().catch(() => {});
             } else if (!isRejoin && intent === 'create') {
+              const modeLabel = pausedRec.state?.rules?.eliminationEnabled ? 'tournament' : 'table';
               ws.send(JSON.stringify({
                 type: 'ROOM_EXISTS',
                 roomId,
                 creatorName: pausedRec.hostName || null,
-                message: `A paused tournament "${roomId}" is saved with this room code${pausedRec.hostName ? ` (hosted by ${pausedRec.hostName})` : ''}. Switch to Join Table to resume it, or choose a different room code.`
+                message: `A saved ${modeLabel} "${roomId}" is using this room code${pausedRec.hostName ? ` (hosted by ${pausedRec.hostName})` : ''}. Switch to Join Table to resume it, or choose a different room code.`
               }));
               return;
             } else {
@@ -3485,73 +3640,43 @@ wss.on('connection', (ws, req) => {
       }
 
       if (data.type === 'PAUSE_TOURNAMENT' && userRoom) {
-        if (!userRoom.rules?.eliminationEnabled || userRoom.tournamentFinished) {
+        if (userRoom.tournamentFinished) {
           if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'Only active tournaments can be paused and saved.' }));
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'This tournament has already finished.' }));
           }
           return;
         }
         if (userRoom.status !== 'ROUND_OVER') {
           if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'Finish the current hand first before pausing the tournament.' }));
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'Finish the current hand first before pausing and saving the table.' }));
           }
           return;
         }
-        if (!isRoomHost(userRoom, playerId, socketAuthUser)) {
+        const pauser = (userRoom.players || []).find(p => p && p.id === playerId && !p.hasLeft && !p.isEliminated);
+        if (!pauser) {
           if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: `Only ${userRoom.creatorName || 'the host'} can pause and save the tournament.` }));
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'Only active seated players can pause and save the table.' }));
           }
           return;
         }
-        const expiresAtDate = new Date(Date.now() + PAUSED_TOURNAMENT_TTL_MS);
-        const snapshot = serializePausedTournament(userRoom);
         try {
-          await authStore.savePausedTournament({
-            roomId: userRoom.id,
-            hostUserId: snapshot.hostUserId,
-            hostName: snapshot.hostName,
-            isChipsTable: Boolean(userRoom.rules?.isChipsTable),
-            tournamentPot: Number(userRoom.tournamentPot) || 0,
-            handNumber: Number(userRoom.handNumber) || 1,
-            playerUserIds: snapshot.playerUserIds,
-            state: snapshot.state,
-            expiresAt: expiresAtDate
-          });
+          await pauseAndSaveRoom(userRoom, { pausedByName: pauser.name || 'Player', autoSaved: false });
         } catch (err) {
-          console.error('[paused-tournament] Failed to save tournament:', err?.message || 'Unknown error');
+          console.error('[paused-tournament] Failed to save table:', err?.message || 'Unknown error');
           if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'Could not save tournament right now. Please try again.' }));
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'Could not save table right now. Please try again.' }));
           }
-          return;
         }
-        const potMsg = userRoom.tournamentPotActive && !userRoom.tournamentPotAwarded && Number(userRoom.tournamentPot) > 0
-          ? ` Buy-In pot (${Number(userRoom.tournamentPot).toLocaleString()} Chips) stays safely frozen.`
-          : '';
-        const pausedMsg = `⏸️ Tournament "${userRoom.id}" paused & saved after Hand #${userRoom.handNumber || 1}.${potMsg} Rejoin anytime within 7 days using code "${userRoom.id}".`;
-        userRoom.players.forEach(p => {
-          if (p.ws && p.ws.readyState === WebSocket.OPEN) {
-            try {
-              p.ws.send(JSON.stringify({
-                type: 'TOURNAMENT_PAUSED',
-                roomId: userRoom.id,
-                handNumber: Number(userRoom.handNumber) || 1,
-                potAmount: Number(userRoom.tournamentPot) || 0,
-                expiresAt: expiresAtDate.toISOString(),
-                message: pausedMsg
-              }));
-            } catch (_) {}
-          }
-        });
-        clearPendingJoinRequests(userRoom, `Tournament "${userRoom.id}" was paused & saved. Rejoin with code "${userRoom.id}" to request a seat while paused.`);
-        clearRoomTimers(userRoom);
-        rooms.delete(userRoom.id);
         return;
       }
 
       if (data.type === 'RESUME_TOURNAMENT' && userRoom && userRoom.status === 'PAUSED') {
+        const isTourney = Boolean(userRoom.rules?.eliminationEnabled);
+        const modeLabel = isTourney ? 'tournament' : 'table';
+        const modeTitle = isTourney ? 'Tournament' : 'Table';
         if (!isRoomHost(userRoom, playerId, socketAuthUser)) {
           if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: `Only ${userRoom.creatorName || 'the host'} can resume the tournament.` }));
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: `Only ${userRoom.creatorName || 'the host'} can resume the ${modeLabel}.` }));
           }
           return;
         }
@@ -3560,7 +3685,7 @@ wss.on('connection', (ws, req) => {
         const offlineSurviving = surviving.filter(p => !p.ws || p.ws.readyState !== WebSocket.OPEN);
         if (onlineSurviving.length < 2) {
           if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'At least 2 active players must be online to resume the tournament.' }));
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: `At least 2 active players must be online to resume the ${modeLabel}.` }));
           }
           return;
         }
@@ -3577,7 +3702,7 @@ wss.on('connection', (ws, req) => {
         const claimedForResume = await authStore.deletePausedTournament(userRoom.id).catch(() => null);
         if (!claimedForResume) {
           if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: 'This paused tournament was already resumed or ended.' }));
+            ws.send(JSON.stringify({ type: 'INVALID_MOVE', message: `This saved ${modeLabel} was already resumed or ended.` }));
           }
           return;
         }
@@ -3588,9 +3713,10 @@ wss.on('connection', (ws, req) => {
           }
         }
         userRoom.pausedAt = null;
+        userRoom.pausedByName = null;
         userRoom.expiresAt = null;
         userRoom.status = 'ROUND_OVER';
-        userRoom.lastAction = `▶️ Tournament resumed by ${userRoom.creatorName || 'Host'}!`;
+        userRoom.lastAction = `▶️ ${modeTitle} resumed by ${userRoom.creatorName || 'Host'}!`;
         dealNextHand(userRoom);
         broadcastRoom(userRoom);
         return;
@@ -3901,10 +4027,11 @@ wss.on('connection', (ws, req) => {
 
         if (userRoom.status === 'PAUSED') {
           leavingPlayer.ws = null;
+          const modeLabel = userRoom.rules?.eliminationEnabled ? 'tournament' : 'table';
           if (ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({
               type: 'SESSION_LEFT',
-              message: `Left paused tournament "${userRoom.id}". Your seat and scores remain safely saved for 7 days.`
+              message: `Left saved ${modeLabel} "${userRoom.id}". Your seat and scores remain safely saved for 14 days.`
             }));
           }
           broadcastRoom(userRoom);

@@ -3429,6 +3429,104 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
   font-weight: 700;
   color: #f8fafc;
 }
+.session-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.session-highlight-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: linear-gradient(155deg, rgba(217, 182, 92, 0.12), rgba(10, 29, 21, 0.72));
+  border: 1px solid rgba(217, 182, 92, 0.28);
+  min-width: 0;
+}
+.session-highlight-card.is-wins {
+  background: linear-gradient(155deg, rgba(50, 197, 138, 0.14), rgba(10, 29, 21, 0.72));
+  border-color: rgba(50, 197, 138, 0.32);
+}
+.session-highlight-card.is-leader {
+  background: linear-gradient(155deg, rgba(251, 191, 36, 0.15), rgba(10, 29, 21, 0.72));
+  border-color: rgba(251, 191, 36, 0.34);
+}
+.session-highlight-icon {
+  font-size: 18px;
+  line-height: 1.1;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.session-highlight-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.session-highlight-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #cbd5e1;
+}
+.session-highlight-value {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fef08a;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.session-highlight-card.is-wins .session-highlight-value {
+  color: #7eedba;
+}
+.session-highlight-sub {
+  font-size: 11px;
+  color: #9db0a7;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.session-summary-banner {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(217, 182, 92, 0.2), rgba(50, 197, 138, 0.14));
+  border: 1px solid rgba(217, 182, 92, 0.45);
+  color: #fef08a;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+.session-summary-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.session-summary-btn-secondary {
+  min-height: 38px;
+  padding: 6px 20px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.session-summary-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.34);
+}
 .tourney-status-cell {
   min-width: 155px;
 }
@@ -6259,6 +6357,14 @@ input.input-highlight-warning {
             <span class="table-menu-item-left"><span id="layoutModeIcon" class="table-menu-item-icon">🖥️</span><span>Layout</span></span>
             <span id="layoutModeLabel" class="table-menu-pill">Standard</span>
           </button>
+          <button id="btnTurnAlertsToggle" type="button" class="table-menu-item coach-toggle-btn is-active" role="menuitem" onclick="toggleTurnAlertsSetting()" title="Chime, vibrate, and flash browser tab title when it becomes your turn">
+            <span class="table-menu-item-left"><span id="turnAlertsToggleIcon" class="table-menu-item-icon">🔔</span><span>Turn Alerts</span></span>
+            <span id="turnAlertsToggleLabel" class="table-menu-pill">ON</span>
+          </button>
+          <button id="btnBrowserNotifyEnable" type="button" class="table-menu-item" role="menuitem" style="display:none;" onclick="closeTableMenu(); requestTurnNotificationPermission();" title="Allow optional desktop notification when your turn starts in a background tab">
+            <span class="table-menu-item-left"><span class="table-menu-item-icon">💬</span><span>Tab Pop-up</span></span>
+            <span id="browserNotifyLabel" class="table-menu-pill">Allow</span>
+          </button>
           <div class="table-menu-divider"></div>
           <div class="table-menu-group-label">Account</div>
           <button id="gameAuthBtn" type="button" class="table-menu-item" role="menuitem" onclick="closeTableMenu(); openAccountOrAuthModal();" title="View your account &amp; Chips balance">
@@ -6267,6 +6373,10 @@ input.input-highlight-warning {
           </button>
           <div class="table-menu-divider"></div>
           <div class="table-menu-group-label">Exit</div>
+          <button id="btnMenuPauseTable" type="button" class="table-menu-item" role="menuitem" style="display:none; color:#fef08a;" onclick="closeTableMenu(); promptPauseTournament();" title="Save this table between hands so everyone can resume within 14 days">
+            <span class="table-menu-item-left"><span class="table-menu-item-icon">⏸️</span><span>Pause &amp; Save</span></span>
+            <span class="table-menu-pill">14d</span>
+          </button>
           <button id="btnLeaveSession" type="button" class="table-menu-item btn-menu-leave" role="menuitem" onclick="closeTableMenu(); promptLeaveSession();" title="Leave session and return to start screen">
             <span class="table-menu-item-left"><span class="table-menu-item-icon">🚪</span><span>Leave Table</span></span>
           </button>
@@ -6540,7 +6650,7 @@ input.input-highlight-warning {
         <span id="btnContinueResultsText"><b>Continue</b><small class="action-sub">next hand</small></span>
       </button>
       <button id="btnPauseTournamentResults" type="button" class="btn-action" style="display:none; background:rgba(217,182,92,0.16); border:1px solid rgba(241,210,122,0.55); color:#fef08a;" onclick="promptPauseTournament()">
-        <span><b>⏸️ Pause &amp; Save</b><small class="action-sub">resume within 7 days</small></span>
+        <span><b>⏸️ Pause &amp; Save</b><small class="action-sub">resume within 14 days</small></span>
       </button>
       <button id="btnReturnLobbyResults" type="button" class="btn-action" style="display:none; background:rgba(255,255,255,0.08); border:1px solid rgba(217,182,92,0.45); color:#f1d27a;" onclick="returnToLobbyFromPractice()">
         <span><b>🏠 Return to Lobby</b><small class="action-sub">back to start screen</small></span>
@@ -6555,7 +6665,7 @@ input.input-highlight-warning {
 <!-- Paused Tournament Resume Waiting Room Modal -->
 <div id="pausedTournamentModal" class="modal" style="display:none;">
   <div class="modal-content paused-modal-content">
-    <h2 id="pausedModalTitle" class="modal-winner" style="margin:0; font-size:22px;">⏸️ Tournament Paused</h2>
+    <h2 id="pausedModalTitle" class="modal-winner" style="margin:0; font-size:22px;">⏸️ Table Paused</h2>
     <div id="pausedModalSummary" class="paused-summary-bar"></div>
     <div style="margin-top:16px;">
       <h3 style="font-size:13px; margin-bottom:8px; color:var(--accent-gold-soft); text-transform:uppercase; letter-spacing:0.5px;">Saved Standings</h3>
@@ -6597,9 +6707,36 @@ input.input-highlight-warning {
       <button class="maal-modal-close" onclick="closeSessionScoresModal()" aria-label="Close">✕</button>
     </div>
     <div id="sessionModalBody" style="margin-top:14px;"></div>
-    <div style="margin-top:18px; display:flex; justify-content:center;">
-      <button class="btn-action btn-declare" style="min-height:38px; padding:6px 28px;" onclick="closeSessionScoresModal()">
-        <span><b>Close</b></span>
+    <div id="sessionModalActions" class="session-summary-actions">
+      <button id="btnSessionModalRematch" type="button" class="btn-action btn-declare" style="display:none; min-height:38px; padding:6px 24px;" onclick="rematchCurrentSession()">
+        <span><b>🔄 Rematch</b></span>
+      </button>
+      <button type="button" class="session-summary-btn-secondary" onclick="closeSessionScoresModal()">
+        Close
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- End-of-Session Highlights & Rematch Summary Modal -->
+<div id="sessionSummaryModal" class="modal" onclick="if(event.target===this) closeSessionSummaryModal()">
+  <div class="modal-content session-modal-content" style="max-width: 780px; width: 95vw;">
+    <div class="maal-modal-header">
+      <div class="maal-modal-title-group">
+        <h2 id="sessionSummaryTitle" class="modal-winner" style="margin:0; font-size:18px; display:flex; align-items:center; gap:8px;">
+          <span>🏁</span> Session Summary
+        </h2>
+        <span id="sessionSummarySubtitle" class="maal-modal-subtitle">Final highlights &amp; leaderboard</span>
+      </div>
+      <button class="maal-modal-close" onclick="closeSessionSummaryModal()" aria-label="Close">✕</button>
+    </div>
+    <div id="sessionSummaryBody" style="margin-top:14px;"></div>
+    <div class="session-summary-actions">
+      <button id="btnSummaryRematch" type="button" class="btn-action btn-declare" style="min-height:38px; padding:6px 24px;" onclick="rematchFromSessionSummary()">
+        <span><b>🔄 Rematch</b></span>
+      </button>
+      <button type="button" class="session-summary-btn-secondary" onclick="closeSessionSummaryModal()">
+        Back to Lobby
       </button>
     </div>
   </div>
@@ -7682,13 +7819,15 @@ input.input-highlight-warning {
     }
 
     // 4. Subtle, non-intrusive harmonic chime when it becomes the user's turn
-    async playTurn() {
-      if (!this.enabled) return;
-
-      // Subtle tactile haptic cue for mobile devices
-      if (typeof navigator !== 'undefined' && navigator.vibrate) {
-        try { navigator.vibrate(35); } catch (_) {}
+    async playTurn(opts = {}) {
+      const isBg = Boolean(opts && opts.background);
+      const allowHaptic = Boolean(this.enabled || (isBg && typeof turnAlertsEnabled !== 'undefined' && turnAlertsEnabled));
+      // Subtle tactile haptic cue for mobile devices (stronger pulse when tab is backgrounded)
+      if (allowHaptic && typeof navigator !== 'undefined' && navigator.vibrate) {
+        try { navigator.vibrate(isBg ? [70, 50, 70] : 35); } catch (_) {}
       }
+
+      if (!this.enabled) return;
 
       const isReady = await this.ensureActive();
       if (!isReady || !this.ctx) return;
@@ -7697,8 +7836,8 @@ input.input-highlight-warning {
         const now = this.ctx.currentTime;
         // Warm ascending major fifth chime: C5 (523.25Hz) -> G5 (783.99Hz)
         const notes = [
-          { freq: 523.25, startOffset: 0, duration: 0.32, peakGain: 0.065 },
-          { freq: 783.99, startOffset: 0.085, duration: 0.38, peakGain: 0.075 }
+          { freq: 523.25, startOffset: 0, duration: 0.32, peakGain: isBg ? 0.08 : 0.065 },
+          { freq: 783.99, startOffset: 0.085, duration: 0.38, peakGain: isBg ? 0.095 : 0.075 }
         ];
 
         notes.forEach(({ freq, startOffset, duration, peakGain }) => {
@@ -7746,6 +7885,122 @@ input.input-highlight-warning {
     }
   }
 
+  const TURN_ALERTS_STORAGE_KEY = 'rummy_turn_alerts_enabled';
+  const BASE_DOCUMENT_TITLE = document.title || '21 Card Rummy • Open Table';
+  let turnAlertsEnabled = true;
+  try {
+    const savedTurnAlerts = localStorage.getItem(TURN_ALERTS_STORAGE_KEY);
+    if (savedTurnAlerts === '0' || savedTurnAlerts === 'false') {
+      turnAlertsEnabled = false;
+    }
+  } catch (_) {}
+  let turnTabAlertTimer = null;
+  let turnTabAlertPhase = false;
+  let activeTurnNotification = null;
+  let wasGroupingAlerted = false;
+
+  function canUseBrowserNotifications() {
+    return typeof window !== 'undefined' && typeof Notification === 'function';
+  }
+
+  function syncTurnAlertsMenuUI() {
+    const btn = document.getElementById('btnTurnAlertsToggle');
+    const icon = document.getElementById('turnAlertsToggleIcon');
+    const label = document.getElementById('turnAlertsToggleLabel');
+    if (btn) {
+      btn.classList.toggle('is-active', Boolean(turnAlertsEnabled));
+      btn.setAttribute('aria-pressed', String(Boolean(turnAlertsEnabled)));
+    }
+    if (icon) icon.textContent = turnAlertsEnabled ? '🔔' : '🔕';
+    if (label) label.textContent = turnAlertsEnabled ? 'ON' : 'OFF';
+
+    const notifyBtn = document.getElementById('btnBrowserNotifyEnable');
+    if (notifyBtn) {
+      const showPromptBtn = Boolean(turnAlertsEnabled && canUseBrowserNotifications() && Notification.permission === 'default');
+      notifyBtn.style.display = showPromptBtn ? 'flex' : 'none';
+    }
+  }
+
+  function stopTurnTabAlert() {
+    if (turnTabAlertTimer) {
+      clearInterval(turnTabAlertTimer);
+      turnTabAlertTimer = null;
+    }
+    turnTabAlertPhase = false;
+    if (document.title !== BASE_DOCUMENT_TITLE) {
+      document.title = BASE_DOCUMENT_TITLE;
+    }
+    if (activeTurnNotification) {
+      try { activeTurnNotification.close(); } catch (_) {}
+      activeTurnNotification = null;
+    }
+  }
+
+  function startTurnTabAlert(label = 'Your Turn', bodyText = 'Tap to return to your 21 Card Rummy table.') {
+    if (!turnAlertsEnabled) return;
+    const isBackground = Boolean(document.hidden || !document.hasFocus());
+    if (!isBackground) return;
+
+    stopTurnTabAlert();
+    const shortTitle = `(${label}!) ${BASE_DOCUMENT_TITLE}`;
+    const altTitle = `⚡ ${label} — 21 Card Rummy`;
+    document.title = shortTitle;
+    turnTabAlertPhase = true;
+    turnTabAlertTimer = setInterval(() => {
+      if (!turnAlertsEnabled || (!document.hidden && document.hasFocus())) {
+        stopTurnTabAlert();
+        return;
+      }
+      turnTabAlertPhase = !turnTabAlertPhase;
+      document.title = turnTabAlertPhase ? shortTitle : altTitle;
+    }, 1200);
+
+    if (canUseBrowserNotifications() && Notification.permission === 'granted') {
+      try {
+        activeTurnNotification = new Notification(`${label} — 21 Card Rummy`, {
+          body: bodyText,
+          tag: 'rummy21-turn-alert',
+          renotify: true
+        });
+        activeTurnNotification.onclick = () => {
+          try { window.focus(); } catch (_) {}
+          stopTurnTabAlert();
+        };
+      } catch (_) {}
+    }
+  }
+
+  function toggleTurnAlertsSetting() {
+    turnAlertsEnabled = !turnAlertsEnabled;
+    try {
+      localStorage.setItem(TURN_ALERTS_STORAGE_KEY, turnAlertsEnabled ? '1' : '0');
+    } catch (_) {}
+    if (!turnAlertsEnabled) {
+      stopTurnTabAlert();
+    }
+    syncTurnAlertsMenuUI();
+  }
+
+  async function requestTurnNotificationPermission() {
+    if (!canUseBrowserNotifications()) return;
+    try {
+      const result = await Notification.requestPermission();
+      if (result === 'granted') {
+        try {
+          new Notification('Turn alerts enabled', {
+            body: 'We will nudge you here when it is your turn.',
+            tag: 'rummy21-turn-alert'
+          });
+        } catch (_) {}
+      }
+    } catch (_) {}
+    syncTurnAlertsMenuUI();
+  }
+
+  window.toggleTurnAlertsSetting = toggleTurnAlertsSetting;
+  window.requestTurnNotificationPermission = requestTurnNotificationPermission;
+  syncTurnAlertsMenuUI();
+
   const soundSystem = new SoundSystem();
   function toggleSoundSetting() {
     soundSystem.toggle();
@@ -7766,9 +8021,13 @@ input.input-highlight-warning {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       soundSystem.unlock();
+      stopTurnTabAlert();
     }
   });
-  window.addEventListener('focus', () => soundSystem.unlock());
+  window.addEventListener('focus', () => {
+    soundSystem.unlock();
+    stopTurnTabAlert();
+  });
 
   let ws;
   let roomState = null;
@@ -7805,6 +8064,17 @@ input.input-highlight-warning {
     lastDeclDragNotice = null;
   }
   let globalSessionScores = [];
+  function createEmptySessionHighlights() {
+    return {
+      handsRecorded: 0,
+      topHonorsHand: null,
+      biggestWin: null,
+      lastWinner: null,
+      lastSeenHandKey: null
+    };
+  }
+  let sessionHighlights = createEmptySessionHighlights();
+  let lastSessionSummarySnapshot = null;
   let demoHandNumber = 1;
   let demoStarterIndex = 0;
   let demoReadyPlayers = new Set();
@@ -7817,17 +8087,48 @@ input.input-highlight-warning {
   let lastTurnSoundTime = 0;
 
   function checkAndTriggerTurnSound() {
-    if (!roomState || roomState.status !== 'PLAYING') {
+    if (!roomState) {
       wasMyTurn = false;
+      wasGroupingAlerted = false;
+      stopTurnTabAlert();
+      return;
+    }
+    if (roomState.status === 'GROUPING') {
+      wasMyTurn = false;
+      const myId = isDemo ? 'p_demo' : getMyPlayerId();
+      const me = (roomState.players || []).find(p => p.id === myId);
+      const needsSubmit = Boolean(me && !me.groupsSubmitted && !me.hasDropped && !me.isEliminated && !me.hasLeft);
+      if (needsSubmit && !wasGroupingAlerted) {
+        wasGroupingAlerted = true;
+        const isBackground = Boolean(document.hidden || !document.hasFocus());
+        if (isBackground && turnAlertsEnabled) {
+          soundSystem.playTurn({ background: true });
+          startTurnTabAlert('Submit Groups', 'A player declared! Arrange and submit your cards.');
+        }
+      } else if (!needsSubmit) {
+        stopTurnTabAlert();
+      }
+      return;
+    }
+    wasGroupingAlerted = false;
+    if (roomState.status !== 'PLAYING') {
+      wasMyTurn = false;
+      stopTurnTabAlert();
       return;
     }
     const isMyTurnNow = isCurrentPlayerMe();
+    const isBackground = Boolean(document.hidden || !document.hasFocus());
     const now = Date.now();
     if (isMyTurnNow && !wasMyTurn) {
       if (now - lastTurnSoundTime > 1200) {
         lastTurnSoundTime = now;
-        soundSystem.playTurn();
+        soundSystem.playTurn({ background: isBackground });
       }
+      if (isBackground) {
+        startTurnTabAlert('Your Turn', roomState.turnStage === 'DISCARD' ? 'It is your turn to discard.' : 'It is your turn to draw a card.');
+      }
+    } else if (!isMyTurnNow) {
+      stopTurnTabAlert();
     }
     wasMyTurn = Boolean(isMyTurnNow);
   }
@@ -8659,6 +8960,13 @@ input.input-highlight-warning {
     if (!menu || !trigger) return;
     const isOpen = menu.classList.toggle('is-open');
     trigger.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen) {
+      if (typeof syncTurnAlertsMenuUI === 'function') syncTurnAlertsMenuUI();
+      const menuPauseBtn = document.getElementById('btnMenuPauseTable');
+      if (menuPauseBtn && typeof canPauseCurrentTable === 'function') {
+        menuPauseBtn.style.display = canPauseCurrentTable() ? 'flex' : 'none';
+      }
+    }
   }
   window.closeTableMenu = closeTableMenu;
   window.toggleTableMenu = toggleTableMenu;
@@ -8953,7 +9261,7 @@ input.input-highlight-warning {
 
   function formatPausedExpiry(expiresAtIso) {
     const expMs = Date.parse(expiresAtIso || 0) || 0;
-    if (!expMs) return 'Expires in 7d';
+    if (!expMs) return 'Expires in 14d';
     const remMs = Math.max(0, expMs - Date.now());
     if (remMs <= 0) return 'Expiring soon';
     const totalHours = Math.floor(remMs / (60 * 60 * 1000));
@@ -8963,6 +9271,49 @@ input.input-highlight-warning {
     const mins = Math.max(1, Math.floor((remMs % (60 * 60 * 1000)) / 60000));
     return totalHours >= 1 ? `Expires in ${totalHours}h ${mins}m` : `Expires in ${mins}m`;
   }
+
+  function canPauseCurrentTable() {
+    if (isDemo || !roomState || roomState.status !== 'ROUND_OVER' || roomState.tournamentFinished) return false;
+    const myId = getMyPlayerId();
+    const me = (roomState.players || []).find(p => p && p.id === myId);
+    return Boolean(!me || (!me.hasLeft && !me.isEliminated));
+  }
+
+  async function copySavedTableInvite(roomId, btnEl = null) {
+    const code = String(roomId || '').trim().toUpperCase();
+    if (!code) return;
+    const url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(code)}`;
+    let copied = false;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      }
+    } catch (_) {}
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        copied = true;
+      } catch (_) {}
+    }
+    if (btnEl && copied) {
+      const prevHtml = btnEl.innerHTML;
+      btnEl.innerHTML = '✓ Copied';
+      btnEl.disabled = true;
+      setTimeout(() => {
+        btnEl.innerHTML = prevHtml;
+        btnEl.disabled = false;
+      }, 1800);
+    }
+  }
+  window.copySavedTableInvite = copySavedTableInvite;
 
   async function fetchPausedTournaments() {
     const wrap = document.getElementById('pausedTournamentsSection');
@@ -8994,27 +9345,35 @@ input.input-highlight-warning {
     wrap.style.display = 'block';
     wrap.innerHTML = `
       <div class="paused-tourneys-header">
-        <span>⏸️ Paused Tournaments (${cachedPausedTournaments.length})</span>
-        <span style="font-size:10px; color:#b8c9bf; text-transform:none; font-weight:600;">Saved 7 days</span>
+        <span>⏸️ Saved Tables (${cachedPausedTournaments.length})</span>
+        <span style="font-size:10px; color:#b8c9bf; text-transform:none; font-weight:600;">Saved 14 days</span>
       </div>
       ${cachedPausedTournaments.map(t => {
         const isHost = Boolean(t.hostUserId && t.hostUserId === myUid);
+        const isTourney = t.isTournament !== false;
+        const typeBadge = isTourney
+          ? '<span style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(217,182,92,0.18); color:#fef08a; font-weight:700;">🏆 Tournament</span>'
+          : (t.isChipsTable
+            ? '<span style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(50,197,138,0.16); color:#7eedba; font-weight:700;">🪙 Chips</span>'
+            : '<span style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(148,163,184,0.16); color:#cbd5e1; font-weight:700;">🃏 Friendly</span>');
         const potBit = t.isChipsTable && t.tournamentPot > 0
           ? ` • 🪙 Pot: ${Number(t.tournamentPot).toLocaleString()} Chips`
-          : (t.isChipsTable ? ' • 🪙 Chips' : ' • 🤝 Friendly');
+          : '';
+        const pausedByBit = t.pausedByName ? ` • ${escapeHtml(t.pausedByName)}` : '';
         const namesBit = (t.playerNames || []).slice(0, 4).map(n => escapeHtml(n)).join(', ')
           + ((t.playerNames || []).length > 4 ? ` +${t.playerNames.length - 4}` : '');
         const safeRoom = escapeHtml(t.roomId);
         return `
           <div class="paused-tourney-card">
             <div class="paused-tourney-info">
-              <div><strong>${safeRoom}</strong> <span style="color:#fde68a; font-size:11px; font-weight:700;">Hand #${Number(t.handNumber) || 1}</span>${isHost ? ' <span style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(241,210,122,0.2); color:#fef08a;">Host</span>' : ''}</div>
-              <div class="paused-tourney-meta">${Number(t.activeCount || t.playerCount || 0)} active${potBit} &bull; ${escapeHtml(formatPausedExpiry(t.expiresAt))}</div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><strong>${safeRoom}</strong> <span style="color:#fde68a; font-size:11px; font-weight:700;">Hand #${Number(t.handNumber) || 1}</span> ${typeBadge}${isHost ? ' <span style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(241,210,122,0.2); color:#fef08a;">Host</span>' : ''}</div>
+              <div class="paused-tourney-meta">${Number(t.activeCount || t.playerCount || 0)} active${potBit}${pausedByBit} &bull; ${escapeHtml(formatPausedExpiry(t.expiresAt))}</div>
               ${namesBit ? `<div class="paused-tourney-meta">${namesBit}</div>` : ''}
             </div>
             <div class="paused-tourney-actions">
               <button type="button" class="btn-paused-resume" data-room="${safeRoom}" onclick="resumePausedTournamentFromLobby(this.dataset.room)">Resume</button>
-              ${isHost ? `<button type="button" class="btn-paused-end" data-room="${safeRoom}" onclick="promptEndPausedTournamentFromLobby(this.dataset.room)" title="${t.tournamentPot > 0 ? 'End & refund pot' : 'Delete saved tournament'}">${t.tournamentPot > 0 ? 'End &amp; Refund' : 'End'}</button>` : ''}
+              <button type="button" class="btn-paused-end" style="background:rgba(255,255,255,0.08); border-color:rgba(217,182,92,0.35); color:#f1d27a;" data-room="${safeRoom}" onclick="copySavedTableInvite(this.dataset.room, this)" title="Copy invite link with room code">Copy Link</button>
+              ${isHost ? `<button type="button" class="btn-paused-end" data-room="${safeRoom}" onclick="promptEndPausedTournamentFromLobby(this.dataset.room)" title="${t.tournamentPot > 0 ? 'End & refund pot' : 'Delete saved table'}">${t.tournamentPot > 0 ? 'End &amp; Refund' : 'End'}</button>` : ''}
             </div>
           </div>
         `;
@@ -9034,16 +9393,19 @@ input.input-highlight-warning {
     const code = String(roomId || '').trim().toUpperCase();
     const rec = cachedPausedTournaments.find(t => t.roomId === code);
     if (!rec) return;
+    const isTourney = rec.isTournament !== false;
+    const modeTitle = isTourney ? 'Tournament' : 'Table';
+    const modeLabel = isTourney ? 'tournament' : 'table';
     const hasPot = rec.isChipsTable && Number(rec.tournamentPot) > 0;
     showConfirmModal({
       icon: '🛑',
-      title: hasPot ? 'End Tournament & Refund Pot?' : 'End Saved Tournament?',
+      title: hasPot ? 'End Tournament & Refund Pot?' : `Delete Saved ${modeTitle}?`,
       badgeText: code,
       badgeClass: 'danger',
       message: hasPot
-        ? `This permanently deletes saved tournament <strong>${escapeHtml(code)}</strong> and refunds the frozen <strong>🪙 ${Number(rec.tournamentPot).toLocaleString()} Chips Pot</strong> back to all contributing players.`
-        : `This permanently deletes saved tournament <strong>${escapeHtml(code)}</strong>. Current standings will not be recoverable.`,
-      actionText: hasPot ? 'End & Refund' : 'End Tournament',
+        ? `This permanently deletes saved ${modeLabel} <strong>${escapeHtml(code)}</strong> and refunds the frozen <strong>🪙 ${Number(rec.tournamentPot).toLocaleString()} Chips Pot</strong> back to all contributing players.`
+        : `This permanently deletes saved ${modeLabel} <strong>${escapeHtml(code)}</strong>. Current standings will not be recoverable.`,
+      actionText: hasPot ? 'End & Refund' : `End ${modeTitle}`,
       actionClass: 'danger',
       onConfirm: async () => {
         try {
@@ -9053,7 +9415,7 @@ input.input-highlight-warning {
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) {
-            window.alert(data.error || 'Could not end saved tournament.');
+            window.alert(data.error || `Could not end saved ${modeLabel}.`);
             return;
           }
           if (data.user) {
@@ -9064,31 +9426,29 @@ input.input-highlight-warning {
           }
           const msg = data.refundedPotAmt > 0
             ? `Ended "${code}" and refunded ${Number(data.refundedPotAmt).toLocaleString()} Chips pot to players.`
-            : `Ended saved tournament "${code}".`;
+            : `Ended saved ${modeLabel} "${code}".`;
           showLobbyFieldFeedback({ kind: 'info', target: 'room', message: msg });
         } catch (_) {
-          window.alert('Network error ending saved tournament.');
+          window.alert(`Network error ending saved ${modeLabel}.`);
         }
       }
     });
   }
 
   function promptPauseTournament() {
-    if (isDemo || !roomState || !roomState.rules?.eliminationEnabled || roomState.tournamentFinished) return;
-    if (!isCurrentUserRoomCreator()) {
-      window.alert(`Only ${roomState.creatorName || 'the host'} can pause and save the tournament.`);
-      return;
-    }
+    if (!canPauseCurrentTable()) return;
+    const isTourney = Boolean(roomState.rules?.eliminationEnabled);
+    const modeTitle = isTourney ? 'Tournament' : 'Table';
     const potAmt = Number(roomState.tournamentPot) || 0;
     const potNote = roomState.tournamentPotActive && !roomState.tournamentPotAwarded && potAmt > 0
-      ? `<br><br>Your frozen <strong>🪙 ${potAmt.toLocaleString()} Chips Pot</strong> stays locked safely in the tournament until you resume (or auto-refunds after 7 days if abandoned).`
+      ? `<br><br>Your frozen <strong>🪙 ${potAmt.toLocaleString()} Chips Pot</strong> stays locked safely in the tournament until you resume (or auto-refunds after 14 days if abandoned).`
       : '';
     showConfirmModal({
       icon: '⏸️',
-      title: 'Pause & Save Tournament?',
-      badgeText: 'Saved for 7 Days',
+      title: `Pause & Save ${modeTitle}?`,
+      badgeText: 'Saved for 14 Days',
       badgeClass: 'info',
-      message: `Saves room <strong>${escapeHtml(roomState.id)}</strong> after Hand #${Number(roomState.handNumber) || 1} with all scores, eliminations, and rules intact.${potNote}<br><br>All players will be returned to the Lobby and can resume anytime within <strong>7 days</strong>.`,
+      message: `Saves room <strong>${escapeHtml(roomState.id)}</strong> after Hand #${Number(roomState.handNumber) || 1} with all scores, highlights, and rules intact.${potNote}<br><br>All players will return to the Lobby and can resume anytime within <strong>14 days</strong>.`,
       actionText: 'Pause & Save',
       actionClass: 'primary',
       onConfirm: () => {
@@ -9109,6 +9469,8 @@ input.input-highlight-warning {
     const actEl = document.getElementById('pausedModalActions');
     const noteEl = document.getElementById('pausedModalNote');
 
+    const isTourney = Boolean(roomState.rules?.eliminationEnabled);
+    const modeTitle = isTourney ? 'Tournament' : 'Table';
     const handNum = Number(roomState.handNumber) || 1;
     const potAmt = Number(roomState.tournamentPot) || 0;
     const isHost = isCurrentUserRoomCreator();
@@ -9117,20 +9479,30 @@ input.input-highlight-warning {
     const onlineSurviving = surviving.filter(p => p.connected);
     const offlineSurviving = surviving.filter(p => !p.connected);
 
-    if (titleEl) titleEl.textContent = `⏸️ Tournament Paused — ${roomState.id}`;
+    if (titleEl) titleEl.textContent = `⏸️ ${modeTitle} Paused — ${roomState.id}`;
     if (summaryEl) {
       const parts = [
         `<span>After Hand #${handNum}</span>`,
         `<span>${escapeHtml(formatPausedExpiry(roomState.expiresAt))}</span>`
       ];
+      if (roomState.pausedByName) {
+        parts.push(`<span>${escapeHtml(roomState.pausedByName)}</span>`);
+      }
       if (roomState.rules?.isChipsTable && potAmt > 0) {
         parts.push(`<span>🪙 Frozen Pot: ${potAmt.toLocaleString()} Chips</span>`);
       }
-      parts.push(`<span>Cutoff: ≤${Number(roomState.rules?.scoreLimit) || 500} pts</span>`);
+      if (isTourney) {
+        parts.push(`<span>Cutoff: ≤${Number(roomState.rules?.scoreLimit) || 500} pts</span>`);
+      } else {
+        parts.push(`<span>${roomState.rules?.isChipsTable ? '🪙 Chips Table' : '🃏 Friendly Table'}</span>`);
+      }
       summaryEl.innerHTML = parts.join('<span style="opacity:0.45;">&bull;</span>');
     }
     if (boardEl) {
-      boardEl.innerHTML = renderSessionLeaderboardHtml(globalSessionScores, handNum);
+      const hlHtml = (typeof buildSessionHighlightsHtml === 'function')
+        ? buildSessionHighlightsHtml(globalSessionScores, sessionHighlights)
+        : '';
+      boardEl.innerHTML = hlHtml + renderSessionLeaderboardHtml(globalSessionScores, handNum);
     }
     if (presEl) {
       presEl.innerHTML = players.map(p => {
@@ -9147,8 +9519,9 @@ input.input-highlight-warning {
         const allOnline = offlineSurviving.length === 0;
         const label = allOnline ? '▶️ Resume Next Hand' : `▶️ Resume (${onlineSurviving.length}/${surviving.length})`;
         btns.push(`<button type="button" class="btn-action btn-declare" ${canResume ? '' : 'disabled'} onclick="promptResumeTournament()"><span><b>${label}</b><small class="action-sub">${allOnline ? `deal Hand #${handNum + 1}` : (canResume ? 'start without missing' : 'need ≥2 online')}</small></span></button>`);
-        btns.push(`<button type="button" class="btn-action" style="background:rgba(244,63,94,0.16); border:1px solid rgba(244,63,94,0.45); color:#fda4af;" onclick="promptClosePausedTournament()"><span><b>${potAmt > 0 ? 'End &amp; Refund' : 'End Tournament'}</b><small class="action-sub">${potAmt > 0 ? 'refund Buy-In pot' : 'delete saved game'}</small></span></button>`);
+        btns.push(`<button type="button" class="btn-action" style="background:rgba(244,63,94,0.16); border:1px solid rgba(244,63,94,0.45); color:#fda4af;" onclick="promptClosePausedTournament()"><span><b>${potAmt > 0 ? 'End &amp; Refund' : `End ${modeTitle}`}</b><small class="action-sub">${potAmt > 0 ? 'refund Buy-In pot' : 'delete saved game'}</small></span></button>`);
       }
+      btns.push(`<button type="button" class="btn-action" style="background:rgba(217,182,92,0.14); border:1px solid rgba(217,182,92,0.4); color:#fef08a;" data-room="${escapeHtml(roomState.id)}" onclick="copySavedTableInvite(this.dataset.room, this)"><span><b>📋 Copy Invite</b><small class="action-sub">share room link</small></span></button>`);
       btns.push(`<button type="button" class="btn-action" style="background:rgba(255,255,255,0.08); border:1px solid rgba(217,182,92,0.4); color:#f1d27a;" onclick="leavePausedTournament()"><span><b>🏠 Leave to Lobby</b><small class="action-sub">seat stays saved</small></span></button>`);
       actEl.innerHTML = btns.join('');
     }
@@ -9258,16 +9631,19 @@ input.input-highlight-warning {
 
   function promptClosePausedTournament() {
     if (!roomState || roomState.status !== 'PAUSED' || !isCurrentUserRoomCreator()) return;
+    const isTourney = Boolean(roomState.rules?.eliminationEnabled);
+    const modeTitle = isTourney ? 'Tournament' : 'Table';
+    const modeLabel = isTourney ? 'tournament' : 'table';
     const potAmt = Number(roomState.tournamentPot) || 0;
     showConfirmModal({
       icon: '🛑',
-      title: potAmt > 0 ? 'End Tournament & Refund Pot?' : 'End Saved Tournament?',
+      title: potAmt > 0 ? 'End Tournament & Refund Pot?' : `End Saved ${modeTitle}?`,
       badgeText: roomState.id,
       badgeClass: 'danger',
       message: potAmt > 0
-        ? `This closes and deletes paused tournament <strong>${escapeHtml(roomState.id)}</strong> and refunds the <strong>🪙 ${potAmt.toLocaleString()} Chips Pot</strong> back to contributing players.`
-        : `This permanently closes and deletes paused tournament <strong>${escapeHtml(roomState.id)}</strong>.`,
-      actionText: potAmt > 0 ? 'End & Refund' : 'End Tournament',
+        ? `This closes and deletes saved ${modeLabel} <strong>${escapeHtml(roomState.id)}</strong> and refunds the <strong>🪙 ${potAmt.toLocaleString()} Chips Pot</strong> back to contributing players.`
+        : `This permanently closes and deletes saved ${modeLabel} <strong>${escapeHtml(roomState.id)}</strong>.`,
+      actionText: potAmt > 0 ? 'End & Refund' : `End ${modeTitle}`,
       actionClass: 'danger',
       onConfirm: () => {
         if (ws && ws.readyState === WebSocket.OPEN) {
@@ -9281,7 +9657,7 @@ input.input-highlight-warning {
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'LEAVE_SESSION' }));
     } else {
-      resetToLobbyScreen('Left paused tournament. Your seat remains saved.');
+      resetToLobbyScreen('Left saved table. Your seat remains saved.');
     }
   }
 
@@ -10246,8 +10622,10 @@ input.input-highlight-warning {
   }
 
   function executeCloseRoom() {
+    const summarySnap = captureSessionSummarySnapshot('Table closed by host.');
     if (isDemo) {
-      resetToLobbyScreen('Test table closed.');
+      resetToLobbyScreen(summarySnap ? '' : 'Test table closed.');
+      if (summarySnap) openSessionSummaryModal(summarySnap);
       return;
     }
     if (!canCloseCurrentRoom()) {
@@ -10259,7 +10637,8 @@ input.input-highlight-warning {
       isDeliberateExit = true;
       ws.send(JSON.stringify({ type: 'CLOSE_ROOM' }));
     }
-    resetToLobbyScreen('Room closed.');
+    resetToLobbyScreen(summarySnap ? '' : 'Room closed.');
+    if (summarySnap) openSessionSummaryModal(summarySnap);
   }
 
   function promptLeaveSession() {
@@ -10436,10 +10815,13 @@ input.input-highlight-warning {
     lastRoundResultData = null;
     lastAnimatedMoveSeq = 0;
     globalSessionScores = [];
+    sessionHighlights = createEmptySessionHighlights();
     updateSessionHeaderBadge();
     currentRoundWinnerName = null;
     currentRoundWinnerId = null;
     wasMyTurn = false;
+    wasGroupingAlerted = false;
+    stopTurnTabAlert();
     soundSystem.stopKeepAlive();
     renderGameHeroSubtitle();
     updateAuthUI();
@@ -11009,12 +11391,15 @@ input.input-highlight-warning {
       }
 
       if (msg.type === 'ROOM_CLOSED') {
-        resetToLobbyScreen(msg.message || 'The room was closed. Returned to start screen.');
+        const closeMsg = msg.message || 'The room was closed. Returned to start screen.';
+        const summarySnap = captureSessionSummarySnapshot(closeMsg);
+        resetToLobbyScreen(summarySnap ? '' : closeMsg);
+        if (summarySnap) openSessionSummaryModal(summarySnap);
         return;
       }
 
       if (msg.type === 'TOURNAMENT_PAUSED') {
-        resetToLobbyScreen(msg.message || 'Tournament paused & saved for 7 days.');
+        resetToLobbyScreen(msg.message || 'Table paused & saved for 14 days.');
         fetchPausedTournaments();
         return;
       }
@@ -11035,6 +11420,15 @@ input.input-highlight-warning {
           const prevHandNum = roomState?.handNumber;
           const prevTopDiscardId = roomState?.topDiscard?.id;
           roomState = msg.room;
+          if (roomState?.sessionHighlights && typeof roomState.sessionHighlights === 'object' && (!sessionHighlights.handsRecorded || (roomState.sessionHighlights.handsRecorded || 0) >= sessionHighlights.handsRecorded)) {
+            sessionHighlights = {
+              handsRecorded: Number(roomState.sessionHighlights.handsRecorded || 0),
+              topHonorsHand: roomState.sessionHighlights.topHonorsHand ? { ...roomState.sessionHighlights.topHonorsHand } : null,
+              biggestWin: roomState.sessionHighlights.biggestWin ? { ...roomState.sessionHighlights.biggestWin } : null,
+              lastWinner: roomState.sessionHighlights.lastWinner ? { ...roomState.sessionHighlights.lastWinner } : null,
+              lastSeenHandKey: roomState.sessionHighlights.lastSeenHandKey || null
+            };
+          }
 
           setEnterTableLoading(false);
           clearInviteRoomQueryParam();
@@ -11125,8 +11519,7 @@ input.input-highlight-warning {
             renderReadinessList(readyMap);
             const pauseResBtn = document.getElementById('btnPauseTournamentResults');
             if (pauseResBtn) {
-              const showPause = !isDemo && Boolean(roomState.rules?.eliminationEnabled) && !roomState.tournamentFinished && isCurrentUserRoomCreator();
-              pauseResBtn.style.display = showPause ? 'inline-flex' : 'none';
+              pauseResBtn.style.display = canPauseCurrentTable() ? 'inline-flex' : 'none';
             }
             if (typeof renderPendingJoinRequestsPanel === 'function') {
               renderPendingJoinRequestsPanel('resultPendingJoinRequests');
@@ -20095,21 +20488,13 @@ input.input-highlight-warning {
     return verifiedGroups;
   }
 
-  // --- Session Running Scoreboard Helper ---
-  function renderSessionLeaderboardHtml(scores, handNum) {
-    if (!Array.isArray(scores) || scores.length === 0) {
-      return '<div style="padding:14px; text-align:center; color:#9db0a7; font-size:12px;">No session scores recorded yet. Scores will be tallied here at the end of each round.</div>';
-    }
-
-    const r = getActiveRules();
-    // Consolidate entries by normalized player name to eliminate spurious or ghost entries
+  function getConsolidatedSessionScores(scores) {
+    if (!Array.isArray(scores) || scores.length === 0) return [];
     const consolidatedMap = new Map();
     const currentRoomPlayerNames = new Set((roomState?.players || []).map(p => (p.name || '').trim().toLowerCase()));
-
     for (const s of scores) {
       if (!s || !s.name) continue;
       const key = s.name.trim().toLowerCase();
-      // Filter out disconnected ghost entries with 0 hands played
       if ((s.handsPlayed || 0) === 0 && !currentRoomPlayerNames.has(key)) {
         continue;
       }
@@ -20130,12 +20515,253 @@ input.input-highlight-warning {
         if (resolvedId && !existing.id) existing.id = resolvedId;
       }
     }
+    return Array.from(consolidatedMap.values());
+  }
 
-    const cleanedScores = Array.from(consolidatedMap.values());
+  function summarizeHonorsDetails(details) {
+    if (!details || typeof details !== 'object') return '';
+    const bits = [];
+    if (details.chourangis > 0) bits.push(`${details.chourangis} Chourangi`);
+    if (details.marriages > 0) bits.push(`${details.marriages} Marriage${details.marriages > 1 ? 's' : ''}`);
+    if (details.tiplus > 0) bits.push(`${details.tiplus} Pukka Joker${details.tiplus > 1 ? 's' : ''}`);
+    if (details.poochies > 0) bits.push(`${details.poochies} Poochie${details.poochies > 1 ? 's' : ''}`);
+    if (details.paplus > 0) bits.push(`${details.paplus} Paplu${details.paplus > 1 ? 's' : ''}`);
+    if (details.tuplus > 0) bits.push(`${details.tuplus} Taplu${details.tuplus > 1 ? 's' : ''}`);
+    return bits.slice(0, 2).join(', ');
+  }
+
+  function recordSessionRoundHighlight(data) {
+    if (!data) return;
+    const handNum = Number(data.handNumber || (isDemo ? demoHandNumber : (roomState?.handNumber || 1))) || 1;
+    const winnerName = String(data.winnerName || '').trim();
+    const honorsTotal = Number(data.winnerMaal?.total || 0);
+    const dedupeKey = `${isDemo ? 'demo' : (roomState?.id || 'room')}_${handNum}_${data.winnerId || winnerName}_${honorsTotal}`;
+    if (sessionHighlights.lastSeenHandKey === dedupeKey) return;
+    sessionHighlights.lastSeenHandKey = dedupeKey;
+    sessionHighlights.handsRecorded = Math.max(sessionHighlights.handsRecorded + 1, handNum);
+
+    const summary = summarizeHonorsDetails(data.winnerMaal?.details);
+    if (winnerName && honorsTotal > 0 && (!sessionHighlights.topHonorsHand || honorsTotal > sessionHighlights.topHonorsHand.pts)) {
+      sessionHighlights.topHonorsHand = {
+        playerName: winnerName,
+        pts: honorsTotal,
+        handNumber: handNum,
+        summary: summary || 'Honors haul'
+      };
+    }
+
+    const winnerResult = Array.isArray(data.results)
+      ? data.results.find(r => r && (r.playerId === data.winnerId || r.name === winnerName))
+      : null;
+    const winChips = Number(winnerResult?.chipsDelta || 0);
+    const opponentsHaul = Array.isArray(data.results)
+      ? data.results.reduce((acc, r) => {
+        if (!r || r.name === winnerName || (data.winnerId && r.playerId === data.winnerId)) return acc;
+        return acc + Math.max(0, Number(r.maalOwed ?? r.honorsOwed ?? 0)) + Math.max(0, Number(r.deadwood ?? r.drop ?? 0));
+      }, 0)
+      : 0;
+    if (winnerName && opponentsHaul > 0 && (!sessionHighlights.biggestWin || opponentsHaul > sessionHighlights.biggestWin.pts)) {
+      sessionHighlights.biggestWin = {
+        playerName: winnerName,
+        pts: opponentsHaul,
+        chipsDelta: winChips,
+        handNumber: handNum
+      };
+    }
+
+    if (winnerName) {
+      sessionHighlights.lastWinner = { name: winnerName, handNumber: handNum, honorsPts: honorsTotal };
+    }
+  }
+
+  function buildSessionHighlightsHtml(scores, highlights = sessionHighlights) {
+    const cleaned = getConsolidatedSessionScores(scores);
+    const totalHandsPlayed = Math.max(
+      highlights?.handsRecorded || 0,
+      cleaned.reduce((m, s) => Math.max(m, Number(s.handsPlayed || 0)), 0)
+    );
+    if (totalHandsPlayed <= 0 && !highlights?.topHonorsHand) return '';
+
+    const cards = [];
+    if (highlights?.topHonorsHand) {
+      const th = highlights.topHonorsHand;
+      cards.push(`
+        <div class="session-highlight-card">
+          <div class="session-highlight-icon">👑</div>
+          <div class="session-highlight-body">
+            <div class="session-highlight-label">Top Honors Hand</div>
+            <div class="session-highlight-value">${escapeHtml(th.playerName)} · ${th.pts} pts</div>
+            <div class="session-highlight-sub">${escapeHtml(th.summary)} &bull; Hand #${th.handNumber}</div>
+          </div>
+        </div>
+      `);
+    }
+
+    const byWins = [...cleaned].sort((a, b) => (b.handsWon || 0) - (a.handsWon || 0) || (b.totalScore || 0) - (a.totalScore || 0));
+    if (byWins.length > 0 && (byWins[0].handsWon || 0) > 0) {
+      const topWinner = byWins[0];
+      const topWinCount = topWinner.handsWon || 0;
+      const tiedWinners = byWins.filter(s => (s.handsWon || 0) === topWinCount).length;
+      const winsTitle = tiedWinners > 1
+        ? `${tiedWinners}-way tie · ${topWinCount} win${topWinCount === 1 ? '' : 's'}`
+        : `${escapeHtml(topWinner.name)} · ${topWinCount} win${topWinCount === 1 ? '' : 's'}`;
+      cards.push(`
+        <div class="session-highlight-card is-wins">
+          <div class="session-highlight-icon">🔥</div>
+          <div class="session-highlight-body">
+            <div class="session-highlight-label">Most Wins</div>
+            <div class="session-highlight-value">${winsTitle}</div>
+            <div class="session-highlight-sub">${totalHandsPlayed} hand${totalHandsPlayed === 1 ? '' : 's'} played this session</div>
+          </div>
+        </div>
+      `);
+    }
+
+    const byScore = [...cleaned].sort((a, b) => {
+      if (a.isEliminated !== b.isEliminated) return a.isEliminated ? 1 : -1;
+      return (b.totalScore || 0) - (a.totalScore || 0);
+    });
+    if (byScore.length > 0) {
+      const leader = byScore[0];
+      const leaderScore = Number(leader.totalScore || 0);
+      const leaderPrefix = leaderScore > 0 ? '+' : '';
+      cards.push(`
+        <div class="session-highlight-card is-leader">
+          <div class="session-highlight-icon">🏆</div>
+          <div class="session-highlight-body">
+            <div class="session-highlight-label">Session Leader</div>
+            <div class="session-highlight-value">${escapeHtml(leader.name)} (${leaderPrefix}${leaderScore})</div>
+            <div class="session-highlight-sub">${highlights?.biggestWin ? `Biggest hand: ${escapeHtml(highlights.biggestWin.playerName)} (+${highlights.biggestWin.pts} pts)` : 'Running net total'}</div>
+          </div>
+        </div>
+      `);
+    } else if (highlights?.biggestWin) {
+      const bw = highlights.biggestWin;
+      cards.push(`
+        <div class="session-highlight-card is-leader">
+          <div class="session-highlight-icon">⭐</div>
+          <div class="session-highlight-body">
+            <div class="session-highlight-label">Biggest Hand</div>
+            <div class="session-highlight-value">${escapeHtml(bw.playerName)} · +${bw.pts} pts</div>
+            <div class="session-highlight-sub">Hand #${bw.handNumber}</div>
+          </div>
+        </div>
+      `);
+    }
+
+    if (cards.length === 0) return '';
+    return `<div class="session-highlights-grid">${cards.join('')}</div>`;
+  }
+
+  function captureSessionSummarySnapshot(reason) {
+    const cleanedScores = getConsolidatedSessionScores(globalSessionScores);
+    const maxHands = Math.max(
+      sessionHighlights?.handsRecorded || 0,
+      cleanedScores.reduce((m, s) => Math.max(m, Number(s.handsPlayed || 0)), 0)
+    );
+    if (maxHands <= 0) return null;
+    if (isDemo && typeof guidedPractice !== 'undefined' && guidedPractice.active) return null;
+    const activeRulesSnap = (() => {
+      try { return sanitizeClientRules(roomState?.rules || customLobbyRules); } catch (_) { return null; }
+    })();
+    return {
+      reason: reason || 'Session ended.',
+      roomId: isDemo ? 'DEMO-TABLE' : (roomState?.id || ''),
+      handCount: maxHands,
+      scores: cleanedScores.map(s => ({ ...s })),
+      highlights: {
+        handsRecorded: sessionHighlights.handsRecorded,
+        topHonorsHand: sessionHighlights.topHonorsHand ? { ...sessionHighlights.topHonorsHand } : null,
+        biggestWin: sessionHighlights.biggestWin ? { ...sessionHighlights.biggestWin } : null,
+        lastWinner: sessionHighlights.lastWinner ? { ...sessionHighlights.lastWinner } : null
+      },
+      wasDemo: Boolean(isDemo),
+      rulesSnapshot: activeRulesSnap,
+      wasTournamentFinished: Boolean(roomState?.tournamentFinished || lastRoundResultData?.tournamentFinished),
+      tournamentWinnerName: roomState?.tournamentWinnerName || lastRoundResultData?.tournamentWinnerName || ''
+    };
+  }
+
+  function openSessionSummaryModal(snapshot) {
+    const modal = document.getElementById('sessionSummaryModal');
+    const body = document.getElementById('sessionSummaryBody');
+    const title = document.getElementById('sessionSummaryTitle');
+    const subtitle = document.getElementById('sessionSummarySubtitle');
+    const rematchBtn = document.getElementById('btnSummaryRematch');
+    if (!modal || !body || !snapshot) return;
+
+    lastSessionSummarySnapshot = snapshot;
+    if (title) {
+      title.innerHTML = snapshot.wasTournamentFinished
+        ? '<span>🏆</span> Tournament Summary'
+        : '<span>🏁</span> Session Summary';
+    }
+    if (subtitle) {
+      subtitle.textContent = `${snapshot.reason} · ${snapshot.handCount} hand${snapshot.handCount === 1 ? '' : 's'} played`;
+    }
+    if (rematchBtn) {
+      rematchBtn.innerHTML = snapshot.wasDemo
+        ? '<span><b>🔄 Play Again</b></span>'
+        : '<span><b>🔄 Rematch Table</b></span>';
+    }
+
+    const champBanner = snapshot.wasTournamentFinished && snapshot.tournamentWinnerName
+      ? `<div class="session-summary-banner">🏆 Tournament Champion: ${escapeHtml(snapshot.tournamentWinnerName)}</div>`
+      : '';
+    const highlightsHtml = buildSessionHighlightsHtml(snapshot.scores, snapshot.highlights);
+    body.innerHTML = `
+      ${champBanner}
+      ${highlightsHtml}
+      ${renderSessionLeaderboardHtml(snapshot.scores, snapshot.handCount, snapshot.rulesSnapshot)}
+    `;
+    modal.style.display = 'flex';
+  }
+
+  function closeSessionSummaryModal() {
+    const modal = document.getElementById('sessionSummaryModal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  function rematchCurrentSession() {
+    closeSessionScoresModal();
+    if (isDemo) {
+      startDemoMode();
+      return;
+    }
+    if (roomState?.tournamentFinished || lastRoundResultData?.tournamentFinished) {
+      continueFromResults();
+    }
+  }
+
+  function rematchFromSessionSummary() {
+    const snap = lastSessionSummarySnapshot;
+    closeSessionSummaryModal();
+    if (!snap) return;
+    if (snap.rulesSnapshot && typeof sanitizeClientRules === 'function') {
+      customLobbyRules = sanitizeClientRules(snap.rulesSnapshot);
+      if (typeof renderLobbyRulesPanel === 'function') renderLobbyRulesPanel();
+    }
+    if (snap.wasDemo) {
+      startDemoMode();
+      return;
+    }
+    if (typeof switchLobbyMode === 'function') switchLobbyMode('create');
+    if (typeof joinRoom === 'function') joinRoom({ intent: 'create' });
+  }
+
+  window.openSessionSummaryModal = openSessionSummaryModal;
+  window.closeSessionSummaryModal = closeSessionSummaryModal;
+  window.rematchCurrentSession = rematchCurrentSession;
+  window.rematchFromSessionSummary = rematchFromSessionSummary;
+
+  // --- Session Running Scoreboard Helper ---
+  function renderSessionLeaderboardHtml(scores, handNum, rulesOverride = null) {
+    const cleanedScores = getConsolidatedSessionScores(scores);
     if (cleanedScores.length === 0) {
       return '<div style="padding:14px; text-align:center; color:#9db0a7; font-size:12px;">No session scores recorded yet. Scores will be tallied here at the end of each round.</div>';
     }
 
+    const r = rulesOverride || getActiveRules();
     const myId = isDemo ? 'p_demo' : getMyPlayerId();
     const myName = (document.getElementById('playerName')?.value || (isDemo ? 'You' : '')).trim().toLowerCase();
     const sorted = [...cleanedScores].sort((a, b) => {
@@ -20249,13 +20875,23 @@ input.input-highlight-warning {
   function openSessionScoresModal() {
     const modal = document.getElementById('sessionScoresModal');
     const body = document.getElementById('sessionModalBody');
+    const rematchBtn = document.getElementById('btnSessionModalRematch');
     if (!modal || !body) return;
     const currentHand = isDemo ? demoHandNumber : (roomState?.handNumber || 1);
+    const highlightsHtml = buildSessionHighlightsHtml(globalSessionScores, sessionHighlights);
+    if (rematchBtn) {
+      const showRematch = Boolean((isDemo && sessionHighlights.handsRecorded > 0) || roomState?.tournamentFinished || lastRoundResultData?.tournamentFinished);
+      rematchBtn.style.display = showRematch ? 'inline-flex' : 'none';
+      rematchBtn.innerHTML = roomState?.tournamentFinished
+        ? '<span><b>🏆 Rematch</b></span>'
+        : '<span><b>🔄 Rematch</b></span>';
+    }
     body.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:12px; color:#a3b8af;">
         <span>Running leaderboard across all played hands in current room</span>
         <span style="background:rgba(217,182,92,0.15); color:#f1d27a; padding:2px 8px; border-radius:6px; font-weight:700;">Hand #${currentHand}</span>
       </div>
+      ${highlightsHtml}
       ${renderSessionLeaderboardHtml(globalSessionScores, currentHand)}
     `;
     modal.style.display = 'flex';
@@ -20882,6 +21518,7 @@ input.input-highlight-warning {
       sc.isEliminated = false;
       sc.eliminatedInHand = null;
     });
+    sessionHighlights = createEmptySessionHighlights();
     updateSessionHeaderBadge();
   }
 
@@ -21001,6 +21638,7 @@ input.input-highlight-warning {
       globalSessionScores = data.sessionScores;
       updateSessionHeaderBadge();
     }
+    recordSessionRoundHighlight(data);
 
     if (data.yourUser && currentAuthUser && data.yourUser.id === currentAuthUser.id && Number.isFinite(Number(data.yourUser.chips))) {
       currentAuthUser.chips = Number(data.yourUser.chips);
@@ -21022,6 +21660,10 @@ input.input-highlight-warning {
           ? ` &amp; collects <strong>🪙 +${resPotAmt.toLocaleString()} Pot Chips</strong>!`
           : ` (All opponents exceeded ${rCfgRes.scoreLimit} penalty pts)`;
         parts.push(`<div style="padding:10px 14px; border-radius:10px; background:linear-gradient(135deg, rgba(217,182,92,0.22), rgba(50,197,138,0.16)); border:1px solid rgba(217,182,92,0.55); color:#fef08a; font-size:13px; font-weight:800; text-align:center;">🏆 LAST PLAYER STANDING — ${escapeHtml(data.tournamentWinnerName)} wins the Tournament${potWinClause}</div>`);
+        const hlHtml = buildSessionHighlightsHtml(globalSessionScores, sessionHighlights);
+        if (hlHtml) {
+          parts.push(`<div style="margin-top:8px;">${hlHtml}</div>`);
+        }
       } else if (rCfgRes.isChipsTable && rCfgRes.eliminationEnabled && resPotAmt > 0) {
         parts.push(`<div style="padding:8px 12px; border-radius:8px; background:rgba(217,182,92,0.14); border:1px solid rgba(217,182,92,0.4); color:#fef08a; font-size:12px; font-weight:700; text-align:center;">🏆 Tournament Pot in Play: <strong>🪙 ${resPotAmt.toLocaleString()} Chips</strong> (Last player standing wins the Pot &bull; Honors reconciled every hand)</div>`);
       }
@@ -21425,8 +22067,7 @@ input.input-highlight-warning {
     }
     const pauseResultsBtn = document.getElementById('btnPauseTournamentResults');
     if (pauseResultsBtn) {
-      const canPause = !isDemo && Boolean(roomState?.rules?.eliminationEnabled) && !data.tournamentFinished && !roomState?.tournamentFinished && isCurrentUserRoomCreator();
-      pauseResultsBtn.style.display = canPause ? 'inline-flex' : 'none';
+      pauseResultsBtn.style.display = canPauseCurrentTable() ? 'inline-flex' : 'none';
     }
     if (typeof renderPendingJoinRequestsPanel === 'function') {
       renderPendingJoinRequestsPanel('resultPendingJoinRequests');
@@ -21670,6 +22311,7 @@ input.input-highlight-warning {
       { id: 'p_3', playerId: 'p_3', name: 'Sonia', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 },
       { id: 'p_4', playerId: 'p_4', name: 'Mo', handsPlayed: 0, handsWon: 0, points: 0, honors: 0, maal: 0, totalScore: 0 }
     ];
+    sessionHighlights = createEmptySessionHighlights();
     updateSessionHeaderBadge();
     renderGameHeroSubtitle();
     const bannerDemo = document.getElementById('tableTurnBanner');
@@ -24528,6 +25170,7 @@ input.input-highlight-warning {
         ['authModal', () => typeof closeAuthModal === 'function' && closeAuthModal()],
         ['rulesModal', () => typeof closeRulesModal === 'function' && closeRulesModal()],
         ['maalModal', () => typeof closeMaalModal === 'function' && closeMaalModal()],
+        ['sessionSummaryModal', () => typeof closeSessionSummaryModal === 'function' && closeSessionSummaryModal()],
         ['sessionScoresModal', () => typeof closeSessionScoresModal === 'function' && closeSessionScoresModal()]
       ];
       for (const [id, closeFn] of modals) {
