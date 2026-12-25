@@ -2586,6 +2586,11 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
   background: linear-gradient(180deg, rgba(72, 24, 28, 0.48), rgba(34, 12, 16, 0.56));
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.36);
 }
+.stand-group-cluster.cluster-invalid {
+  border: 1.5px dashed rgba(248, 113, 113, 0.88);
+  background: linear-gradient(180deg, rgba(84, 22, 28, 0.44), rgba(40, 10, 14, 0.52));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38), 0 0 10px rgba(248, 113, 113, 0.14);
+}
 .stand-group-cluster-label {
   position: absolute;
   left: 50%;
@@ -2640,6 +2645,11 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
   background: #4c171d;
   color: #fca5a5;
   border-color: rgba(248, 113, 113, 0.55);
+}
+.stand-group-cluster-label.label-invalid {
+  background: #5b181f;
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.72);
 }
 .btn-declare.btn-declare-instant-ready {
   box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.78), 0 0 22px rgba(52, 211, 153, 0.45) !important;
@@ -8391,6 +8401,7 @@ input.input-highlight-warning {
   let declarationSelectedIds = new Set();
   let declarationFinishCardId = null;
   let declarationSplitAfterIds = new Set();
+  let declarationInvalidClusters = [];
   let preAutoArrangeStandsSnapshot = null;
   let preAutoArrangeWasTwoCol = null;
   let lastInPlaceGroupingResult = null;
@@ -8401,6 +8412,7 @@ input.input-highlight-warning {
   function resetDeclarationAuxState() {
     declarationFinishCardId = null;
     declarationSplitAfterIds = new Set();
+    declarationInvalidClusters = [];
     preAutoArrangeStandsSnapshot = null;
     preAutoArrangeWasTwoCol = null;
     lastInPlaceGroupingResult = null;
@@ -15869,15 +15881,18 @@ input.input-highlight-warning {
 
     const standsHtml = userStands.map((stand, sIdx) => {
       const segs = inPlaceRes.standSegments[sIdx] || [];
-      const standGroupCount = segs.filter(seg => seg.kind === 'GROUP' && seg.group?.type !== 'DOUBLE').length;
+      const standGroupCount = segs.filter(seg => seg.kind === 'GROUP' && seg.group?.type !== 'DOUBLE' && seg.group?.type !== 'INVALID').length;
       const standProtectedDoubleCount = segs.filter(seg => seg.kind === 'GROUP' && seg.group?.type === 'DOUBLE' && Boolean(deadwoodCalc?.isDoubles)).length;
       const standEffectiveGroupCount = standGroupCount + standProtectedDoubleCount;
       const standLooseCards = segs.filter(seg => seg.kind === 'LOOSE').map(seg => seg.card);
       const standUnprotectedDoubleCards = segs
         .filter(seg => seg.kind === 'GROUP' && seg.group?.type === 'DOUBLE' && !Boolean(deadwoodCalc?.isDoubles))
         .flatMap(seg => seg.group.cards || []);
-      const standUnprotectedCards = [...standLooseCards, ...standUnprotectedDoubleCards];
-      const standLoosePts = (isGroupingPhase ? standUnprotectedCards : standLooseCards).reduce((sum, c) => sum + cardDeadwoodVal(c), 0);
+      const standInvalidCards = segs
+        .filter(seg => seg.kind === 'GROUP' && seg.group?.type === 'INVALID')
+        .flatMap(seg => seg.group.cards || []);
+      const standUnprotectedCards = [...standLooseCards, ...standUnprotectedDoubleCards, ...standInvalidCards];
+      const standLoosePts = (isGroupingPhase ? standUnprotectedCards : [...standLooseCards, ...standInvalidCards]).reduce((sum, c) => sum + cardDeadwoodVal(c), 0);
 
       let standSummaryPill = '';
       if (stand.length > 0) {
@@ -15897,30 +15912,33 @@ input.input-highlight-warning {
         ? segs.map(seg => {
             if (seg.kind === 'GROUP') {
               const g = seg.group;
+              const isInvalid = g.type === 'INVALID';
               const isPure = g.type === 'PURE_SEQUENCE';
               const isSeq = g.type === 'SEQUENCE';
               const isDouble = g.type === 'DOUBLE';
-              const isTun = declarationIsTunella(g.cards);
+              const isTun = !isInvalid && declarationIsTunella(g.cards);
               const isPureProtected = isPure && (!rRule.count3CardPureAsDeadwood || g.cards.length >= 4);
               const isDoubleProtected = isDouble && Boolean(deadwoodCalc?.isDoubles);
-              const isProtectedInGrouping = !isGroupingPhase || !deadwoodCalc || (isDouble ? isDoubleProtected : (deadwoodCalc.hasRequiredPure || isPureProtected || isTun));
+              const isProtectedInGrouping = !isInvalid && (!isGroupingPhase || !deadwoodCalc || (isDouble ? isDoubleProtected : (deadwoodCalc.hasRequiredPure || isPureProtected || isTun)));
 
-              let clusterCls = isPure ? 'cluster-pure' : isSeq ? 'cluster-seq' : isDouble ? 'cluster-double' : 'cluster-set';
-              let labelCls = isPure ? 'label-pure' : isSeq ? 'label-seq' : isDouble ? 'label-double' : 'label-set';
-              if (isGroupingPhase && !isProtectedInGrouping) {
+              let clusterCls = isInvalid ? 'cluster-invalid' : isPure ? 'cluster-pure' : isSeq ? 'cluster-seq' : isDouble ? 'cluster-double' : 'cluster-set';
+              let labelCls = isInvalid ? 'label-invalid' : isPure ? 'label-pure' : isSeq ? 'label-seq' : isDouble ? 'label-double' : 'label-set';
+              if (!isInvalid && isGroupingPhase && !isProtectedInGrouping) {
                 clusterCls += ' cluster-unprotected';
                 labelCls = 'label-unprotected';
               }
-              const doublePts = isDouble ? g.cards.reduce((sum, c) => sum + cardDeadwoodVal(c), 0) : 0;
-              const protIcon = isGroupingPhase
-                ? (isProtectedInGrouping ? ' 🛡️' : (isDouble && doublePts > 0 ? ` (+${doublePts}p)` : ' ⚠️'))
-                : '';
-              const shortText = `${g.shortLabel || g.typeLabel}${protIcon}`;
+              const clusterPts = (isDouble || isInvalid) ? g.cards.reduce((sum, c) => sum + cardDeadwoodVal(c), 0) : 0;
+              const shortText = isInvalid
+                ? (isGroupingPhase && clusterPts > 0 ? `✕ Not a group (+${clusterPts}p)` : '✕ Not a group')
+                : `${g.shortLabel || g.typeLabel}${isGroupingPhase ? (isProtectedInGrouping ? ' 🛡️' : (isDouble && clusterPts > 0 ? ` (+${clusterPts}p)` : ' ⚠️')) : ''}`;
               const innerCards = g.cards.map(c => renderCard(c, getCardTag(c), true, false, null)).join('');
               const hasFinePtrDecl = Boolean(window.matchMedia && window.matchMedia('(any-pointer: fine)').matches);
               const isTouchOnlyDecl = Boolean(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches && !hasFinePtrDecl);
               const groupIdsCsv = g.cards.map(c => c && c.id).filter(Boolean).join(',');
-              return `<div class="stand-group-cluster ${clusterCls}" data-group-card-ids="${escapeHtml(groupIdsCsv)}"${isTouchOnlyDecl ? '' : ' draggable="true"'} ondragstart="onGroupDragStart(event, this)" ondragover="onGroupDragOver(event, this)" ondrop="onGroupDrop(event, this)" ondragend="onCardDragEnd(event)" ontouchstart="onTouchGroupStart(event, this)" ontouchmove="onTouchGroupMove(event)" ontouchend="onTouchGroupEnd(event)" ontouchcancel="onTouchGroupCancel(event)" title="${escapeHtml(g.typeLabel)} — drag border or label to move group">${innerCards}<span class="stand-group-cluster-label ${labelCls}">${shortText}</span></div>`;
+              const titleText = isInvalid
+                ? 'Not a valid group — drag cards out to regroup or tap Split to loosen'
+                : `${g.typeLabel} — drag border or label to move group`;
+              return `<div class="stand-group-cluster ${clusterCls}" data-group-card-ids="${escapeHtml(groupIdsCsv)}"${isTouchOnlyDecl ? '' : ' draggable="true"'} ondragstart="onGroupDragStart(event, this)" ondragover="onGroupDragOver(event, this)" ondrop="onGroupDrop(event, this)" ondragend="onCardDragEnd(event)" ontouchstart="onTouchGroupStart(event, this)" ontouchmove="onTouchGroupMove(event)" ontouchend="onTouchGroupEnd(event)" ontouchcancel="onTouchGroupCancel(event)" title="${escapeHtml(titleText)}">${innerCards}<span class="stand-group-cluster-label ${labelCls}">${shortText}</span></div>`;
             }
             const c = seg.card;
             const isFin = Boolean(finishCardId && c.id === finishCardId);
@@ -16771,7 +16789,7 @@ input.input-highlight-warning {
     return null;
   }
 
-  function solveStandContiguousDP(stand, mode, excludeCardId = null, splitAfterIds = null) {
+  function solveStandContiguousDP(stand, mode, excludeCardId = null, splitAfterIds = null, blockedIds = null) {
     const cards = Array.isArray(stand) ? stand.filter(Boolean) : [];
     const n = cards.length;
     if (n === 0) {
@@ -16826,14 +16844,15 @@ input.input-highlight-warning {
         dp[i + 1] = skipCand;
       }
 
-      if (excludeCardId && cards[i].id === excludeCardId) continue;
+      if ((excludeCardId && cards[i].id === excludeCardId) || (blockedIds && blockedIds.has(cards[i].id))) continue;
 
       // Option 2: form a contiguous group [i .. j)
       for (let j = i + 3; j <= n; j++) {
-        // Check excludeCardId and manual split boundaries inside [i .. j)
+        // Check excludeCardId, invalid-cluster cards, and manual split boundaries inside [i .. j)
         let blocked = false;
         for (let k = i; k < j; k++) {
           if (excludeCardId && cards[k].id === excludeCardId) { blocked = true; break; }
+          if (blockedIds && blockedIds.has(cards[k].id)) { blocked = true; break; }
           if (k < j - 1 && splitAfterIds && splitAfterIds.has(cards[k].id)) { blocked = true; break; }
         }
         if (blocked) break;
@@ -16901,7 +16920,7 @@ input.input-highlight-warning {
     return c1.rank === c2.rank && c1.suit === c2.suit;
   }
 
-  function groupAdjacentLooseDoublesInSegments(segments, excludeCardId = null, splitAfterIds = null) {
+  function groupAdjacentLooseDoublesInSegments(segments, excludeCardId = null, splitAfterIds = null, blockedIds = null) {
     if (!Array.isArray(segments) || segments.length === 0) {
       return { segments: [], doubleGroups: [] };
     }
@@ -16918,8 +16937,9 @@ input.input-highlight-warning {
         const c1 = seg.card;
         const c2 = segments[i + 1].card;
         const excluded = Boolean(excludeCardId && (c1?.id === excludeCardId || c2?.id === excludeCardId));
+        const inBlocked = Boolean(blockedIds && (blockedIds.has(c1?.id) || blockedIds.has(c2?.id)));
         const splitBetween = Boolean(splitAfterIds && c1?.id && splitAfterIds.has(c1.id));
-        if (!excluded && !splitBetween && isIdenticalDoublePair(c1, c2)) {
+        if (!excluded && !inBlocked && !splitBetween && isIdenticalDoublePair(c1, c2)) {
           const cardLabel = (c1.isPoochie || c1.rank === 'PJ' || c1.suit === '★') ? '★ PJ' : `${c1.rank}${c1.suit}`;
           const dblGroup = {
             type: 'DOUBLE',
@@ -16939,20 +16959,124 @@ input.input-highlight-warning {
     return { segments: out, doubleGroups };
   }
 
-  function solveAllStandsInPlace(stands, isGroupingPhase, excludeCardId = null, splitAfterIds = null, includeAdjacentDoubles = true) {
+  function isValidClusterSlice(cards, allowDoubles = Boolean(getActiveRules().allowDoublesShow)) {
+    if (!Array.isArray(cards) || cards.length < 2) return false;
+    if (cards.length >= 3 && detectContiguousMeld(cards)) return true;
+    if (cards.length === 2 && allowDoubles && isIdenticalDoublePair(cards[0], cards[1])) return true;
+    return false;
+  }
+
+  function pruneDeclarationInvalidClusters(stands, allowDoubles = Boolean(getActiveRules().allowDoublesShow)) {
+    if (!Array.isArray(declarationInvalidClusters) || declarationInvalidClusters.length === 0) return [];
+    const safeStands = Array.isArray(stands) ? stands : [];
+    const usedIds = new Set();
+    const kept = [];
+
+    for (const rawIds of declarationInvalidClusters) {
+      if (!Array.isArray(rawIds) || rawIds.length < 2) continue;
+      const idSet = new Set(rawIds.filter(Boolean));
+      if (idSet.size < 2) continue;
+      let matchStand = null;
+      let indices = [];
+      for (const st of safeStands) {
+        if (!Array.isArray(st) || st.length < 2) continue;
+        const found = [];
+        for (let i = 0; i < st.length; i++) {
+          const c = st[i];
+          if (c && idSet.has(c.id)) found.push(i);
+        }
+        if (found.length === idSet.size) {
+          matchStand = st;
+          indices = found;
+          break;
+        }
+      }
+      if (!matchStand || indices.length < 2) continue;
+      // Require exact contiguity on a single stand
+      const minIdx = indices[0];
+      const maxIdx = indices[indices.length - 1];
+      if (maxIdx - minIdx + 1 !== indices.length) continue;
+
+      const slice = matchStand.slice(minIdx, maxIdx + 1);
+      if (slice.some(c => !c || usedIds.has(c.id))) continue;
+
+      const orderedIds = slice.map(c => c.id);
+      if (isValidClusterSlice(slice, allowDoubles)) {
+        // Cluster became valid — clear internal splits so DP snaps it into a valid group!
+        for (let k = 0; k < orderedIds.length - 1; k++) {
+          declarationSplitAfterIds.delete(orderedIds[k]);
+        }
+        continue;
+      }
+
+      orderedIds.forEach(id => usedIds.add(id));
+      kept.push(orderedIds);
+    }
+    return kept;
+  }
+
+  function overlayInvalidClustersOnSegments(segments, invalidClusters) {
+    if (!Array.isArray(segments) || segments.length === 0 || !Array.isArray(invalidClusters) || invalidClusters.length === 0) {
+      return segments;
+    }
+    const clusterByStartId = new Map();
+    for (const ids of invalidClusters) {
+      if (Array.isArray(ids) && ids.length >= 2) clusterByStartId.set(ids[0], ids);
+    }
+    const out = [];
+    let i = 0;
+    while (i < segments.length) {
+      const seg = segments[i];
+      if (seg && seg.kind === 'LOOSE' && seg.card && clusterByStartId.has(seg.card.id)) {
+        const expectedIds = clusterByStartId.get(seg.card.id);
+        let matched = (i + expectedIds.length <= segments.length);
+        const cards = [];
+        if (matched) {
+          for (let k = 0; k < expectedIds.length; k++) {
+            const s = segments[i + k];
+            if (!s || s.kind !== 'LOOSE' || !s.card || s.card.id !== expectedIds[k]) {
+              matched = false;
+              break;
+            }
+            cards.push(s.card);
+          }
+        }
+        if (matched) {
+          out.push({
+            kind: 'GROUP',
+            group: {
+              type: 'INVALID',
+              typeLabel: 'Not a valid group',
+              shortLabel: 'Not a group',
+              cards
+            }
+          });
+          i += expectedIds.length;
+          continue;
+        }
+      }
+      out.push(seg);
+      i += 1;
+    }
+    return out;
+  }
+
+  function solveAllStandsInPlace(stands, isGroupingPhase, excludeCardId = null, splitAfterIds = null, includeAdjacentDoubles = true, invalidClusters = null) {
     const r = getActiveRules();
     const reqPure = r.minPureSequences || 3;
-    const maxPureSols = stands.map(st => solveStandContiguousDP(st, 'MAX_PURE', excludeCardId, splitAfterIds));
+    const activeInvalidClusters = (Array.isArray(invalidClusters) && invalidClusters.length > 0) ? invalidClusters : null;
+    const blockedIds = activeInvalidClusters ? new Set(activeInvalidClusters.flat()) : null;
+    const maxPureSols = stands.map(st => solveStandContiguousDP(st, 'MAX_PURE', excludeCardId, splitAfterIds, blockedIds));
     const maxPureTotal = maxPureSols.reduce((s, sol) => s + sol.pureCount, 0);
 
     let chosenSols;
     if (maxPureTotal < reqPure) {
       // Cannot reach minPureSequences: maximize 4+ Pure Runs and Tunellas to save deadwood
-      chosenSols = stands.map(st => solveStandContiguousDP(st, 'PROTECT_UNDER_MIN_PURE', excludeCardId, splitAfterIds));
+      chosenSols = stands.map(st => solveStandContiguousDP(st, 'PROTECT_UNDER_MIN_PURE', excludeCardId, splitAfterIds, blockedIds));
     } else {
       // Can reach minPureSequences: prefer compact layout (e.g., keep 6-card run intact) as long as pure >= reqPure
       const compactMode = isGroupingPhase ? 'COMPACT_GROUPING' : 'COMPACT_DECLARE';
-      const compactSols = stands.map(st => solveStandContiguousDP(st, compactMode, excludeCardId, splitAfterIds));
+      const compactSols = stands.map(st => solveStandContiguousDP(st, compactMode, excludeCardId, splitAfterIds, blockedIds));
       const compactPureTotal = compactSols.reduce((s, sol) => s + sol.pureCount, 0);
       if (compactPureTotal >= reqPure) {
         chosenSols = compactSols;
@@ -16983,20 +17107,26 @@ input.input-highlight-warning {
     const standSegments = [];
     const groups = [];
     const doubleGroups = [];
+    let ungroupedCards = [];
     for (const sol of chosenSols) {
+      let segs;
       if (includeAdjacentDoubles) {
-        const paired = groupAdjacentLooseDoublesInSegments(sol.segments, excludeCardId, splitAfterIds);
-        standSegments.push(paired.segments);
+        const paired = groupAdjacentLooseDoublesInSegments(sol.segments, excludeCardId, splitAfterIds, blockedIds);
+        segs = paired.segments;
         paired.segments.forEach(seg => {
           if (seg.kind === 'GROUP') groups.push(seg.group);
         });
         doubleGroups.push(...paired.doubleGroups);
       } else {
-        standSegments.push(sol.segments);
+        segs = sol.segments;
         groups.push(...sol.groups);
       }
+      ungroupedCards.push(...segs.filter(seg => seg.kind === 'LOOSE').map(seg => seg.card));
+      if (activeInvalidClusters) {
+        segs = overlayInvalidClustersOnSegments(segs, activeInvalidClusters);
+      }
+      standSegments.push(segs);
     }
-    const ungroupedCards = standSegments.flatMap(segs => segs.filter(seg => seg.kind === 'LOOSE').map(seg => seg.card));
     return {
       standSegments,
       groups,
@@ -17018,6 +17148,11 @@ input.input-highlight-warning {
     const reqPure = r.minPureSequences || 3;
     const splitSet = declarationSplitAfterIds;
 
+    if (declarationMode) {
+      declarationInvalidClusters = pruneDeclarationInvalidClusters(safeStands, Boolean(r.allowDoublesShow));
+    }
+    const activeInvalidClusters = declarationMode ? declarationInvalidClusters : null;
+
     // Validate pinned finish card still exists in hand (only applicable during Declarer drawn show)
     let pinnedFinishId = (!isGroupingPhase && allCards.length >= handSize + 1 && declarationFinishCardId && allCards.some(c => c.id === declarationFinishCardId))
       ? declarationFinishCardId
@@ -17026,7 +17161,7 @@ input.input-highlight-warning {
       declarationFinishCardId = null;
     }
 
-    let res = solveAllStandsInPlace(safeStands, isGroupingPhase, pinnedFinishId, splitSet, Boolean(r.allowDoublesShow));
+    let res = solveAllStandsInPlace(safeStands, isGroupingPhase, pinnedFinishId, splitSet, Boolean(r.allowDoublesShow), activeInvalidClusters);
     let resolvedFinishCardId = pinnedFinishId;
 
     if (!isGroupingPhase && allCards.length >= handSize + 1) {
@@ -17102,6 +17237,80 @@ input.input-highlight-warning {
     lastInPlaceGroupingResult = res;
     declarationGroups = res.groups;
     return res;
+  }
+
+  function updateInvalidClustersBeforeCardMove(cardId, sourceStandIdx, fromIdx, targetStandIdx, rawInsertIdx) {
+    if (!declarationMode || !cardId || sourceStandIdx < 0) return;
+    const allowDoubles = Boolean(getActiveRules().allowDoublesShow);
+    const grouping = computeInPlaceStandGrouping(userStands, { isGroupingPhase: roomState?.status === 'GROUPING' });
+    const standSegments = grouping?.standSegments || [];
+
+    const findSegAt = (sIdx, cardPos, strictInside) => {
+      if (sIdx < 0 || !Array.isArray(standSegments[sIdx])) return null;
+      let cursor = 0;
+      for (const seg of standSegments[sIdx]) {
+        const len = seg?.kind === 'GROUP' ? (seg.group?.cards?.length || 0) : 1;
+        const startIdx = cursor;
+        const endIdx = cursor + len;
+        cursor = endIdx;
+        if (seg?.kind !== 'GROUP' || len < 2) continue;
+        if (strictInside ? (cardPos > startIdx && cardPos < endIdx) : (cardPos >= startIdx && cardPos < endIdx)) {
+          return { seg, startIdx, endIdx, cards: seg.group.cards.filter(Boolean) };
+        }
+      }
+      return null;
+    };
+
+    const srcHit = findSegAt(sourceStandIdx, fromIdx, false);
+    const tgtHit = (targetStandIdx >= 0 && rawInsertIdx >= 0) ? findSegAt(targetStandIdx, rawInsertIdx, true) : null;
+
+    // Reordering within the exact same group/cluster: keep membership; prune checks validity after move
+    if (srcHit && tgtHit && sourceStandIdx === targetStandIdx && srcHit.startIdx === tgtHit.startIdx) {
+      return;
+    }
+
+    const draggedCard = userStands[sourceStandIdx]?.[fromIdx];
+    if (!draggedCard || draggedCard.id !== cardId) return;
+
+    const removeOverlappingClusters = (idSet) => {
+      declarationInvalidClusters = declarationInvalidClusters.filter(list => !list.some(id => idSet.has(id)));
+    };
+
+    // 1. Pulling card out of a valid or invalid group
+    if (srcHit) {
+      const srcIdSet = new Set(srcHit.cards.map(c => c.id));
+      removeOverlappingClusters(srcIdSet);
+      const remCards = srcHit.cards.filter(c => c.id !== cardId);
+      const remIds = remCards.map(c => c.id);
+      if (remIds.length >= 2) {
+        if (!isValidClusterSlice(remCards, allowDoubles)) {
+          declarationInvalidClusters.push(remIds);
+          for (let k = 0; k < remIds.length - 1; k++) {
+            declarationSplitAfterIds.delete(remIds[k]);
+          }
+        } else {
+          for (let k = 0; k < remIds.length - 1; k++) {
+            declarationSplitAfterIds.delete(remIds[k]);
+          }
+        }
+      }
+    }
+
+    // 2. Dropping card strictly inside a valid or invalid group
+    if (tgtHit) {
+      const tgtIdSet = new Set(tgtHit.cards.map(c => c.id));
+      removeOverlappingClusters(tgtIdSet);
+      const localIdx = Math.max(0, Math.min(tgtHit.cards.length, rawInsertIdx - tgtHit.startIdx));
+      const combinedCards = [...tgtHit.cards];
+      combinedCards.splice(localIdx, 0, draggedCard);
+      const combinedIds = combinedCards.map(c => c.id);
+      if (!isValidClusterSlice(combinedCards, allowDoubles)) {
+        declarationInvalidClusters.push(combinedIds);
+      }
+      for (let k = 0; k < combinedIds.length - 1; k++) {
+        declarationSplitAfterIds.delete(combinedIds[k]);
+      }
+    }
   }
 
   function computeOptimalGroupsForHand(poolCards) {
@@ -17567,6 +17776,7 @@ input.input-highlight-warning {
     userStands = newStands;
     myHand = userStands.flat();
     declarationSplitAfterIds = newSplits;
+    declarationInvalidClusters = [];
     declarationFinishCardId = bestFinishCard ? bestFinishCard.id : null;
     selectedCardId = null;
     if (userStands.length <= 3 && document.body.classList.contains('stands-two-col')) {
@@ -17608,6 +17818,7 @@ input.input-highlight-warning {
     }
     preAutoArrangeWasTwoCol = null;
     declarationSplitAfterIds = new Set();
+    declarationInvalidClusters = [];
     declarationFinishCardId = null;
     lastDeclDragNotice = 'Restored your previous stand layout.';
     saveStandsToStorage();
@@ -17628,6 +17839,14 @@ input.input-highlight-warning {
 
   function toggleDeclarationSplitAfter(cardId) {
     if (!declarationMode || !cardId) return;
+    const invIdx = declarationInvalidClusters.findIndex(ids => Array.isArray(ids) && ids.includes(cardId));
+    if (invIdx !== -1) {
+      declarationInvalidClusters.splice(invIdx, 1);
+      lastDeclDragNotice = null;
+      try { soundSystem?.playCardSlide?.(); } catch (_) {}
+      renderAll(null);
+      return;
+    }
     if (declarationSplitAfterIds.has(cardId)) {
       declarationSplitAfterIds.delete(cardId);
     } else {
@@ -18376,9 +18595,12 @@ input.input-highlight-warning {
             }
 
             const hasManualSplit = declarationSplitAfterIds.has(singleId);
+            const inInvalidCluster = declarationInvalidClusters.some(ids => Array.isArray(ids) && ids.includes(singleId));
             const grpContaining = (declarationGroups || []).find(g => Array.isArray(g.cards) && g.cards.some(c => c && c.id === singleId));
             const canSplitAfter = Boolean(grpContaining && grpContaining.cards[grpContaining.cards.length - 1]?.id !== singleId);
-            if (hasManualSplit) {
+            if (inInvalidCluster) {
+              html += `<button type="button" class="tool-btn stand-move-btn stand-split-quick-btn" ontouchend="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${singleId}')" onclick="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${singleId}')" title="Flatten this invalid group into loose cards">✂ Split</button>`;
+            } else if (hasManualSplit) {
               html += `<button type="button" class="tool-btn stand-move-btn stand-split-quick-btn is-active" ontouchend="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${singleId}')" onclick="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${singleId}')" title="Remove manual group split after this card">🔗 Rejoin</button>`;
             } else if (canSplitAfter) {
               html += `<button type="button" class="tool-btn stand-move-btn stand-split-quick-btn" ontouchend="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${singleId}')" onclick="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${singleId}')" title="Split this raised group right after this card">✂ Split</button>`;
@@ -18493,6 +18715,9 @@ input.input-highlight-warning {
     if (sourceStandIdx === -1 || targetStandIdx >= userStands.length || targetStandIdx < 0 || sourceStandIdx === targetStandIdx) return;
     const standSnap = captureStandSnapshot();
     const dragOrigin = getCardGlideOrigin(cardId);
+    if (declarationMode) {
+      updateInvalidClustersBeforeCardMove(cardId, sourceStandIdx, cardIdx, -1, -1);
+    }
     const [card] = userStands[sourceStandIdx].splice(cardIdx, 1);
     if (declarationMode && card?.id) {
       declarationSplitAfterIds.delete(card.id);
@@ -18536,6 +18761,9 @@ input.input-highlight-warning {
     }
     const standSnap = captureStandSnapshot();
     const dragOrigin = getCardGlideOrigin(cardId);
+    if (declarationMode) {
+      updateInvalidClustersBeforeCardMove(cardId, sourceStandIdx, cardIdx, -1, -1);
+    }
     const [card] = userStands[sourceStandIdx].splice(cardIdx, 1);
     if (declarationMode && card?.id) {
       declarationSplitAfterIds.delete(card.id);
@@ -18555,12 +18783,15 @@ input.input-highlight-warning {
   function moveSelectedCard(offset) {
     if (!selectedCardId) return;
     let targetStand = null;
+    let standIdx = -1;
     let cardIdx = -1;
 
-    for (const stand of userStands) {
+    for (let i = 0; i < userStands.length; i++) {
+      const stand = userStands[i];
       cardIdx = stand.findIndex(c => c.id === selectedCardId);
       if (cardIdx !== -1) {
         targetStand = stand;
+        standIdx = i;
         break;
       }
     }
@@ -18569,6 +18800,10 @@ input.input-highlight-warning {
     if (newIdx < 0 || newIdx >= targetStand.length) return;
 
     const standSnap = captureStandSnapshot();
+    if (declarationMode) {
+      const rawInsertIdx = offset > 0 ? newIdx + 1 : newIdx;
+      updateInvalidClustersBeforeCardMove(selectedCardId, standIdx, cardIdx, standIdx, rawInsertIdx);
+    }
     const [card] = targetStand.splice(cardIdx, 1);
     if (declarationMode && card?.id) {
       declarationSplitAfterIds.delete(card.id);
@@ -18585,16 +18820,22 @@ input.input-highlight-warning {
   function moveSelectedCardToStart() {
     if (!selectedCardId) return;
     let targetStand = null;
+    let standIdx = -1;
     let cardIdx = -1;
-    for (const stand of userStands) {
+    for (let i = 0; i < userStands.length; i++) {
+      const stand = userStands[i];
       cardIdx = stand.findIndex(c => c.id === selectedCardId);
       if (cardIdx !== -1) {
         targetStand = stand;
+        standIdx = i;
         break;
       }
     }
     if (!targetStand || cardIdx === 0) return;
     const standSnap = captureStandSnapshot();
+    if (declarationMode) {
+      updateInvalidClustersBeforeCardMove(selectedCardId, standIdx, cardIdx, -1, -1);
+    }
     const [card] = targetStand.splice(cardIdx, 1);
     if (declarationMode && card?.id) {
       declarationSplitAfterIds.delete(card.id);
@@ -18611,16 +18852,22 @@ input.input-highlight-warning {
   function moveSelectedCardToEnd() {
     if (!selectedCardId) return;
     let targetStand = null;
+    let standIdx = -1;
     let cardIdx = -1;
-    for (const stand of userStands) {
+    for (let i = 0; i < userStands.length; i++) {
+      const stand = userStands[i];
       cardIdx = stand.findIndex(c => c.id === selectedCardId);
       if (cardIdx !== -1) {
         targetStand = stand;
+        standIdx = i;
         break;
       }
     }
     if (!targetStand || cardIdx === targetStand.length - 1) return;
     const standSnap = captureStandSnapshot();
+    if (declarationMode) {
+      updateInvalidClustersBeforeCardMove(selectedCardId, standIdx, cardIdx, -1, -1);
+    }
     const [card] = targetStand.splice(cardIdx, 1);
     if (declarationMode && card?.id) {
       declarationSplitAfterIds.delete(card.id);
@@ -19117,25 +19364,33 @@ input.input-highlight-warning {
     const standSnap = captureStandSnapshot();
     const dragOrigin = getPointerGlideOrigin(e, draggedCardId);
 
-    let sourceStand = null, targetStand = null;
+    let sourceStandIdx = -1, targetStandIdx = -1;
     let fromIdx = -1, toIdx = -1;
 
-    for (const s of userStands) {
+    for (let i = 0; i < userStands.length; i++) {
+      const s = userStands[i];
       if (fromIdx === -1) {
         fromIdx = s.findIndex(c => c.id === draggedCardId);
-        if (fromIdx !== -1) sourceStand = s;
+        if (fromIdx !== -1) sourceStandIdx = i;
       }
       if (toIdx === -1) {
         toIdx = s.findIndex(c => c.id === targetCardId);
-        if (toIdx !== -1) targetStand = s;
+        if (toIdx !== -1) targetStandIdx = i;
       }
     }
 
-    if (!sourceStand || !targetStand) {
+    if (sourceStandIdx === -1 || targetStandIdx === -1) {
       onCardDragEnd(e);
       return;
     }
 
+    const rawInsertIdx = toIdx + (insertAfter ? 1 : 0);
+    if (declarationMode) {
+      updateInvalidClustersBeforeCardMove(draggedCardId, sourceStandIdx, fromIdx, targetStandIdx, rawInsertIdx);
+    }
+
+    const sourceStand = userStands[sourceStandIdx];
+    const targetStand = userStands[targetStandIdx];
     const [card] = sourceStand.splice(fromIdx, 1);
     if (declarationMode && card?.id) {
       declarationSplitAfterIds.delete(card.id);
@@ -19645,6 +19900,9 @@ input.input-highlight-warning {
               touchCardState = null;
               draggedCardId = null;
               return;
+            }
+            if (declarationMode) {
+              updateInvalidClustersBeforeCardMove(cardId, sourceStandIdx, fromIdx, targetStandIdx, dropTarget.insertIdx);
             }
             const standSnap = captureStandSnapshot();
             const dragOrigin = touchDropOrigin || getCardGlideOrigin(cardId);
@@ -20313,6 +20571,10 @@ input.input-highlight-warning {
 
     const pos = resolveStandInsertPosition(targetStandIdx, e.clientX);
     let insertIdx = pos.insertIdx;
+
+    if (declarationMode) {
+      updateInvalidClustersBeforeCardMove(draggedCardId, sourceStandIdx, fromIdx, targetStandIdx, insertIdx);
+    }
 
     const standSnap = captureStandSnapshot();
     const dragOrigin = getPointerGlideOrigin(e, draggedCardId);
