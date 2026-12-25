@@ -323,6 +323,28 @@
       transition: transform 0.08s ease-out, box-shadow 0.15s ease-out;
       animation: cardLiftPulse 0.22s cubic-bezier(0.2, 1.2, 0.3, 1) forwards;
     }
+    .multi-card-drag-badge {
+      position: absolute;
+      top: -9px;
+      right: -9px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55), 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 20;
+    }
+    .multi-select-clear-btn {
+      min-width: 24px !important;
+      padding: 2px 7px !important;
+      font-size: 11px !important;
+      opacity: 0.85;
+    }
 
     @keyframes cardLiftPulse {
       0% {
@@ -994,19 +1016,54 @@
     .revealed-player { margin-top:14px;padding:14px 12px;border:1px solid rgba(255,255,255,0.08);border-radius:12px;background:rgba(10,24,18,0.75);box-shadow:0 4px 16px rgba(0,0,0,0.25); }
     .revealed-player.is-winner { border-color:rgba(241,210,122,0.45);background:linear-gradient(135deg,rgba(22,58,42,0.95),rgba(10,24,18,0.95));box-shadow:0 0 20px rgba(241,210,122,0.15); }
     .revealed-player-title { font-weight:800;font-size:13px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#f8fafc; }
-    .revealed-groups-container { display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start; }
-    .revealed-group-block { background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:140px; }
+    .revealed-groups-container { display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start; }
+    .revealed-group-block { background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%;box-sizing:border-box; }
     .revealed-group-block.pure { border-color:rgba(50,197,138,0.35);background:rgba(50,197,138,0.05); }
     .revealed-group-block.seq { border-color:rgba(99,102,241,0.35);background:rgba(99,102,241,0.05); }
     .revealed-group-block.set { border-color:rgba(245,158,11,0.35);background:rgba(245,158,11,0.05); }
     .revealed-group-block.deadwood { border-color:rgba(244,63,94,0.30);background:rgba(244,63,94,0.05); }
-    .revealed-group-badge { font-size:11px;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;color:#7eedba;display:flex;align-items:center;gap:6px; }
-    .revealed-group-cards { display:flex;flex-wrap:wrap;gap:8px;align-items:center; }
-    .revealed-group-cards .card { width:var(--card-w);height:var(--card-h);transform:none !important;box-shadow:0 3px 8px rgba(0,0,0,0.28); }
-    .revealed-player-cards { display:flex;flex-wrap:wrap;gap:8px; }
-    .revealed-player-cards .card { width:var(--card-w);height:var(--card-h);transform:none !important;box-shadow:0 3px 8px rgba(0,0,0,0.28); }
+    .revealed-group-badge { font-size:10.5px;font-weight:800;letter-spacing:0.35px;text-transform:uppercase;color:#7eedba;display:flex;align-items:center;gap:5px;flex-wrap:wrap; }
+    .revealed-group-cards,
+    .revealed-player-cards { display:flex;flex-wrap:nowrap;gap:0;align-items:center;overflow-x:auto;overflow-y:visible;padding:13px 4px 4px 2px;max-width:100%;box-sizing:border-box; }
+    .revealed-group-cards > .card,
+    .revealed-player-cards > .card { position:relative;flex-shrink:0;isolation:isolate;width:var(--card-w);height:var(--card-h);margin-left:0;margin-right:calc(var(--card-w) * -0.56);transform:none !important;box-shadow:0 3px 8px rgba(0,0,0,0.28);z-index:1;transition:transform 0.14s ease, box-shadow 0.14s ease; }
+    .revealed-group-cards > .card:last-child,
+    .revealed-player-cards > .card:last-child { margin-right:0; }
+    .revealed-group-cards > .card:nth-child(2), .revealed-player-cards > .card:nth-child(2) { z-index:2; }
+    .revealed-group-cards > .card:nth-child(3), .revealed-player-cards > .card:nth-child(3) { z-index:3; }
+    .revealed-group-cards > .card:nth-child(4), .revealed-player-cards > .card:nth-child(4) { z-index:4; }
+    .revealed-group-cards > .card:nth-child(5), .revealed-player-cards > .card:nth-child(5) { z-index:5; }
+    .revealed-group-cards > .card:nth-child(6), .revealed-player-cards > .card:nth-child(6) { z-index:6; }
+    .revealed-group-cards > .card:nth-child(7), .revealed-player-cards > .card:nth-child(7) { z-index:7; }
+    .revealed-group-cards > .card:nth-child(8), .revealed-player-cards > .card:nth-child(8) { z-index:8; }
+    .revealed-group-cards > .card:nth-child(9), .revealed-player-cards > .card:nth-child(9) { z-index:9; }
+    .revealed-group-cards > .card:nth-child(10), .revealed-player-cards > .card:nth-child(10) { z-index:10; }
+    .revealed-group-cards > .card:nth-child(11), .revealed-player-cards > .card:nth-child(11) { z-index:11; }
+    .revealed-group-cards > .card:nth-child(12), .revealed-player-cards > .card:nth-child(12) { z-index:12; }
+    .revealed-group-cards > .card:nth-child(13), .revealed-player-cards > .card:nth-child(13) { z-index:13; }
+    .revealed-group-cards > .card:nth-child(14), .revealed-player-cards > .card:nth-child(14) { z-index:14; }
+    .revealed-group-cards > .card:nth-child(15), .revealed-player-cards > .card:nth-child(15) { z-index:15; }
+    .revealed-group-cards > .card:nth-child(16), .revealed-player-cards > .card:nth-child(16) { z-index:16; }
+    .revealed-group-cards > .card:nth-child(17), .revealed-player-cards > .card:nth-child(17) { z-index:17; }
+    .revealed-group-cards > .card:nth-child(18), .revealed-player-cards > .card:nth-child(18) { z-index:18; }
+    .revealed-group-cards > .card:nth-child(19), .revealed-player-cards > .card:nth-child(19) { z-index:19; }
+    .revealed-group-cards > .card:nth-child(20), .revealed-player-cards > .card:nth-child(20) { z-index:20; }
+    .revealed-group-cards > .card:nth-child(21), .revealed-player-cards > .card:nth-child(21) { z-index:21; }
+    .revealed-group-cards > .card:nth-child(n+22), .revealed-player-cards > .card:nth-child(n+22) { z-index:22; }
+    .revealed-group-cards > .card:not(:last-child) .card-role-tag,
+    .revealed-player-cards > .card:not(:last-child) .card-role-tag { left:2px; transform:none; max-width:calc(var(--card-w) * 0.4); overflow:hidden; padding:1px 3px; font-size:clamp(5.5px, calc(6.4px * var(--card-scale, 1)), 8px); letter-spacing:0; }
+    .revealed-group-cards > .card:not(:last-child) .card-pts-chip,
+    .revealed-player-cards > .card:not(:last-child) .card-pts-chip { opacity:0; }
+    @media (hover: hover) and (pointer: fine) {
+      .revealed-group-cards > .card:hover,
+      .revealed-player-cards > .card:hover { z-index:60 !important; transform:translateY(-6px) scale(1.03) !important; }
+      .revealed-group-cards > .card:hover .card-role-tag,
+      .revealed-player-cards > .card:hover .card-role-tag { left:50%; transform:translateX(-50%); max-width:none; padding:1px 5px; font-size:clamp(6px, calc(7px * var(--card-scale, 1)), 9px); }
+      .revealed-group-cards > .card:hover .card-pts-chip,
+      .revealed-player-cards > .card:hover .card-pts-chip { opacity:1; }
+    }
     #resultModal .modal-content { max-width:980px !important;width:95vw !important;padding:26px 28px !important;border-radius:20px !important;border-top:4px solid #d9b65c !important;box-shadow:0 28px 70px rgba(0,0,0,0.7) !important; }
-    @media(max-width:768px){ #resultModal .modal-content{padding:16px 12px !important;} .revealed-group-cards .card, .revealed-player-cards .card{width:58px !important;height:86px !important;} }
+    @media(max-width:768px){ #resultModal .modal-content{padding:16px 12px !important;} .revealed-group-cards > .card, .revealed-player-cards > .card{width:58px !important;height:86px !important;margin-right:-32px !important;} .revealed-group-cards > .card:last-child, .revealed-player-cards > .card:last-child{margin-right:0 !important;} .revealed-group-cards > .card:not(:last-child) .card-role-tag, .revealed-player-cards > .card:not(:last-child) .card-role-tag{max-width:24px;} }
     .stand-close-btn {
       width: auto !important;
       padding: 2px 7px !important;
@@ -4167,9 +4224,6 @@ body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .car
 body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(24) { z-index: 24; }
 body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:nth-child(n+25),
 body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:nth-child(n+25) { z-index: 25; }
-body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:hover:not(.is-selected) {
-  z-index: 60 !important;
-}
 body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card.is-selected:not(:last-child) {
   margin-right: calc(var(--card-w) * -0.22);
 }
@@ -4177,8 +4231,8 @@ body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .car
 body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card.drag-over-right {
   transform: none !important;
 }
-/* Compact left-aligned role badges on overlapped cards so tags don't collide; full pill on hover/select/last */
-body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:not(:last-child):not(:hover):not(.is-selected) .card-role-tag {
+/* Compact left-aligned role badges on overlapped cards so tags don't collide; full pill on select/last (and true mouse hover) */
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:not(:last-child):not(.is-selected) .card-role-tag {
   left: 2px;
   transform: none;
   max-width: calc(var(--card-w) * 0.38);
@@ -4187,7 +4241,7 @@ body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .car
   font-size: clamp(5.5px, calc(6.4px * var(--card-scale, 1)), 8px);
   letter-spacing: 0;
 }
-body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:not(:last-child):not(:hover):not(.is-selected) .card-pts-chip {
+body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:not(:last-child):not(.is-selected) .card-pts-chip {
   opacity: 0;
 }
 /* Also fan cards inside each raised cluster during in-place grouping in Compact View */
@@ -4207,13 +4261,10 @@ body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .c
 body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:last-of-type {
   margin-right: 0;
 }
-body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:hover:not(.is-selected) {
-  z-index: 60 !important;
-}
 body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card.is-selected:not(:last-of-type) {
   margin-right: calc(var(--card-w) * -0.22);
 }
-body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:not(:last-of-type):not(:hover):not(.is-selected) .card-role-tag {
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:not(:last-of-type):not(.is-selected) .card-role-tag {
   left: 2px;
   transform: none;
   max-width: calc(var(--card-w) * 0.4);
@@ -4222,7 +4273,7 @@ body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .c
   font-size: clamp(5.5px, calc(6.4px * var(--card-scale, 1)), 8px);
   letter-spacing: 0;
 }
-body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:not(:last-of-type):not(:hover):not(.is-selected) .card-pts-chip {
+body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:not(:last-of-type):not(.is-selected) .card-pts-chip {
   opacity: 0;
 }
 /* Keep loose cards distinct when in-place grouping is active */
@@ -4231,8 +4282,33 @@ body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-cards > .card {
   flex-shrink: 0;
   isolation: isolate;
 }
-body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-cards > .card:hover { z-index: 60 !important; }
 body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-cards > .card.is-selected { z-index: 70 !important; }
+/* Prevent sticky touch :hover on mobile from lifting/popping cards in front of neighbors */
+@media (hover: none), (pointer: coarse) {
+  body.compact-fit-mode .stand-rack .stand-cards .card:hover:not(.is-selected):not(:active) {
+    transform: none;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.15);
+  }
+}
+/* Enable hover peek only on true hover/fine-pointer devices (desktop mice/trackpads) */
+@media (hover: hover) and (pointer: fine) {
+  body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:hover:not(.is-selected),
+  body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:hover:not(.is-selected),
+  body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-cards > .card:hover {
+    z-index: 60 !important;
+  }
+  body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:hover .card-role-tag,
+  body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:hover .card-role-tag {
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: none;
+    padding: 1.5px 5px;
+  }
+  body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:hover .card-pts-chip,
+  body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:hover .card-pts-chip {
+    opacity: 1;
+  }
+}
 body.compact-fit-mode .btn-action { min-height: 34px; padding: 4px 8px; }
 body.compact-fit-mode .hand-heading { margin-bottom: 2px; }
 body.compact-fit-mode .stands-toolbar { margin-bottom: 3px; }
@@ -6774,10 +6850,13 @@ input.input-highlight-warning {
         <button type="button" id="btnStandColumns" class="tool-btn" onclick="toggleStandColumns()" title="Toggle 2-column stands layout" aria-pressed="false">
           <span id="standColsIcon" class="stand-cols-icon" aria-hidden="true" style="display:inline-flex;align-items:center;"><svg viewBox="0 0 18 14" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;pointer-events:none;"><rect x="1" y="1" width="16" height="12" rx="2"/><line x1="9" y1="1" x2="9" y2="13"/></svg></span><span class="tb-full" id="standColsLabel"> 2 Cols</span><span class="tb-short" id="standColsShort">2C</span>
         </button>
+        <button type="button" id="btnCompactStands" class="tool-btn" onclick="toggleLayoutMode()" title="Compact View: OFF (Click for compact overlapping stands)" aria-label="Toggle compact overlapping stands view" aria-pressed="false" style="padding-left:6px;padding-right:6px;">
+          <span aria-hidden="true" style="display:inline-flex;align-items:center;"><svg viewBox="0 0 18 14" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;pointer-events:none;"><rect x="1.5" y="1.5" width="7" height="11" rx="1.4"/><rect x="5.5" y="1.5" width="7" height="11" rx="1.4" fill="var(--bg-base, #0b1913)"/><rect x="9.5" y="1.5" width="7" height="11" rx="1.4" fill="var(--bg-base, #0b1913)"/></svg></span>
+        </button>
         <button class="tool-btn" onclick="splitIntoStands(3)" title="Split into 3 stands"><span class="tb-full">3 Stands</span><span class="tb-short">3S</span></button>
         <button class="tool-btn" onclick="splitIntoStands(2)" title="Split into 2 stands"><span class="tb-full">2 Stands</span><span class="tb-short">2S</span></button>
         <button class="tool-btn" onclick="splitIntoStands(1)" title="Combine into 1 stand"><span class="tb-full">1 Stand</span><span class="tb-short">1S</span></button>
-        <button class="tool-btn tool-btn-highlight" onclick="addNewStand()" title="Add a new empty stand"><span class="tb-full">+ Add Stand</span><span class="tb-short">+Stand</span></button>
+        <button class="tool-btn tool-btn-highlight" onclick="addNewStand()" title="Add a new empty stand to organize your cards" aria-label="Add a new empty stand"><span class="tb-full">+ Add Stand</span><span class="tb-short">+S</span></button>
       </div>
     </div>
 
@@ -8271,6 +8350,8 @@ input.input-highlight-warning {
   let userStands = []; // Array of card arrays representing each stand
   let standTypes = [];
   let selectedCardId = null;
+  let selectedCardIds = [];
+  let isMultiSelectDragActive = false;
   let draggedCardId = null;
   let draggedGroupCardIds = null;
   let isDemo = false;
@@ -9177,24 +9258,30 @@ input.input-highlight-warning {
   window.updateLobbyTableType = updateLobbyTableType;
   window.resetLobbyRulesToDefault = resetLobbyRulesToDefault;
 
-  function initLayoutMode() {
-    let mode = 'standard';
-    try { mode = localStorage.getItem('rummy_layout_mode') || 'standard'; } catch (_) {}
-    const isCompact = mode === 'compact';
+  function applyLayoutModeState(isCompact) {
     document.body.classList.toggle('compact-fit-mode', isCompact);
     const iconEl = document.getElementById('layoutModeIcon');
     const lblEl = document.getElementById('layoutModeLabel');
     if (iconEl) iconEl.innerText = isCompact ? '⚡' : '🖥️';
     if (lblEl) lblEl.innerText = isCompact ? 'Compact' : 'Standard';
+    const compactBtn = document.getElementById('btnCompactStands');
+    if (compactBtn) {
+      compactBtn.classList.toggle('is-active-toggle', isCompact);
+      compactBtn.setAttribute('aria-pressed', isCompact ? 'true' : 'false');
+      compactBtn.title = isCompact
+        ? 'Compact View: ON (Click for standard layout)'
+        : 'Compact View: OFF (Click for compact overlapping stands)';
+    }
+  }
+  function initLayoutMode() {
+    let mode = 'standard';
+    try { mode = localStorage.getItem('rummy_layout_mode') || 'standard'; } catch (_) {}
+    applyLayoutModeState(mode === 'compact');
   }
   function toggleLayoutMode() {
     const isNowCompact = !document.body.classList.contains('compact-fit-mode');
-    document.body.classList.toggle('compact-fit-mode', isNowCompact);
+    applyLayoutModeState(isNowCompact);
     try { localStorage.setItem('rummy_layout_mode', isNowCompact ? 'compact' : 'standard'); } catch (_) {}
-    const iconEl = document.getElementById('layoutModeIcon');
-    const lblEl = document.getElementById('layoutModeLabel');
-    if (iconEl) iconEl.innerText = isNowCompact ? '⚡' : '🖥️';
-    if (lblEl) lblEl.innerText = isNowCompact ? 'Compact' : 'Standard';
     setTimeout(updateAllStandScrollButtons, 50);
   }
   window.toggleLayoutMode = toggleLayoutMode;
@@ -13744,12 +13831,12 @@ input.input-highlight-warning {
     const redClass = isRed ? 'red' : '';
     const suitClass = card.suit === '♠' ? 'suit-spades' : card.suit === '♣' ? 'suit-clubs' : card.suit === '♥' ? 'suit-hearts' : card.suit === '♦' ? 'suit-diamonds' : '';
     const suitTitle = card.suit === '♣' ? 'Clubs (♣)' : card.suit === '♠' ? 'Spades (♠)' : card.suit === '♥' ? 'Hearts (♥)' : card.suit === '♦' ? 'Diamonds (♦)' : '';
-    const selClass = isLocked ? '' : (selectedCardId === card.id ? 'is-selected' : '');
+    const selClass = isLocked ? '' : (isCardSelected(card.id) ? 'is-selected' : '');
     const guidedClass = (!isLocked && declarationMode && guidedCardIds.has(card.id)) ? 'is-guided' : '';
     const finishClass = (!isLocked && ptsChip && ptsChip.isFinish) ? 'is-finish-discard' : '';
     const looseClass = (!isLocked && ptsChip && ptsChip.isLoose && !ptsChip.isFinish) ? 'is-loose-in-grouping' : '';
     const lockedClass = isLocked ? 'locked-card-item' : '';
-    const clickAttr = isLocked ? '' : `onclick="selectCard('${card.id}')"`;
+    const clickAttr = isLocked ? '' : `onclick="selectCard('${card.id}', false, event)"`;
     const hasFinePointer = Boolean(window.matchMedia && window.matchMedia('(any-pointer: fine)').matches);
     const isTouchOnly = Boolean(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches && !hasFinePointer);
     const dragAttrs = (isHand && !isLocked) ? `
@@ -17526,7 +17613,7 @@ input.input-highlight-warning {
           : (hasRequiredPure ? `${pureCount} Pure Groups (${deadwoodCalc.points} pts)` : `${pureCount}/${r.minPureSequences} Pure Groups`),
         badgeClass: (isProtectedReady && deadwoodCalc.points === 0) ? 'success' : 'danger',
         message: isDoublesProtected
-          ? `You hold <strong>${countDoubles(myHand).count} Doubles</strong>, protecting your entire hand.<br>Estimated Deadwood: <strong>0 pts</strong>.<br><br>Ready to submit your groups and view round results?`
+          ? `You hold <strong>${countDoubles(myHand).count} Doubles</strong> (Free Game).<br>Estimated Deadwood: <strong>0 pts &amp; 0 Honors owed</strong>.<br><br>Ready to submit your groups and view round results?`
           : hasRequiredPure
             ? `You have formed <strong>${meldGroupsOnly.length} groups</strong> with <strong>${pureCount} Pure Groups</strong>. All your meld groups are protected.<br>Estimated Deadwood: <strong>${deadwoodCalc.points} pts</strong>.<br><br>Ready to submit your groups and view round results?`
             : `You currently have <strong>${pureCount} / ${r.minPureSequences} Pure Groups</strong>.<br>Estimated Deadwood: <strong style="color:#fca5a5;">${deadwoodCalc.points} pts</strong> (${deadwoodCalc.deadwoodCount} deadwood card(s), Jokers exempt).<br><br>Are you sure you are ready to submit now, or would you like to adjust your stands first?`,
@@ -17981,14 +18068,6 @@ input.input-highlight-warning {
     }
 
     if (isDemo) {
-      if (globalSessionScores) {
-        let sc = globalSessionScores.find(s => s.playerId === 'p_demo' || s.name === 'You');
-        if (sc) {
-          sc.handsPlayed++;
-          sc.points += fPen;
-          sc.totalScore -= fPen;
-        }
-      }
       updateSessionHeaderBadge();
       roomState.lastAction = `${meP?.name || 'You'} forfeited declaration (${fPen} pts penalty)`;
       passDemoTurn();
@@ -18016,27 +18095,137 @@ input.input-highlight-warning {
 
   let lastTouchSelectTime = 0;
   let lastTouchActionTime = 0;
+  function syncSelectedCardIds() {
+    if (!selectedCardId) {
+      if (selectedCardIds.length > 0) selectedCardIds = [];
+      return selectedCardIds;
+    }
+    const present = new Set();
+    if (Array.isArray(userStands)) {
+      for (const s of userStands) {
+        if (!Array.isArray(s)) continue;
+        for (const c of s) if (c && c.id) present.add(c.id);
+      }
+    }
+    if (present.size === 0 && Array.isArray(myHand)) {
+      for (const c of myHand) if (c && c.id) present.add(c.id);
+    }
+    selectedCardIds = selectedCardIds.filter(id => id && (present.size === 0 || present.has(id)));
+    if (present.size > 0 && !present.has(selectedCardId)) {
+      selectedCardId = selectedCardIds[0] || null;
+    } else if (!selectedCardIds.includes(selectedCardId)) {
+      selectedCardIds = [selectedCardId];
+    }
+    return selectedCardIds;
+  }
+
+  function isCardSelected(cardId) {
+    if (!cardId || !selectedCardId) return false;
+    syncSelectedCardIds();
+    return selectedCardIds.includes(cardId);
+  }
+
+  function getOrderedSelectedCardIds() {
+    syncSelectedCardIds();
+    if (selectedCardIds.length <= 1) return selectedCardIds.slice();
+    const idSet = new Set(selectedCardIds);
+    const ordered = [];
+    if (Array.isArray(userStands)) {
+      for (const s of userStands) {
+        if (!Array.isArray(s)) continue;
+        for (const c of s) {
+          if (c && idSet.has(c.id) && !ordered.includes(c.id)) {
+            ordered.push(c.id);
+          }
+        }
+      }
+    }
+    for (const id of selectedCardIds) {
+      if (!ordered.includes(id)) ordered.push(id);
+    }
+    return ordered;
+  }
+
+  function toggleCardInMultiSelect(cardId) {
+    if (!cardId) return false;
+    syncSelectedCardIds();
+    let added = false;
+    if (selectedCardIds.includes(cardId)) {
+      selectedCardIds = selectedCardIds.filter(id => id !== cardId);
+      if (selectedCardId === cardId) {
+        selectedCardId = selectedCardIds[0] || null;
+      }
+    } else {
+      selectedCardIds.push(cardId);
+      if (!selectedCardId) selectedCardId = cardId;
+      added = true;
+    }
+    return added;
+  }
+
   function deselectCard() {
     selectedCardId = null;
+    selectedCardIds = [];
     document.body.classList.remove('card-selected-mobile');
     renderAll(null);
   }
 
-  function selectCard(cardId, fromTouch = false) {
+  let lastSingleTapCardInfo = null;
+
+  function selectCard(cardId, fromTouch = false, ev = null) {
     const now = Date.now();
-    if (!fromTouch && (now - lastTouchActionTime < 250 || now - lastTouchSelectTime < 250)) {
+    if (!fromTouch && (now - lastTouchActionTime < 500 || now - lastTouchSelectTime < 500)) {
       return; // Ignore synthetic click directly after touch
     }
     if (fromTouch) {
       lastTouchSelectTime = now;
       lastTouchActionTime = now;
     }
-    selectedCardId = selectedCardId === cardId ? null : cardId;
+    const isModifierMulti = Boolean(!fromTouch && ev && (ev.shiftKey || ev.ctrlKey || ev.metaKey));
+    syncSelectedCardIds();
+
+    // Double-tap on a second card (while another card was already selected) adds it to the selection
+    const isDoubleTapAdd = Boolean(
+      lastSingleTapCardInfo &&
+      lastSingleTapCardInfo.cardId === cardId &&
+      (now - lastSingleTapCardInfo.time) <= 380 &&
+      Array.isArray(lastSingleTapCardInfo.prevSelectedIds) &&
+      lastSingleTapCardInfo.prevSelectedIds.length > 0 &&
+      !lastSingleTapCardInfo.prevSelectedIds.includes(cardId)
+    );
+
+    if (isModifierMulti && selectedCardIds.length > 0) {
+      lastSingleTapCardInfo = null;
+      toggleCardInMultiSelect(cardId);
+    } else if (isDoubleTapAdd) {
+      const restored = lastSingleTapCardInfo.prevSelectedIds.slice();
+      lastSingleTapCardInfo = null;
+      selectedCardIds = [...restored, cardId];
+      selectedCardId = restored[0] || cardId;
+      syncSelectedCardIds();
+      try { if (navigator.vibrate) navigator.vibrate(14); } catch (_) {}
+    } else if (selectedCardIds.includes(cardId)) {
+      lastSingleTapCardInfo = null;
+      if (selectedCardIds.length > 1) {
+        toggleCardInMultiSelect(cardId);
+      } else {
+        selectedCardId = null;
+        selectedCardIds = [];
+      }
+    } else {
+      lastSingleTapCardInfo = {
+        cardId,
+        time: now,
+        prevSelectedIds: selectedCardIds.slice()
+      };
+      selectedCardId = cardId;
+      selectedCardIds = cardId ? [cardId] : [];
+    }
     if (selectedCardId && typeof onGuidedPracticeAction === 'function') {
       onGuidedPracticeAction('SELECT');
     }
     renderAll(null);
-    if (selectedCardId) {
+    if (selectedCardId && selectedCardIds.length === 1) {
       scrollCardIntoView(selectedCardId);
     }
   }
@@ -18053,72 +18242,111 @@ input.input-highlight-warning {
       !isGuidedPracticeActiveSafe()
     );
     document.body.classList.toggle('hide-move-pad', movePadHidden);
-    if (selectedCardId && !movePadHidden) {
+    const activeIds = getOrderedSelectedCardIds();
+    if (activeIds.length > 0 && !movePadHidden) {
       const allCards = [...(userStands ? userStands.flat() : []), ...(myHand || [])];
-      const card = allCards.find(c => c && c.id === selectedCardId);
+      const isMulti = activeIds.length > 1;
       reorderBox.classList.add('is-active');
       document.body.classList.add('card-selected-mobile');
-      if (labelSpan && card) {
-        const isRed = ['♥', '♦'].includes(card.suit);
-        labelSpan.innerHTML = `<span style="color:${isRed ? '#f87171' : '#38bdf8'}; font-weight:800;">${card.rank}${card.suit}</span>`;
+
+      if (labelSpan) {
+        if (isMulti) {
+          const preview = activeIds.slice(0, 3).map(id => {
+            const c = allCards.find(x => x && x.id === id);
+            if (!c) return '';
+            const isRed = ['♥', '♦'].includes(c.suit);
+            return `<span style="color:${isRed ? '#f87171' : '#38bdf8'}; font-weight:800;">${c.rank}${c.suit}</span>`;
+          }).filter(Boolean).join(' ');
+          const extra = activeIds.length > 3 ? ` +${activeIds.length - 3}` : '';
+          labelSpan.innerHTML = `<span style="color:#f1d27a; font-weight:800;">${activeIds.length} cards</span> <span style="opacity:.9;">${preview}${extra}</span>`;
+        } else {
+          const card = allCards.find(c => c && c.id === activeIds[0]);
+          if (card) {
+            const isRed = ['♥', '♦'].includes(card.suit);
+            labelSpan.innerHTML = `<span style="color:${isRed ? '#f87171' : '#38bdf8'}; font-weight:800;">${card.rank}${card.suit}</span>`;
+          }
+        }
       }
 
-      // Compact up/down triangle icons for stand movement (maintaining ordinal position)
       if (optionsSpan) {
-        let currentStandIdx = userStands ? userStands.findIndex(s => s.some(c => c && c.id === selectedCardId)) : -1;
-        if (currentStandIdx === -1 && userStands && userStands.length > 0 && card) {
-          currentStandIdx = 0;
-          userStands[0].push(card);
-        }
-        if (standsLabel && currentStandIdx !== -1) {
-          standsLabel.textContent = `Stand ${currentStandIdx + 1}:`;
-        }
-        
         let html = '';
-        if (currentStandIdx !== -1) {
-          const isFirstStand = currentStandIdx === 0;
-          const isLastStand = currentStandIdx === userStands.length - 1;
+        if (isMulti) {
+          const standIndices = Array.from(new Set(activeIds.map(id => userStands ? userStands.findIndex(s => s.some(c => c && c.id === id)) : -1).filter(i => i >= 0)));
+          const sameStand = standIndices.length === 1;
+          const refStandIdx = standIndices.length > 0 ? Math.min(...standIndices) : 0;
+          if (standsLabel) {
+            standsLabel.textContent = sameStand ? `Stand ${refStandIdx + 1} (${activeIds.length}):` : `Move ${activeIds.length}:`;
+          }
+          const canMoveUp = sameStand ? refStandIdx > 0 : standIndices.some(i => i > 0);
+          const upTargetIdx = sameStand ? Math.max(0, refStandIdx - 1) : Math.max(0, refStandIdx - 1);
+          const canMoveDown = sameStand ? refStandIdx < userStands.length - 1 : standIndices.some(i => i < userStands.length - 1);
+          const downTargetIdx = sameStand ? Math.min(userStands.length - 1, refStandIdx + 1) : Math.min(userStands.length - 1, Math.max(...standIndices) + 1);
 
-          // Up triangle icon to move card up a stand (disabled if already on Stand 1)
-          if (!isFirstStand) {
-            html += `<button type="button" class="tool-btn stand-move-btn stand-move-arrow-btn" ontouchend="executeStandMove('${selectedCardId}', ${currentStandIdx - 1}, event)" onclick="executeStandMove('${selectedCardId}', ${currentStandIdx - 1}, event)" title="Move card up to Stand ${currentStandIdx}" aria-label="Move up to Stand ${currentStandIdx}">▲</button>`;
+          if (canMoveUp) {
+            html += `<button type="button" class="tool-btn stand-move-btn stand-move-arrow-btn" ontouchend="executeMultiStandMove(${upTargetIdx}, event)" onclick="executeMultiStandMove(${upTargetIdx}, event)" title="Move all ${activeIds.length} selected cards up to Stand ${upTargetIdx + 1}" aria-label="Move selected cards up to Stand ${upTargetIdx + 1}">▲</button>`;
           } else {
             html += `<button type="button" class="tool-btn stand-move-btn stand-move-arrow-btn is-disabled" disabled title="Already in Stand 1 (top)" aria-label="Already in Stand 1">▲</button>`;
           }
-
-          // Down triangle icon to move card down a stand; if on last stand, pair with compact + button
-          if (!isLastStand) {
-            html += `<button type="button" class="tool-btn stand-move-btn stand-move-arrow-btn" ontouchend="executeStandMove('${selectedCardId}', ${currentStandIdx + 1}, event)" onclick="executeStandMove('${selectedCardId}', ${currentStandIdx + 1}, event)" title="Move card down to Stand ${currentStandIdx + 2}" aria-label="Move down to Stand ${currentStandIdx + 2}">▼</button>`;
+          if (canMoveDown) {
+            html += `<button type="button" class="tool-btn stand-move-btn stand-move-arrow-btn" ontouchend="executeMultiStandMove(${downTargetIdx}, event)" onclick="executeMultiStandMove(${downTargetIdx}, event)" title="Move all ${activeIds.length} selected cards down to Stand ${downTargetIdx + 1}" aria-label="Move selected cards down to Stand ${downTargetIdx + 1}">▼</button>`;
           } else {
-            html += `<button type="button" class="tool-btn stand-move-btn stand-move-arrow-btn stand-move-plus-btn" ontouchend="executeStandMoveNew('${selectedCardId}', event)" onclick="executeStandMoveNew('${selectedCardId}', event)" title="Create Stand ${userStands.length + 1} and move card here" aria-label="Create new stand and move card">＋</button>`;
+            html += `<button type="button" class="tool-btn stand-move-btn stand-move-arrow-btn stand-move-plus-btn" ontouchend="executeMultiStandMoveNew(event)" onclick="executeMultiStandMoveNew(event)" title="Create Stand ${userStands.length + 1} and move all ${activeIds.length} selected cards here" aria-label="Create new stand and move selected cards">＋</button>`;
           }
-        }
-
-        if (declarationMode) {
-          const isGroupingPhase = roomState?.status === 'GROUPING';
-          const needsFinishCard = !isGroupingPhase && getHandCount() >= (getConfiguredHandSize() + 1);
-          if (needsFinishCard) {
-            const isPinnedFinish = declarationFinishCardId === selectedCardId;
-            html += `<button type="button" class="tool-btn stand-move-btn stand-finish-quick-btn${isPinnedFinish ? ' is-active' : ''}" ontouchend="event.preventDefault(); event.stopPropagation(); toggleDeclarationFinishCard('${selectedCardId}')" onclick="event.preventDefault(); event.stopPropagation(); toggleDeclarationFinishCard('${selectedCardId}')" title="${isPinnedFinish ? 'Unpin this card as your finish discard' : 'Pin this card as your final discard (0 Honors)'}">${isPinnedFinish ? '↩ Unpin Finish' : '🎴 Set Finish Card'}</button>`;
+          if (canMoveDown && userStands.length < 8) {
+            html += `<button type="button" class="tool-btn stand-move-btn stand-move-arrow-btn stand-move-plus-btn" ontouchend="executeMultiStandMoveNew(event)" onclick="executeMultiStandMoveNew(event)" title="Create Stand ${userStands.length + 1} and move all ${activeIds.length} selected cards here" aria-label="Create new stand and move selected cards">＋</button>`;
           }
-
-          const hasManualSplit = declarationSplitAfterIds.has(selectedCardId);
-          const grpContaining = (declarationGroups || []).find(g => Array.isArray(g.cards) && g.cards.some(c => c && c.id === selectedCardId));
-          const canSplitAfter = Boolean(grpContaining && grpContaining.cards[grpContaining.cards.length - 1]?.id !== selectedCardId);
-          if (hasManualSplit) {
-            html += `<button type="button" class="tool-btn stand-move-btn stand-split-quick-btn is-active" ontouchend="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${selectedCardId}')" onclick="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${selectedCardId}')" title="Remove manual group split after this card">🔗 Rejoin</button>`;
-          } else if (canSplitAfter) {
-            html += `<button type="button" class="tool-btn stand-move-btn stand-split-quick-btn" ontouchend="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${selectedCardId}')" onclick="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${selectedCardId}')" title="Split this raised group right after this card">✂ Split</button>`;
-          }
+          html += `<button type="button" class="tool-btn stand-move-btn multi-select-clear-btn" ontouchend="event.preventDefault(); event.stopPropagation(); deselectCard()" onclick="event.preventDefault(); event.stopPropagation(); deselectCard()" title="Clear selected cards" aria-label="Clear selection">✕</button>`;
         } else {
-          // When it is a player's turn to draw, the "Discard card" buttons change to "Draw card"
-          const isMyTurn = isCurrentPlayerMe();
-          const canDiscard = isMyTurn && roomState?.turnStage === 'DISCARD' && getHandCount() >= (getConfiguredHandSize() + 1);
-          const canDraw = canPlayerDraw();
-          if (canDiscard) {
-            html += `<button type="button" class="tool-btn stand-move-btn stand-discard-quick-btn" ontouchend="event.preventDefault(); event.stopPropagation(); discardSelected()" onclick="event.preventDefault(); event.stopPropagation(); discardSelected()" title="Discard this card">🗑 Discard Card</button>`;
-          } else if (canDraw) {
-            html += `<button type="button" class="tool-btn stand-move-btn stand-draw-quick-btn" ontouchend="event.preventDefault(); event.stopPropagation(); drawStock()" onclick="event.preventDefault(); event.stopPropagation(); drawStock()" title="Draw a card from the stock deck">📥 Draw Card</button>`;
+          const singleId = activeIds[0];
+          const card = allCards.find(c => c && c.id === singleId);
+          let currentStandIdx = userStands ? userStands.findIndex(s => s.some(c => c && c.id === singleId)) : -1;
+          if (currentStandIdx === -1 && userStands && userStands.length > 0 && card) {
+            currentStandIdx = 0;
+            userStands[0].push(card);
+          }
+          if (standsLabel && currentStandIdx !== -1) {
+            standsLabel.textContent = `Stand ${currentStandIdx + 1}:`;
+          }
+          if (currentStandIdx !== -1) {
+            const isFirstStand = currentStandIdx === 0;
+            const isLastStand = currentStandIdx === userStands.length - 1;
+            if (!isFirstStand) {
+              html += `<button type="button" class="tool-btn stand-move-btn stand-move-arrow-btn" ontouchend="executeStandMove('${singleId}', ${currentStandIdx - 1}, event)" onclick="executeStandMove('${singleId}', ${currentStandIdx - 1}, event)" title="Move card up to Stand ${currentStandIdx}" aria-label="Move up to Stand ${currentStandIdx}">▲</button>`;
+            } else {
+              html += `<button type="button" class="tool-btn stand-move-btn stand-move-arrow-btn is-disabled" disabled title="Already in Stand 1 (top)" aria-label="Already in Stand 1">▲</button>`;
+            }
+            if (!isLastStand) {
+              html += `<button type="button" class="tool-btn stand-move-btn stand-move-arrow-btn" ontouchend="executeStandMove('${singleId}', ${currentStandIdx + 1}, event)" onclick="executeStandMove('${singleId}', ${currentStandIdx + 1}, event)" title="Move card down to Stand ${currentStandIdx + 2}" aria-label="Move down to Stand ${currentStandIdx + 2}">▼</button>`;
+            } else {
+              html += `<button type="button" class="tool-btn stand-move-btn stand-move-arrow-btn stand-move-plus-btn" ontouchend="executeStandMoveNew('${singleId}', event)" onclick="executeStandMoveNew('${singleId}', event)" title="Create Stand ${userStands.length + 1} and move card here" aria-label="Create new stand and move card">＋</button>`;
+            }
+          }
+
+          if (declarationMode) {
+            const isGroupingPhase = roomState?.status === 'GROUPING';
+            const needsFinishCard = !isGroupingPhase && getHandCount() >= (getConfiguredHandSize() + 1);
+            if (needsFinishCard) {
+              const isPinnedFinish = declarationFinishCardId === singleId;
+              html += `<button type="button" class="tool-btn stand-move-btn stand-finish-quick-btn${isPinnedFinish ? ' is-active' : ''}" ontouchend="event.preventDefault(); event.stopPropagation(); toggleDeclarationFinishCard('${singleId}')" onclick="event.preventDefault(); event.stopPropagation(); toggleDeclarationFinishCard('${singleId}')" title="${isPinnedFinish ? 'Unpin this card as your finish discard' : 'Pin this card as your final discard (0 Honors)'}">${isPinnedFinish ? '↩ Unpin Finish' : '🎴 Set Finish Card'}</button>`;
+            }
+
+            const hasManualSplit = declarationSplitAfterIds.has(singleId);
+            const grpContaining = (declarationGroups || []).find(g => Array.isArray(g.cards) && g.cards.some(c => c && c.id === singleId));
+            const canSplitAfter = Boolean(grpContaining && grpContaining.cards[grpContaining.cards.length - 1]?.id !== singleId);
+            if (hasManualSplit) {
+              html += `<button type="button" class="tool-btn stand-move-btn stand-split-quick-btn is-active" ontouchend="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${singleId}')" onclick="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${singleId}')" title="Remove manual group split after this card">🔗 Rejoin</button>`;
+            } else if (canSplitAfter) {
+              html += `<button type="button" class="tool-btn stand-move-btn stand-split-quick-btn" ontouchend="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${singleId}')" onclick="event.preventDefault(); event.stopPropagation(); toggleDeclarationSplitAfter('${singleId}')" title="Split this raised group right after this card">✂ Split</button>`;
+            }
+          } else {
+            const isMyTurn = isCurrentPlayerMe();
+            const canDiscard = isMyTurn && roomState?.turnStage === 'DISCARD' && getHandCount() >= (getConfiguredHandSize() + 1);
+            const canDraw = canPlayerDraw();
+            if (canDiscard) {
+              html += `<button type="button" class="tool-btn stand-move-btn stand-discard-quick-btn" ontouchend="event.preventDefault(); event.stopPropagation(); discardSelected()" onclick="event.preventDefault(); event.stopPropagation(); discardSelected()" title="Discard this card">🗑 Discard Card</button>`;
+            } else if (canDraw) {
+              html += `<button type="button" class="tool-btn stand-move-btn stand-draw-quick-btn" ontouchend="event.preventDefault(); event.stopPropagation(); drawStock()" onclick="event.preventDefault(); event.stopPropagation(); drawStock()" title="Draw a card from the stock deck">📥 Draw Card</button>`;
+            }
           }
         }
 
@@ -18155,8 +18383,50 @@ input.input-highlight-warning {
     moveCardToNewStand(cardId, e);
   }
 
+  function executeMultiStandMove(targetStandIdx, e) {
+    if (e) {
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+    }
+    const now = Date.now();
+    if (now - lastStandMoveActionTime < 250) return;
+    lastStandMoveActionTime = now;
+    const ids = getOrderedSelectedCardIds();
+    if (ids.length === 0) return;
+    if (ids.length === 1) {
+      moveCardToStand(ids[0], targetStandIdx, e);
+      return;
+    }
+    const destLen = (userStands[targetStandIdx] || []).length;
+    moveGroupInUserStands(ids, targetStandIdx, destLen, true);
+  }
+
+  function executeMultiStandMoveNew(e) {
+    if (e) {
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+    }
+    const now = Date.now();
+    if (now - lastStandMoveActionTime < 250) return;
+    lastStandMoveActionTime = now;
+    const ids = getOrderedSelectedCardIds();
+    if (ids.length === 0) {
+      addNewStand();
+      return;
+    }
+    if (ids.length === 1) {
+      moveCardToNewStand(ids[0], e);
+      return;
+    }
+    userStands.push([]);
+    const newStandIdx = userStands.length - 1;
+    moveGroupInUserStands(ids, newStandIdx, 0, true);
+  }
+
   window.executeStandMove = executeStandMove;
   window.executeStandMoveNew = executeStandMoveNew;
+  window.executeMultiStandMove = executeMultiStandMove;
+  window.executeMultiStandMoveNew = executeMultiStandMoveNew;
 
   function moveCardToStand(cardId, targetStandIdx, e) {
     if (e) {
@@ -18365,8 +18635,10 @@ input.input-highlight-warning {
     const ghost = sourceEl.cloneNode(true);
     ghost.id = 'activeDragGhost';
     ghost.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    ghost.classList.remove('is-selected', 'is-dragging', 'card-just-moved', 'card-glide-hidden', 'drag-over-left', 'drag-over-right');
     ghost.classList.add('card-drag-preview');
     ghost.style.position = 'fixed';
+    ghost.style.margin = '0';
     ghost.style.top = (rect.top || 0) + 'px';
     ghost.style.left = (rect.left || 0) + 'px';
     ghost.style.width = (rect.width || 72) + 'px';
@@ -18522,7 +18794,7 @@ input.input-highlight-warning {
     }
   }
 
-  function moveGroupInUserStands(groupCardIds, targetStandIdx, rawInsertIdx) {
+  function moveGroupInUserStands(groupCardIds, targetStandIdx, rawInsertIdx, keepMultiSelect = false) {
     if (!Array.isArray(groupCardIds) || groupCardIds.length === 0) return false;
     if (!Array.isArray(userStands) || targetStandIdx < 0 || targetStandIdx >= userStands.length) return false;
 
@@ -18577,6 +18849,7 @@ input.input-highlight-warning {
     myHand = userStands.flat();
     saveStandsToStorage();
     selectedCardId = movedCards[0].id;
+    selectedCardIds = keepMultiSelect ? movedCards.map(c => c.id) : [movedCards[0].id];
     try { soundSystem?.playGroupSwoosh?.() || soundSystem?.playCardSlide?.(); } catch (_) {}
     renderAll(null);
     if (movedCards[0]?.id) scrollCardIntoView(movedCards[0].id);
@@ -18661,16 +18934,35 @@ input.input-highlight-warning {
     }
     if (e.stopPropagation) e.stopPropagation();
     draggedPileType = null;
-    draggedGroupCardIds = null;
-    draggedCardId = cardId;
-    if (e.dataTransfer) {
-      e.dataTransfer.setData('text/plain', cardId);
-      e.dataTransfer.effectAllowed = 'move';
+    const selIds = getOrderedSelectedCardIds();
+    const isMultiDrag = selIds.length > 1 && selIds.includes(cardId);
+    if (isMultiDrag) {
+      draggedGroupCardIds = selIds;
+      draggedCardId = null;
+      isMultiSelectDragActive = true;
+      if (e.dataTransfer) {
+        e.dataTransfer.setData('text/plain', 'group:' + selIds.join(','));
+        e.dataTransfer.effectAllowed = 'move';
+      }
+    } else {
+      draggedGroupCardIds = null;
+      draggedCardId = cardId;
+      isMultiSelectDragActive = false;
+      if (e.dataTransfer) {
+        e.dataTransfer.setData('text/plain', cardId);
+        e.dataTransfer.effectAllowed = 'move';
+      }
     }
     const el = document.getElementById('card-' + cardId);
     if (el) {
       try {
         const ghost = createLiftedDragGhost(el, -2.8, 1.09);
+        if (ghost && isMultiDrag) {
+          const badge = document.createElement('span');
+          badge.className = 'multi-card-drag-badge';
+          badge.textContent = `${selIds.length} cards`;
+          ghost.appendChild(badge);
+        }
         if (ghost && e.dataTransfer && e.dataTransfer.setDragImage) {
           const rect = el.getBoundingClientRect();
           e.dataTransfer.setDragImage(ghost, rect.width * 0.5, rect.height * 0.5);
@@ -18679,7 +18971,13 @@ input.input-highlight-warning {
       } catch (err) {
         console.warn('Custom card drag image error:', err);
       }
-      setTimeout(() => el.classList.add('is-dragging'), 0);
+      if (isMultiDrag) {
+        setTimeout(() => {
+          selIds.forEach(id => document.getElementById('card-' + id)?.classList.add('is-dragging'));
+        }, 0);
+      } else {
+        setTimeout(() => el.classList.add('is-dragging'), 0);
+      }
     }
   }
 
@@ -18760,7 +19058,7 @@ input.input-highlight-warning {
       if (targetStandIdx !== -1) {
         const cardIdx = userStands[targetStandIdx].findIndex(c => c && c.id === targetCardId);
         const rawInsertIdx = cardIdx + (insertAfter ? 1 : 0);
-        moveGroupInUserStands(draggedGroupCardIds, targetStandIdx, rawInsertIdx);
+        moveGroupInUserStands(draggedGroupCardIds, targetStandIdx, rawInsertIdx, isMultiSelectDragActive);
       }
       onCardDragEnd(e);
       return;
@@ -18858,7 +19156,18 @@ input.input-highlight-warning {
     clearTouchCardHoldTimer();
     touchCardState.isDragging = true;
     touchCardState.mode = 'drag';
-    draggedCardId = cardId;
+    const selIds = getOrderedSelectedCardIds();
+    const isMultiDrag = selIds.length > 1 && selIds.includes(cardId);
+    touchCardState.multiGroupIds = isMultiDrag ? selIds : null;
+    if (isMultiDrag) {
+      draggedGroupCardIds = selIds;
+      draggedCardId = null;
+      isMultiSelectDragActive = true;
+    } else {
+      draggedGroupCardIds = null;
+      draggedCardId = cardId;
+      isMultiSelectDragActive = false;
+    }
     document.body.classList.add('is-dragging-card-mobile');
     try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
 
@@ -18866,8 +19175,10 @@ input.input-highlight-warning {
       touchDragGhost = touchCardState.el.cloneNode(true);
       touchDragGhost.id = 'touchDragGhost';
       touchDragGhost.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-      touchDragGhost.className = touchCardState.el.className + ' card-touch-lifted';
+      touchDragGhost.classList.remove('is-selected', 'is-dragging', 'card-just-moved', 'card-glide-hidden', 'drag-over-left', 'drag-over-right');
+      touchDragGhost.classList.add('card-touch-lifted');
       touchDragGhost.style.position = 'fixed';
+      touchDragGhost.style.margin = '0';
       touchDragGhost.style.zIndex = '999999';
       touchDragGhost.style.pointerEvents = 'none';
       touchDragGhost.style.width = touchCardState.el.offsetWidth + 'px';
@@ -18880,12 +19191,34 @@ input.input-highlight-warning {
       touchDragGhost.style.left = clientX + 'px';
       touchDragGhost.style.top = clientY + 'px';
       touchDragGhost.style.transition = 'transform 0.08s ease-out, box-shadow 0.15s ease-out';
+      if (isMultiDrag) {
+        const badge = document.createElement('span');
+        badge.className = 'multi-card-drag-badge';
+        badge.textContent = `${selIds.length} cards`;
+        touchDragGhost.appendChild(badge);
+      }
       document.body.appendChild(touchDragGhost);
     }
 
-    if (touchCardState.el) {
+    if (isMultiDrag) {
+      selIds.forEach(id => {
+        const cardNode = document.getElementById('card-' + id);
+        if (cardNode) cardNode.style.opacity = '0.35';
+      });
+    } else if (touchCardState.el) {
       touchCardState.el.style.opacity = '0.35';
     }
+  }
+
+  function restoreTouchSourceOpacities(state) {
+    if (!state) return;
+    if (Array.isArray(state.multiGroupIds)) {
+      state.multiGroupIds.forEach(id => {
+        const cardNode = document.getElementById('card-' + id);
+        if (cardNode) cardNode.style.opacity = '';
+      });
+    }
+    if (state.el) state.el.style.opacity = '';
   }
 
   function onTouchCardStart(e, cardId) {
@@ -18895,7 +19228,8 @@ input.input-highlight-warning {
     const el = document.getElementById('card-' + cardId);
     if (!el) return;
 
-    const wasSelected = selectedCardId === cardId;
+    const currentSelIds = getOrderedSelectedCardIds();
+    const wasSelected = currentSelIds.includes(cardId);
     touchCardState = {
       cardId,
       el,
@@ -18905,12 +19239,13 @@ input.input-highlight-warning {
       lastY: touch.clientY,
       startTime: Date.now(),
       wasSelected,
+      multiGroupIds: null,
       mode: null,
       hasScrolled: false,
       isDragging: false
     };
 
-    // Brief hold (140ms) lifts any card for cross-stand dragging while quick swipes scroll natively
+    // Brief hold (140ms) lifts card to drag (multi-select uses double-tap on touch)
     touchCardHoldTimer = setTimeout(() => {
       if (touchCardState && touchCardState.cardId === cardId && !touchCardState.hasScrolled && !touchCardState.isDragging && touchCardState.mode !== 'scroll') {
         beginTouchCardDrag(cardId, touchCardState.lastX, touchCardState.lastY);
@@ -19017,8 +19352,10 @@ input.input-highlight-warning {
 
     touchCardState.dropTarget = null;
 
-    // 1. Check Discard Pile (disabled while grouping/declaring so cards drop directly on stands)
-    if (!declarationMode) {
+    const isMultiDrag = Boolean(Array.isArray(touchCardState.multiGroupIds) && touchCardState.multiGroupIds.length > 1);
+
+    // 1. Check Discard Pile (disabled while grouping/declaring or multi-card dragging)
+    if (!declarationMode && !isMultiDrag) {
       const discardEl = document.getElementById('discardContainer') || document.querySelector('.discard-pile-wrapper');
       if (discardEl) {
         const dRect = discardEl.getBoundingClientRect();
@@ -19032,7 +19369,8 @@ input.input-highlight-warning {
     }
 
     // 2. Check Stands & exact insertion slot
-    touchCardState.dropTarget = findTouchStandDropTarget(x, y, new Set([cardId]));
+    const excludeSet = isMultiDrag ? new Set(touchCardState.multiGroupIds) : new Set([cardId]);
+    touchCardState.dropTarget = findTouchStandDropTarget(x, y, excludeSet);
   }
 
   function onTouchCardMove(e, cardId) {
@@ -19118,9 +19456,7 @@ input.input-highlight-warning {
       touchDragGhost.remove();
       touchDragGhost = null;
     }
-    if (touchCardState.el) {
-      touchCardState.el.style.opacity = '';
-    }
+    restoreTouchSourceOpacities(touchCardState);
 
     document.querySelectorAll('.drag-over-left, .drag-over-right, .stand-rack-drop-hover, .discard-drop-hover, .scroll-btn-drag-active, .scroll-btn-fast')
       .forEach(node => node.classList.remove('drag-over-left', 'drag-over-right', 'stand-rack-drop-hover', 'discard-drop-hover', 'scroll-btn-drag-active', 'scroll-btn-fast'));
@@ -19156,13 +19492,29 @@ input.input-highlight-warning {
     }
 
     if (dropTarget) {
+      const multiIds = Array.isArray(touchCardState.multiGroupIds) && touchCardState.multiGroupIds.length > 1
+        ? touchCardState.multiGroupIds
+        : null;
+
+      if (multiIds && dropTarget.type === 'stand') {
+        lastTouchSelectTime = now;
+        lastTouchActionTime = now;
+        moveGroupInUserStands(multiIds, dropTarget.targetStandIdx, dropTarget.insertIdx, true);
+        touchCardState = null;
+        draggedCardId = null;
+        draggedGroupCardIds = null;
+        isMultiSelectDragActive = false;
+        return;
+      }
+
       // 1. Dropped on Discard Pile (normal play only)
-      if (dropTarget.type === 'discard' && !declarationMode) {
+      if (!multiIds && dropTarget.type === 'discard' && !declarationMode) {
         const isMyTurn = isCurrentPlayerMe();
         const canDiscard = isMyTurn && roomState?.turnStage === 'DISCARD' && getHandCount() >= (getConfiguredHandSize() + 1);
         if (canDiscard) {
           pendingDiscardSource = touchDropOrigin || getCardGlideOrigin(cardId);
           selectedCardId = cardId;
+          selectedCardIds = [cardId];
           lastTouchSelectTime = now;
           lastTouchActionTime = now;
           discardSelected();
@@ -19174,7 +19526,7 @@ input.input-highlight-warning {
       }
 
       // 2. Dropped in a Stand
-      if (dropTarget.type === 'stand') {
+      if (!multiIds && dropTarget.type === 'stand') {
         const targetStandIdx = dropTarget.targetStandIdx;
         if (targetStandIdx >= 0 && targetStandIdx < userStands.length) {
           let sourceStandIdx = -1;
@@ -19189,9 +19541,17 @@ input.input-highlight-warning {
           }
 
           if (sourceStandIdx !== -1) {
+            let insertIdx = dropTarget.insertIdx;
+            const resolvedSameStandIdx = (sourceStandIdx === targetStandIdx && fromIdx < insertIdx)
+              ? Math.max(0, insertIdx - 1)
+              : insertIdx;
+            if (sourceStandIdx === targetStandIdx && resolvedSameStandIdx === fromIdx) {
+              touchCardState = null;
+              draggedCardId = null;
+              return;
+            }
             const standSnap = captureStandSnapshot();
             const dragOrigin = touchDropOrigin || getCardGlideOrigin(cardId);
-            let insertIdx = dropTarget.insertIdx;
             const [card] = userStands[sourceStandIdx].splice(fromIdx, 1);
             if (declarationMode && card?.id) {
               declarationSplitAfterIds.delete(card.id);
@@ -19202,9 +19562,7 @@ input.input-highlight-warning {
             }
 
             if (sourceStandIdx === targetStandIdx) {
-              if (fromIdx < insertIdx) {
-                insertIdx = Math.max(0, insertIdx - 1);
-              }
+              insertIdx = resolvedSameStandIdx;
               userStands[sourceStandIdx].splice(insertIdx, 0, card);
             } else {
               insertIdx = Math.min(insertIdx, userStands[targetStandIdx].length);
@@ -19214,6 +19572,7 @@ input.input-highlight-warning {
             myHand = userStands.flat();
             saveStandsToStorage();
             selectedCardId = card.id;
+            selectedCardIds = [card.id];
             lastTouchSelectTime = now;
             lastTouchActionTime = now;
             try { soundSystem?.playCardSlide?.(); } catch (_) {}
@@ -19228,6 +19587,8 @@ input.input-highlight-warning {
     }
 
     draggedCardId = null;
+    draggedGroupCardIds = null;
+    isMultiSelectDragActive = false;
     touchCardState = null;
   }
 
@@ -19238,9 +19599,7 @@ input.input-highlight-warning {
       touchDragGhost.remove();
       touchDragGhost = null;
     }
-    if (touchCardState && touchCardState.el) {
-      touchCardState.el.style.opacity = '';
-    }
+    restoreTouchSourceOpacities(touchCardState);
     document.querySelectorAll('.drag-over-left, .drag-over-right, .stand-rack-drop-hover, .discard-drop-hover, .scroll-btn-drag-active, .scroll-btn-fast')
       .forEach(node => node.classList.remove('drag-over-left', 'drag-over-right', 'stand-rack-drop-hover', 'discard-drop-hover', 'scroll-btn-drag-active', 'scroll-btn-fast'));
     stopStandScroll();
@@ -19259,6 +19618,8 @@ input.input-highlight-warning {
     }
     touchCardState = null;
     draggedCardId = null;
+    draggedGroupCardIds = null;
+    isMultiSelectDragActive = false;
   }
 
   function onTouchGroupStart(e, clusterEl) {
@@ -19832,7 +20193,7 @@ input.input-highlight-warning {
 
     if (draggedGroupCardIds && draggedGroupCardIds.length > 0) {
       const pos = resolveStandInsertPosition(targetStandIdx, e.clientX);
-      moveGroupInUserStands(draggedGroupCardIds, targetStandIdx, pos.insertIdx);
+      moveGroupInUserStands(draggedGroupCardIds, targetStandIdx, pos.insertIdx, isMultiSelectDragActive);
       onCardDragEnd(e);
       return;
     }
@@ -19883,6 +20244,7 @@ input.input-highlight-warning {
     draggedCardId = null;
     draggedGroupCardIds = null;
     draggedPileType = null;
+    isMultiSelectDragActive = false;
     stopStandScroll();
     document.querySelectorAll('.card').forEach(el => {
       el.classList.remove('is-dragging', 'drag-over-left', 'drag-over-right');
@@ -20117,6 +20479,7 @@ input.input-highlight-warning {
       return;
     }
     if (!selectedCardId || isDiscardInFlight) return;
+    if (getOrderedSelectedCardIds().length > 1) return;
     const isMyTurn = isCurrentPlayerMe();
     if (!isMyTurn || roomState?.turnStage !== 'DISCARD' || getHandCount() < (getConfiguredHandSize() + 1)) return;
 
@@ -21462,7 +21825,7 @@ input.input-highlight-warning {
         : (r.maxDeadwood >= noCapThreshold ? `<strong>${r.maxDeadwood} points (No Cap)</strong>` : `<strong>${r.maxDeadwood} points</strong>`);
       const enoughPureEl = document.getElementById('rulesScoringDeadwoodEnoughPure');
       if (enoughPureEl) {
-        enoughPureEl.innerHTML = `<strong>If you have &ge; ${r.minPureSequences} Pure Sequences${r.allowDoublesShow ? ` or &ge; ${r.freeGameDrawnDoubles} Doubles` : ''}:</strong> All valid grouped cards (pure sequences, impure sequences, sets, tunellas${r.allowDoublesShow ? ', and double pairs' : ''}) are protected (0 deadwood). Only loose cards count as deadwood.`;
+        enoughPureEl.innerHTML = `<strong>If you have &ge; ${r.minPureSequences} Pure Sequences${r.allowDoublesShow ? ` or &ge; ${r.freeGameDrawnDoubles} Doubles` : ''}:</strong> All valid grouped cards (pure sequences, impure sequences, sets, tunellas${r.allowDoublesShow ? ', and double pairs' : ''}) are protected (0 deadwood). Only loose cards count as deadwood.${r.allowDoublesShow ? ` Holding &ge; ${r.freeGameDrawnDoubles} Doubles is a <strong>Free Game</strong> (0 deadwood &amp; 0 Honors owed).` : ''}`;
       }
       const lessPureEl = document.getElementById('rulesScoringDeadwoodLessPure');
       if (lessPureEl) {
@@ -21893,7 +22256,7 @@ input.input-highlight-warning {
           sc.honors = sc.maal;
           sc.totalScore -= (dropPts + winnerMaalTotal);
         }
-      } else {
+      } else if (!(r.isFreeScoot || r.isFreeGame)) {
         const deadwoodPts = r.deadwood !== undefined ? r.deadwood : (r.points !== undefined ? Math.max(0, r.points - winnerMaalTotal) : 30);
         sc.points += deadwoodPts;
         sc.maal -= winnerMaalTotal;
@@ -22172,7 +22535,8 @@ input.input-highlight-warning {
         (data.revealedHands || []).map(p => {
           const isWinner = p.name === data.winnerName || p.isWinner;
           const isForfeited = Boolean(p.hasForfeited || p.dropType === 'FORFEIT');
-          const isFreeScoot = Boolean(p.isFreeScoot || p.dropType === 'FREE_SCOOT');
+          const isFreeGame = Boolean(p.isFreeGame);
+          const isFreeScoot = Boolean(p.isFreeScoot || p.dropType === 'FREE_SCOOT' || isFreeGame);
           const isScooted = Boolean(p.hasDropped || isForfeited || isFreeScoot);
           const handCards = Array.isArray(p.hand) ? p.hand : [];
 
@@ -22182,7 +22546,8 @@ input.input-highlight-warning {
 
             if (isFreeScoot) {
               const dInfo = countDoubles(handCards);
-              statusBadge = `<span style="color:#86efac;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.35);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;">🛡️ FREE SCOOT — ${dInfo.count} Doubles (0 pts &amp; 0 Honors)</span>`;
+              const freeLabel = isFreeGame ? 'FREE GAME' : 'FREE SCOOT';
+              statusBadge = `<span style="color:#86efac;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.35);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;">🛡️ ${freeLabel} — ${dInfo.count} Doubles (0 pts &amp; 0 Honors)</span>`;
               const pairedIds = new Set();
               dInfo.pairs.forEach(pair => pair.forEach(c => { if (c && c.id) pairedIds.add(c.id); }));
 
@@ -22203,7 +22568,7 @@ input.input-highlight-warning {
                 <div class="revealed-group-block" style="border-color:rgba(217,182,92,0.3);background:rgba(255,255,255,0.03);">
                   <div class="revealed-group-badge" style="color:#cbd5e1;">
                     <span>🃏</span>
-                    <span>Remaining Cards (${remainingCards.length}) — Exempt (Free Scoot)</span>
+                    <span>Remaining Cards (${remainingCards.length}) — Exempt (${isFreeGame ? 'Free Game' : 'Free Scoot'})</span>
                   </div>
                   <div class="revealed-group-cards">
                     ${remainingCards.map(c => renderCard(c, getCardTagForRoles(c), false)).join('')}
@@ -22925,8 +23290,9 @@ input.input-highlight-warning {
   function soloCpuCanDeclareWithFinish(rem21, cutCard, roles, rCfg) {
     const handSize = rCfg.cardsPerPlayer || 21;
     if (rem21.length !== handSize) return null;
-    if (rCfg.allowDoublesShow && countDoubles(rem21).count >= rCfg.freeGameDrawnDoubles) {
-      const dGroups = countDoubles(rem21).pairs.map((pair, idx) => ({
+    const dInfo = rCfg.allowDoublesShow ? countDoubles(rem21) : null;
+    if (dInfo && dInfo.count >= rCfg.drawnDoublesForShow) {
+      const dGroups = dInfo.pairs.slice(0, rCfg.drawnDoublesForShow).map((pair, idx) => ({
         type: 'DOUBLE',
         typeLabel: `Double #${idx + 1}`,
         cards: pair
@@ -23294,12 +23660,21 @@ input.input-highlight-warning {
         results.push({ name: myName, status: 'WINNER', points: 0, net: honorsOn ? `Won (Computer scooted) + collects ${wHonors} Honors` : 'Won (Computer scooted)' });
         results.push({ name: cpuName, status: 'DROPPED', dropPenalty: pen, points: pen + wHonors, net: honorsOn ? `Pays ${pen + wHonors} pts (${pen} drop + ${wHonors} Honors)` : `Pays ${pen} drop pts` });
       } else {
-        const cpuEvalGroups = cpuGroups.length ? cpuGroups : autoArrangeHandToGroups(soloCpuHand, roomState.cutCard, roomState.roles);
-        const cpuDw = calculateCurrentDeadwood(cpuEvalGroups, soloCpuHand).points;
-        results.push({ name: myName, status: 'WINNER', points: 0, net: honorsOn ? `Won + collects ${wHonors} Honors` : 'Won hand (0 penalty pts • Honors off)' });
-        results.push({ name: cpuName, status: 'LOST', deadwood: cpuDw, points: cpuDw + wHonors, net: honorsOn ? `Pays ${cpuDw + wHonors} pts (${cpuDw} deadwood + ${wHonors} Honors)` : `Pays ${cpuDw} deadwood pts` });
-        revealedHands.push({ name: myName, isWinner: true, finalDiscard: playerFinalDiscard, groups: playerGroups, hand: winnerHand });
-        revealedHands.push({ name: cpuName, isWinner: false, deadwood: cpuDw, groups: cpuEvalGroups, hand: soloCpuHand });
+        const cpuDblCount = rCfg.allowDoublesShow ? countDoubles(soloCpuHand).count : 0;
+        const cpuIsFreeGame = Boolean(rCfg.allowDoublesShow && cpuDblCount >= rCfg.freeGameDrawnDoubles);
+        if (cpuIsFreeGame) {
+          results.push({ name: myName, status: 'WINNER', points: 0, net: honorsOn ? 'Won (Computer had Free Game • 0 Honors collected)' : 'Won hand (Computer had Free Game • 0 pts)' });
+          results.push({ name: cpuName, status: 'LOST', isFreeScoot: true, isFreeGame: true, dropPenalty: 0, deadwood: 0, points: 0, net: `Free Game (${cpuDblCount} Doubles • 0 pts & 0 Honors owed)` });
+          revealedHands.push({ name: myName, isWinner: true, finalDiscard: playerFinalDiscard, groups: playerGroups, hand: winnerHand });
+          revealedHands.push({ name: cpuName, isWinner: false, isFreeScoot: true, isFreeGame: true, deadwood: 0, hand: soloCpuHand });
+        } else {
+          const cpuEvalGroups = cpuGroups.length ? cpuGroups : autoArrangeHandToGroups(soloCpuHand, roomState.cutCard, roomState.roles);
+          const cpuDw = calculateCurrentDeadwood(cpuEvalGroups, soloCpuHand).points;
+          results.push({ name: myName, status: 'WINNER', points: 0, net: honorsOn ? `Won + collects ${wHonors} Honors` : 'Won hand (0 penalty pts • Honors off)' });
+          results.push({ name: cpuName, status: 'LOST', deadwood: cpuDw, points: cpuDw + wHonors, net: honorsOn ? `Pays ${cpuDw + wHonors} pts (${cpuDw} deadwood + ${wHonors} Honors)` : `Pays ${cpuDw} deadwood pts` });
+          revealedHands.push({ name: myName, isWinner: true, finalDiscard: playerFinalDiscard, groups: playerGroups, hand: winnerHand });
+          revealedHands.push({ name: cpuName, isWinner: false, deadwood: cpuDw, groups: cpuEvalGroups, hand: soloCpuHand });
+        }
       }
       if (cpuScooted) {
         revealedHands.push({ name: myName, isWinner: true, groups: autoArrangeHandToGroups(myHand, roomState.cutCard, roomState.roles), hand: myHand });
@@ -23308,24 +23683,35 @@ input.input-highlight-warning {
     } else {
       if (playerScooted) {
         const isFree = Boolean(meP?.isFreeScoot || meP?.dropType === 'FREE_SCOOT');
-        const pen = isFree ? 0 : (meP?.dropPenalty ?? rCfg.firstDrop);
-        results.push({ name: cpuName, status: 'WINNER', points: 0, net: isFree ? 'Won hand (You claimed Free Scoot • 0 pts)' : (honorsOn ? `Won (You scooted) + collects ${wHonors} Honors` : 'Won (You scooted)') });
+        const isForfeited = Boolean(meP?.hasForfeited || meP?.dropType === 'FORFEIT');
+        const pen = isFree ? 0 : (isForfeited ? (meP?.dropPenalty ?? rCfg.forfeitPenalty) : (meP?.dropPenalty ?? rCfg.firstDrop));
+        const reasonLabel = isForfeited ? 'forfeit' : 'drop';
+        results.push({ name: cpuName, status: 'WINNER', points: 0, net: isFree ? 'Won hand (You claimed Free Scoot • 0 pts)' : (honorsOn ? `Won (You ${isForfeited ? 'forfeited' : 'scooted'}) + collects ${wHonors} Honors` : `Won (You ${isForfeited ? 'forfeited' : 'scooted'})`) });
         results.push({
           name: myName,
-          status: 'DROPPED',
+          status: isForfeited ? 'FORFEITED' : 'DROPPED',
           isFreeScoot: isFree,
           dropPenalty: pen,
           points: isFree ? 0 : (pen + wHonors),
-          net: isFree ? 'Pays 0 pts (Free Scoot)' : (honorsOn ? `Pays ${pen + wHonors} pts (${pen} drop + ${wHonors} Honors)` : `Pays ${pen} drop pts`)
+          net: isFree ? 'Pays 0 pts (Free Scoot)' : (honorsOn ? `Pays ${pen + wHonors} pts (${pen} ${reasonLabel} + ${wHonors} Honors)` : `Pays ${pen} ${reasonLabel} pts`)
         });
         revealedHands.push({ name: cpuName, isWinner: true, groups: autoArrangeHandToGroups(soloCpuHand, roomState.cutCard, roomState.roles), hand: soloCpuHand });
-        revealedHands.push({ name: myName, isWinner: false, hasDropped: true, isFreeScoot: isFree, dropType: meP?.dropType || 'FIRST_DROP', dropPenalty: pen, hand: myHand });
+        revealedHands.push({ name: myName, isWinner: false, hasDropped: true, hasForfeited: isForfeited, isFreeScoot: isFree, dropType: meP?.dropType || (isForfeited ? 'FORFEIT' : 'FIRST_DROP'), dropPenalty: pen, hand: myHand });
       } else {
-        const myDw = calculateCurrentDeadwood(playerGroups, myHand).points;
-        results.push({ name: cpuName, status: 'WINNER', points: 0, net: honorsOn ? `Won + collects ${wHonors} Honors` : 'Won hand (0 penalty pts • Honors off)' });
-        results.push({ name: myName, status: 'LOST', deadwood: myDw, points: myDw + wHonors, net: honorsOn ? `Pays ${myDw + wHonors} pts (${myDw} deadwood + ${wHonors} Honors)` : `Pays ${myDw} deadwood pts` });
-        revealedHands.push({ name: cpuName, isWinner: true, finalDiscard: cpuFinalDiscard, groups: cpuGroups, hand: winnerHand });
-        revealedHands.push({ name: myName, isWinner: false, deadwood: myDw, groups: playerGroups, hand: myHand });
+        const myDblCount = rCfg.allowDoublesShow ? countDoubles(myHand).count : 0;
+        const myIsFreeGame = Boolean(rCfg.allowDoublesShow && myDblCount >= rCfg.freeGameDrawnDoubles);
+        if (myIsFreeGame) {
+          results.push({ name: cpuName, status: 'WINNER', points: 0, net: honorsOn ? 'Won (You had Free Game • 0 Honors collected)' : 'Won hand (You had Free Game • 0 pts)' });
+          results.push({ name: myName, status: 'LOST', isFreeScoot: true, isFreeGame: true, dropPenalty: 0, deadwood: 0, points: 0, net: `Free Game (${myDblCount} Doubles • 0 pts & 0 Honors owed)` });
+          revealedHands.push({ name: cpuName, isWinner: true, finalDiscard: cpuFinalDiscard, groups: cpuGroups, hand: winnerHand });
+          revealedHands.push({ name: myName, isWinner: false, isFreeScoot: true, isFreeGame: true, deadwood: 0, hand: myHand });
+        } else {
+          const myDw = calculateCurrentDeadwood(playerGroups, myHand).points;
+          results.push({ name: cpuName, status: 'WINNER', points: 0, net: honorsOn ? `Won + collects ${wHonors} Honors` : 'Won hand (0 penalty pts • Honors off)' });
+          results.push({ name: myName, status: 'LOST', deadwood: myDw, points: myDw + wHonors, net: honorsOn ? `Pays ${myDw + wHonors} pts (${myDw} deadwood + ${wHonors} Honors)` : `Pays ${myDw} deadwood pts` });
+          revealedHands.push({ name: cpuName, isWinner: true, finalDiscard: cpuFinalDiscard, groups: cpuGroups, hand: winnerHand });
+          revealedHands.push({ name: myName, isWinner: false, deadwood: myDw, groups: playerGroups, hand: myHand });
+        }
       }
     }
 
@@ -23338,7 +23724,8 @@ input.input-highlight-warning {
       revealedHands
     };
     roomState.status = 'ROUND_OVER';
-    recordSoloStats(playerWon, playerWon ? wHonors : 0);
+    const cpuWasFreeGame = results.some(r => r.name === cpuName && r.isFreeGame);
+    recordSoloStats(playerWon, playerWon && !cpuWasFreeGame ? wHonors : 0);
     renderAll(calculateLocalMaal());
     soundSystem.playDeclaration();
     showWinnerFanfare(soloData);
@@ -26483,7 +26870,7 @@ input.input-highlight-warning {
       why: 'Protects players dealt awkward pair-heavy hands from paying a drop penalty when they can’t build sequences.',
       terms: [
         { term: 'Free Scoot', def: 'Folding before your first draw for 0 penalty points and 0 Honors owed.' },
-        { term: 'Free Game', def: 'Folding after drawing (or finishing protected in grouping) for 0 deadwood points.' },
+        { term: 'Free Game', def: 'Folding after drawing (or finishing with enough Doubles in grouping) for 0 deadwood points and 0 Honors owed.' },
         { term: 'Double (Pair)', def: 'Two identical cards (same rank and suit).' }
       ]
     },
