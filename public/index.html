@@ -323,6 +323,10 @@
       transition: transform 0.08s ease-out, box-shadow 0.15s ease-out;
       animation: cardLiftPulse 0.22s cubic-bezier(0.2, 1.2, 0.3, 1) forwards;
     }
+    #touchDragGhost {
+      animation: none !important;
+      transition: none !important;
+    }
     .multi-card-drag-badge {
       position: absolute;
       top: -9px;
@@ -2112,6 +2116,7 @@
 /* ===== DISCARD HISTORY + DIRECT DISCARD UX ===== */
 .discard-drop-ready{border-color:rgba(245,158,11,.72)!important;box-shadow:0 0 0 3px rgba(245,158,11,.14),0 10px 24px rgba(0,0,0,.28)!important}
 .discard-drop-hover{border-color:#f59e0b!important;box-shadow:0 0 0 5px rgba(245,158,11,.22),0 12px 28px rgba(245,158,11,.18)!important;transform:translateY(-4px) scale(1.03)!important}
+.table-discard-drop-hover{outline-color:rgba(245,158,11,.78)!important;box-shadow:0 0 0 2px rgba(245,158,11,.35),inset 0 0 44px rgba(245,158,11,.2),0 14px 40px rgba(0,0,0,.75)!important}
 .discard-history-panel{margin:8px 0 10px;padding:11px 12px;border:1px solid rgba(148,163,184,.12);border-radius:12px;background:rgba(10,17,29,.72);box-shadow:0 7px 20px rgba(0,0,0,.12)}
 .discard-history-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .discard-history-title{font-size:11px;font-weight:850;text-transform:uppercase;letter-spacing:.75px;color:#d9e2df}
@@ -3749,6 +3754,9 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
 .card {
   touch-action: pan-x pan-y !important;
   -webkit-touch-callout: none !important;
+}
+.stand-scroll-container.no-scroll .card:not(.is-selected) {
+  touch-action: pan-y !important;
 }
 body.is-dragging-card-mobile .card,
 .card.is-selected,
@@ -6676,6 +6684,12 @@ input.input-highlight-warning {
             <span id="browserNotifyLabel" class="table-menu-pill">Allow</span>
           </button>
           <div class="table-menu-divider"></div>
+          <div class="table-menu-group-label">Table</div>
+          <button id="btnMenuCustomizeTable" type="button" class="table-menu-item" role="menuitem" onclick="closeTableMenu(); openCustomizeTableModal();" title="Customize table rules and scoring">
+            <span class="table-menu-item-left"><span class="table-menu-item-icon">⚙️</span><span>Customize Table</span></span>
+            <span id="customizeTableMenuLabel" class="table-menu-pill">Edit</span>
+          </button>
+          <div class="table-menu-divider"></div>
           <div class="table-menu-group-label">Account</div>
           <button id="gameAuthBtn" type="button" class="table-menu-item" role="menuitem" onclick="closeTableMenu(); openAccountOrAuthModal();" title="View your account &amp; Chips balance">
             <span class="table-menu-item-left"><span id="gameAuthIcon" class="table-menu-item-icon">👤</span><span>Account</span></span>
@@ -6734,7 +6748,7 @@ input.input-highlight-warning {
   <div id="playerStrip" style="display:none;"><div id="playerRows"></div><span id="playerTurnSummary"></span></div>
 
   <!-- Casino Oval Rummy Table Felt (Pokerist Style) -->
-  <div id="rummyTableFelt" class="rummy-table-felt">
+  <div id="rummyTableFelt" class="rummy-table-felt" ondragover="onDiscardPileDragOver(event)" ondragleave="onDiscardPileDragLeave(event)" ondrop="onDiscardPileDrop(event)">
     <!-- Center Felt Watermark Insignia -->
     <div class="table-watermark">
       <div class="table-watermark-suits">♠ ♥ ♣ ♦</div>
@@ -7158,7 +7172,6 @@ input.input-highlight-warning {
       <button type="button" class="rules-tab-btn" id="tabBtnJokers" onclick="switchRulesTab('jokers')">🃏 Jokers &amp; Honors</button>
       <button type="button" class="rules-tab-btn" id="tabBtnScoring" onclick="switchRulesTab('scoring')">⚡ Scoot &amp; Scoring</button>
       <button type="button" class="rules-tab-btn" id="tabBtnGlossary" onclick="switchRulesTab('glossary')">📚 Terminology</button>
-      <button type="button" class="rules-tab-btn" id="tabBtnCustomize" onclick="switchRulesTab('customize')">⚙️ Customize</button>
     </div>
 
     <div id="rulesModalBody" class="rules-modal-body">
@@ -7578,8 +7591,6 @@ input.input-highlight-warning {
         </div>
       </div>
 
-      <!-- Tab 6: Customize Rules & Scoring -->
-      <div id="rulesTabCustomize" class="rules-tab-content" style="display:none;"></div>
     </div>
 
     <div style="margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.07); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -7588,6 +7599,25 @@ input.input-highlight-warning {
         <button type="button" class="lobby-tour-btn" onclick="startUITourFromRules()" title="Launch hands-on guided practice lesson">🎓 Learn to Play</button>
         <button type="button" class="btn-primary" style="margin-top:0; padding:6px 18px; font-size:12px;" onclick="closeRulesModal()">Got It</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Standalone Customize Table Modal (opened from Menu) -->
+<div id="customizeTableModal" class="modal" onclick="if(event.target===this) closeCustomizeTableModal()">
+  <div class="modal-content rules-modal-content">
+    <div class="maal-modal-header" style="margin-bottom:6px;">
+      <div class="maal-modal-title-group">
+        <h2 class="modal-winner" style="margin:0; font-size:18px; display:flex; align-items:center; gap:8px;">
+          <span>⚙️</span> Customize Table
+        </h2>
+        <span class="maal-modal-subtitle">Adjust deck, scoring, honors, and house rules</span>
+      </div>
+      <button class="maal-modal-close" onclick="closeCustomizeTableModal()" aria-label="Close Customize Table Modal">✕</button>
+    </div>
+    <div id="customizeTableModalBody" class="rules-modal-body"></div>
+    <div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.07); display:flex; justify-content:flex-end;">
+      <button type="button" class="tool-btn" onclick="closeCustomizeTableModal()">Close</button>
     </div>
   </div>
 </div>
@@ -9304,6 +9334,21 @@ input.input-highlight-warning {
       const menuPauseBtn = document.getElementById('btnMenuPauseTable');
       if (menuPauseBtn && typeof canPauseCurrentTable === 'function') {
         menuPauseBtn.style.display = canPauseCurrentTable() ? 'flex' : 'none';
+      }
+      const customizeBtn = document.getElementById('btnMenuCustomizeTable');
+      const customizeLabel = document.getElementById('customizeTableMenuLabel');
+      if (customizeBtn && typeof getTableCustomizeAccess === 'function') {
+        const guidedActive = isGuidedPracticeActiveSafe();
+        const access = getTableCustomizeAccess();
+        customizeBtn.disabled = !access.allowed;
+        customizeBtn.style.opacity = access.allowed ? '1' : '0.55';
+        customizeBtn.style.cursor = access.allowed ? 'pointer' : 'not-allowed';
+        customizeBtn.title = access.detail || 'Customize table rules and scoring';
+        if (customizeLabel) {
+          customizeLabel.innerText = guidedActive
+            ? 'Guided'
+            : (isSoloCpu ? 'Redeal' : (access.allowed ? 'Edit' : 'Locked'));
+        }
       }
     }
   }
@@ -11893,7 +11938,7 @@ input.input-highlight-warning {
           renderRulesButtonState();
           renderGameHeroSubtitle();
           if (typeof renderDynamicRulesModalValues === 'function') renderDynamicRulesModalValues();
-          if (typeof renderRulesCustomizeTab === 'function' && document.getElementById('rulesTabCustomize')?.style.display === 'block') {
+          if (typeof renderRulesCustomizeTab === 'function' && document.getElementById('customizeTableModal')?.style.display === 'flex') {
             if (typeof getTableCustomizeAccess === 'function' && !getTableCustomizeAccess().allowed) {
               modalEditRules = { ...getActiveRules() };
             }
@@ -14250,7 +14295,7 @@ input.input-highlight-warning {
       notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; opacity:0.6; cursor:not-allowed;" title="Waiting for at least 2 players to join">Waiting for players (${count}/2 min &bull; max ${maxCap}${isAuto ? ' &bull; Auto packs' : ''})</button>${inviteBtnHtml}`;
     } else if (needsMorePacks) {
       if (isHost) {
-        notice.innerHTML = `<button onclick="openRulesModal(); switchRulesTab('customize');" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#b45309,#d97706);" title="${count} players at ${handSize} cards require ${rawNeededPacks} packs (${rNow.decks} selected)">Set ${neededLabel} to Start (${count} seated &bull; packs fit ${maxCap})</button>${inviteBtnHtml}`;
+        notice.innerHTML = `<button onclick="openCustomizeTableModal()" class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#b45309,#d97706);" title="${count} players at ${handSize} cards require ${rawNeededPacks} packs (${rNow.decks} selected)">Set ${neededLabel} to Start (${count} seated &bull; packs fit ${maxCap})</button>${inviteBtnHtml}`;
       } else {
         notice.innerHTML = `<button disabled class="btn-primary" style="padding:4px 14px; font-size:12px; margin-top:0; background:linear-gradient(135deg,#92400e,#b45309); opacity:0.8; cursor:not-allowed;" title="Only ${hostLbl} can increase Packs before Start">Ask ${hostLbl} to set ${neededLabel} (${count} seated &bull; packs fit ${maxCap})</button>${inviteBtnHtml}`;
       }
@@ -19111,31 +19156,39 @@ input.input-highlight-warning {
     animateStandCardMove(standSnap, card.id, dragOrigin);
   }
 
+  function clearDiscardDropHighlights() {
+    document.getElementById('discardContainer')?.classList.remove('discard-drop-hover');
+    document.getElementById('rummyTableFelt')?.classList.remove('table-discard-drop-hover');
+  }
+
   function onDiscardPileDragOver(e) {
-    if (!draggedCardId || draggedPileType || declarationMode) return;
-    const isMyTurn=roomState && roomState.turnPlayerId===getMyPlayerId();
-    if (!isMyTurn || roomState.turnStage!=='DISCARD') return;
+    if (!draggedCardId || draggedGroupCardIds || isMultiSelectDragActive || draggedPileType || declarationMode) return;
+    const canDiscard = isCurrentPlayerMe() && roomState?.turnStage === 'DISCARD' && getHandCount() >= (getConfiguredHandSize() + 1);
+    if (!canDiscard) return;
     e.preventDefault();
-    e.dataTransfer.dropEffect='move';
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
     document.getElementById('discardContainer')?.classList.add('discard-drop-hover');
+    document.getElementById('rummyTableFelt')?.classList.add('table-discard-drop-hover');
   }
 
   function onDiscardPileDragLeave(e) {
-    document.getElementById('discardContainer')?.classList.remove('discard-drop-hover');
+    if (e && e.currentTarget && e.relatedTarget && e.currentTarget.contains(e.relatedTarget)) return;
+    clearDiscardDropHighlights();
   }
 
   function onDiscardPileDrop(e) {
+    if (!draggedCardId || draggedGroupCardIds || isMultiSelectDragActive || draggedPileType || declarationMode) return;
+    const canDiscard = isCurrentPlayerMe() && roomState?.turnStage === 'DISCARD' && getHandCount() >= (getConfiguredHandSize() + 1);
+    if (!canDiscard) return;
     e.preventDefault();
     e.stopPropagation();
-    document.getElementById('discardContainer')?.classList.remove('discard-drop-hover');
-    if (!draggedCardId || draggedPileType) return;
-    const isMyTurn=roomState && roomState.turnPlayerId===getMyPlayerId();
-    if (!isMyTurn || roomState.turnStage!=='DISCARD') return;
-    const cardId=draggedCardId;
+    clearDiscardDropHighlights();
+    const cardId = draggedCardId;
     pendingDiscardSource = getPointerGlideOrigin(e, cardId);
-    selectedCardId=cardId;
+    selectedCardId = cardId;
+    selectedCardIds = [cardId];
     discardSelected();
-    draggedCardId=null;
+    draggedCardId = null;
   }
 
   // --- Mobile Touch Drag & Drop System for Cards & Groups ---
@@ -19145,6 +19198,27 @@ input.input-highlight-warning {
   let touchGroupGhost = null;
 
   let touchCardHoldTimer = null;
+  let touchDropTargetRaf = null;
+  let pendingTouchDropArgs = null;
+  function cancelTouchDropTargetRaf() {
+    if (touchDropTargetRaf !== null) {
+      cancelAnimationFrame(touchDropTargetRaf);
+      touchDropTargetRaf = null;
+    }
+    pendingTouchDropArgs = null;
+  }
+  function scheduleTouchDropTargetUpdate(x, y, cardId) {
+    pendingTouchDropArgs = { x, y, cardId };
+    if (touchDropTargetRaf !== null) return;
+    touchDropTargetRaf = requestAnimationFrame(() => {
+      touchDropTargetRaf = null;
+      const args = pendingTouchDropArgs;
+      pendingTouchDropArgs = null;
+      if (args && touchCardState && touchCardState.isDragging && touchCardState.cardId === args.cardId) {
+        updateTouchCardDropTarget(args.x, args.y, args.cardId);
+      }
+    });
+  }
   function clearTouchCardHoldTimer() {
     if (touchCardHoldTimer) {
       clearTimeout(touchCardHoldTimer);
@@ -19171,6 +19245,9 @@ input.input-highlight-warning {
     document.body.classList.add('is-dragging-card-mobile');
     try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
 
+    touchCardState.ghostX = clientX;
+    touchCardState.ghostY = clientY;
+    touchCardState.ghostTilt = -2.8;
     if (!touchDragGhost && touchCardState.el) {
       touchDragGhost = touchCardState.el.cloneNode(true);
       touchDragGhost.id = 'touchDragGhost';
@@ -19178,19 +19255,21 @@ input.input-highlight-warning {
       touchDragGhost.classList.remove('is-selected', 'is-dragging', 'card-just-moved', 'card-glide-hidden', 'drag-over-left', 'drag-over-right');
       touchDragGhost.classList.add('card-touch-lifted');
       touchDragGhost.style.position = 'fixed';
+      touchDragGhost.style.left = '0';
+      touchDragGhost.style.top = '0';
       touchDragGhost.style.margin = '0';
       touchDragGhost.style.zIndex = '999999';
       touchDragGhost.style.pointerEvents = 'none';
       touchDragGhost.style.width = touchCardState.el.offsetWidth + 'px';
       touchDragGhost.style.height = touchCardState.el.offsetHeight + 'px';
       touchDragGhost.style.transformOrigin = 'center center';
-      touchDragGhost.style.transform = 'translate(-50%, -50%) scale(1.09) rotate(-2.8deg)';
+      touchDragGhost.style.animation = 'none';
+      touchDragGhost.style.willChange = 'transform';
+      touchDragGhost.style.transform = `translate3d(${clientX}px, ${clientY}px, 0) translate(-50%, -50%) scale(1.09) rotate(-2.8deg)`;
       touchDragGhost.style.boxShadow = '0 22px 50px rgba(0,0,0,0.72), 0 8px 18px rgba(0,0,0,0.45), 0 0 20px rgba(217,182,92,0.45)';
       touchDragGhost.style.opacity = '0.98';
       touchDragGhost.style.borderRadius = '9px';
-      touchDragGhost.style.left = clientX + 'px';
-      touchDragGhost.style.top = clientY + 'px';
-      touchDragGhost.style.transition = 'transform 0.08s ease-out, box-shadow 0.15s ease-out';
+      touchDragGhost.style.transition = 'none';
       if (isMultiDrag) {
         const badge = document.createElement('span');
         badge.className = 'multi-card-drag-badge';
@@ -19230,6 +19309,7 @@ input.input-highlight-warning {
 
     const currentSelIds = getOrderedSelectedCardIds();
     const wasSelected = currentSelIds.includes(cardId);
+    const inNoScrollStand = Boolean(el.closest('.stand-scroll-container.no-scroll'));
     touchCardState = {
       cardId,
       el,
@@ -19237,20 +19317,24 @@ input.input-highlight-warning {
       startY: touch.clientY,
       lastX: touch.clientX,
       lastY: touch.clientY,
+      ghostX: touch.clientX,
+      ghostY: touch.clientY,
+      ghostTilt: -2.8,
       startTime: Date.now(),
       wasSelected,
+      inNoScrollStand,
       multiGroupIds: null,
       mode: null,
       hasScrolled: false,
       isDragging: false
     };
 
-    // Brief hold (140ms) lifts card to drag (multi-select uses double-tap on touch)
+    // Quick hold (85ms) lifts any card into drag; sideways drag on non-scrolling stands & selected cards lifts immediately
     touchCardHoldTimer = setTimeout(() => {
       if (touchCardState && touchCardState.cardId === cardId && !touchCardState.hasScrolled && !touchCardState.isDragging && touchCardState.mode !== 'scroll') {
         beginTouchCardDrag(cardId, touchCardState.lastX, touchCardState.lastY);
       }
-    }, 140);
+    }, 85);
   }
 
   function findTouchStandDropTarget(x, y, excludeIds = null) {
@@ -19347,21 +19431,30 @@ input.input-highlight-warning {
 
   function updateTouchCardDropTarget(x, y, cardId) {
     if (!touchCardState) return;
-    document.querySelectorAll('.drag-over-left, .drag-over-right, .stand-rack-drop-hover, .discard-drop-hover')
-      .forEach(node => node.classList.remove('drag-over-left', 'drag-over-right', 'stand-rack-drop-hover', 'discard-drop-hover'));
+    document.querySelectorAll('.drag-over-left, .drag-over-right, .stand-rack-drop-hover, .discard-drop-hover, .table-discard-drop-hover')
+      .forEach(node => node.classList.remove('drag-over-left', 'drag-over-right', 'stand-rack-drop-hover', 'discard-drop-hover', 'table-discard-drop-hover'));
 
     touchCardState.dropTarget = null;
 
     const isMultiDrag = Boolean(Array.isArray(touchCardState.multiGroupIds) && touchCardState.multiGroupIds.length > 1);
 
-    // 1. Check Discard Pile (disabled while grouping/declaring or multi-card dragging)
+    // 1. Check anywhere on the table felt or discard pile (disabled while grouping/declaring or multi-card dragging)
     if (!declarationMode && !isMultiDrag) {
-      const discardEl = document.getElementById('discardContainer') || document.querySelector('.discard-pile-wrapper');
-      if (discardEl) {
-        const dRect = discardEl.getBoundingClientRect();
-        if (x >= dRect.left - 8 && x <= dRect.right + 8 &&
-            y >= dRect.top - 8 && y <= dRect.bottom + 8) {
+      const canDiscard = isCurrentPlayerMe() && roomState?.turnStage === 'DISCARD' && getHandCount() >= (getConfiguredHandSize() + 1);
+      if (canDiscard) {
+        const tableEl = document.getElementById('rummyTableFelt');
+        const discardEl = document.getElementById('discardContainer') || document.querySelector('.discard-pile-wrapper');
+        const inTable = tableEl ? (() => {
+          const tRect = tableEl.getBoundingClientRect();
+          return x >= tRect.left && x <= tRect.right && y >= tRect.top && y <= tRect.bottom;
+        })() : false;
+        const inDiscard = discardEl ? (() => {
+          const dRect = discardEl.getBoundingClientRect();
+          return x >= dRect.left - 8 && x <= dRect.right + 8 && y >= dRect.top - 8 && y <= dRect.bottom + 8;
+        })() : false;
+        if (inTable || inDiscard) {
           document.getElementById('discardContainer')?.classList.add('discard-drop-hover');
+          if (tableEl) tableEl.classList.add('table-discard-drop-hover');
           touchCardState.dropTarget = { type: 'discard' };
           return;
         }
@@ -19393,11 +19486,12 @@ input.input-highlight-warning {
     if (touchCardState.mode === 'scroll') return;
 
     if (!touchCardState.isDragging) {
-      const moveThresh = touchCardState.wasSelected ? 6 : 14;
+      const moveThresh = touchCardState.wasSelected ? 4 : (touchCardState.inNoScrollStand ? 6 : 12);
       if (dist < moveThresh) return;
+      const isHorizontalIntent = Math.abs(dx) >= Math.abs(dy) * 0.9;
       clearTouchCardHoldTimer();
-      // Already-selected cards drag immediately; unselected quick swipes scroll natively
-      if (touchCardState.wasSelected) {
+      // Drag immediately when already selected, or on sideways drags inside stands that don't need horizontal scrolling
+      if (touchCardState.wasSelected || (touchCardState.inNoScrollStand && isHorizontalIntent)) {
         if (e.cancelable) e.preventDefault();
         if (e.stopPropagation) e.stopPropagation();
         beginTouchCardDrag(cardId, touch.clientX, touch.clientY);
@@ -19413,18 +19507,20 @@ input.input-highlight-warning {
       if (e.cancelable) e.preventDefault();
 
       if (touchDragGhost) {
-        touchDragGhost.style.left = touch.clientX + 'px';
-        touchDragGhost.style.top = touch.clientY + 'px';
         const tilt = Math.max(-5.5, Math.min(5.5, -2.8 + (dx * 0.045)));
-        touchDragGhost.style.transform = `translate(-50%, -50%) scale(1.09) rotate(${tilt.toFixed(1)}deg)`;
+        touchCardState.ghostX = touch.clientX;
+        touchCardState.ghostY = touch.clientY;
+        touchCardState.ghostTilt = tilt;
+        touchDragGhost.style.transform = `translate3d(${touch.clientX}px, ${touch.clientY}px, 0) translate(-50%, -50%) scale(1.09) rotate(${tilt.toFixed(1)}deg)`;
       }
 
-      updateTouchCardDropTarget(touch.clientX, touch.clientY, cardId);
+      scheduleTouchDropTargetUpdate(touch.clientX, touch.clientY, cardId);
     }
   }
 
   function onTouchCardEnd(e, cardId) {
     clearTouchCardHoldTimer();
+    cancelTouchDropTargetRaf();
     document.body.classList.remove('is-dragging-card-mobile');
     if (!touchCardState || touchCardState.cardId !== cardId) return;
     if (touchCardState.hasScrolled && !touchCardState.isDragging) {
@@ -19436,19 +19532,19 @@ input.input-highlight-warning {
 
     let touchDropOrigin = null;
     if (touchDragGhost) {
-      const ghostLeft = parseFloat(touchDragGhost.style.left);
-      const ghostTop = parseFloat(touchDragGhost.style.top);
+      const ghostX = Number.isFinite(touchCardState.ghostX) ? touchCardState.ghostX : touchCardState.lastX;
+      const ghostY = Number.isFinite(touchCardState.ghostY) ? touchCardState.ghostY : touchCardState.lastY;
+      const ghostTilt = Number.isFinite(touchCardState.ghostTilt) ? touchCardState.ghostTilt : -2.5;
       const ghostW = parseFloat(touchDragGhost.style.width) || touchDragGhost.offsetWidth || 72;
       const ghostH = parseFloat(touchDragGhost.style.height) || touchDragGhost.offsetHeight || 104;
-      const rotMatch = (touchDragGhost.style.transform || '').match(/rotate\(([-\d.]+)deg\)/);
-      if (Number.isFinite(ghostLeft) && Number.isFinite(ghostTop)) {
+      if (Number.isFinite(ghostX) && Number.isFinite(ghostY)) {
         touchDropOrigin = {
-          centerX: ghostLeft,
-          centerY: ghostTop,
+          centerX: ghostX,
+          centerY: ghostY,
           width: ghostW,
           height: ghostH,
           scale: 1.09,
-          rot: rotMatch ? parseFloat(rotMatch[1]) : -2.5,
+          rot: ghostTilt,
           el: touchDragGhost.cloneNode(true),
           isDragOrigin: true
         };
@@ -19458,8 +19554,8 @@ input.input-highlight-warning {
     }
     restoreTouchSourceOpacities(touchCardState);
 
-    document.querySelectorAll('.drag-over-left, .drag-over-right, .stand-rack-drop-hover, .discard-drop-hover, .scroll-btn-drag-active, .scroll-btn-fast')
-      .forEach(node => node.classList.remove('drag-over-left', 'drag-over-right', 'stand-rack-drop-hover', 'discard-drop-hover', 'scroll-btn-drag-active', 'scroll-btn-fast'));
+    document.querySelectorAll('.drag-over-left, .drag-over-right, .stand-rack-drop-hover, .discard-drop-hover, .table-discard-drop-hover, .scroll-btn-drag-active, .scroll-btn-fast')
+      .forEach(node => node.classList.remove('drag-over-left', 'drag-over-right', 'stand-rack-drop-hover', 'discard-drop-hover', 'table-discard-drop-hover', 'scroll-btn-drag-active', 'scroll-btn-fast'));
     stopStandScroll();
 
     const now = Date.now();
@@ -19594,14 +19690,15 @@ input.input-highlight-warning {
 
   function onTouchCardCancel(e, cardId) {
     clearTouchCardHoldTimer();
+    cancelTouchDropTargetRaf();
     document.body.classList.remove('is-dragging-card-mobile');
     if (touchDragGhost) {
       touchDragGhost.remove();
       touchDragGhost = null;
     }
     restoreTouchSourceOpacities(touchCardState);
-    document.querySelectorAll('.drag-over-left, .drag-over-right, .stand-rack-drop-hover, .discard-drop-hover, .scroll-btn-drag-active, .scroll-btn-fast')
-      .forEach(node => node.classList.remove('drag-over-left', 'drag-over-right', 'stand-rack-drop-hover', 'discard-drop-hover', 'scroll-btn-drag-active', 'scroll-btn-fast'));
+    document.querySelectorAll('.drag-over-left, .drag-over-right, .stand-rack-drop-hover, .discard-drop-hover, .table-discard-drop-hover, .scroll-btn-drag-active, .scroll-btn-fast')
+      .forEach(node => node.classList.remove('drag-over-left', 'drag-over-right', 'stand-rack-drop-hover', 'discard-drop-hover', 'table-discard-drop-hover', 'scroll-btn-drag-active', 'scroll-btn-fast'));
     stopStandScroll();
     
     // If dropped via cancel while dropTarget was established, complete the drop
@@ -20258,6 +20355,7 @@ input.input-highlight-warning {
     document.querySelectorAll('.scroll-btn-drag-active, .scroll-btn-fast').forEach(b => {
       b.classList.remove('scroll-btn-drag-active', 'scroll-btn-fast');
     });
+    clearDiscardDropHighlights();
   }
 
   function sortHand() {
@@ -21877,6 +21975,22 @@ input.input-highlight-warning {
   }
 
   function getTableCustomizeAccess() {
+    if (isGuidedPracticeActiveSafe()) {
+      return {
+        allowed: false,
+        badge: 'Disabled in Guided Play',
+        detail: 'Table customization is disabled during Guided Practice.',
+        btnLabel: 'Disabled in Guided Play'
+      };
+    }
+    if (isSoloCpu) {
+      return {
+        allowed: true,
+        badge: 'Editable (redeals new hand)',
+        detail: 'Saving applies your changes and deals a fresh solo hand vs Computer. Chips Table and Tournament Elimination stay off in solo mode.',
+        btnLabel: 'Save & Redeal Hand'
+      };
+    }
     if (!roomState || isDemo) {
       return {
         allowed: true,
@@ -21913,20 +22027,22 @@ input.input-highlight-warning {
   }
 
   function renderRulesCustomizeTab() {
-    const container = document.getElementById('rulesTabCustomize');
+    const container = document.getElementById('customizeTableModalBody');
     if (!container) return;
     const access = getTableCustomizeAccess();
     const canEdit = access.allowed;
     if (!canEdit || !modalEditRules) modalEditRules = { ...getActiveRules() };
     const r = modalEditRules;
     const doublesLocked = r.cardsPerPlayer < 21;
+    const soloModeLocked = Boolean(isSoloCpu);
     const disAttr = canEdit ? '' : 'disabled';
+    const modeDisAttr = (!canEdit || soloModeLocked) ? 'disabled' : '';
     const doublesDisAttr = (!canEdit || doublesLocked) ? 'disabled' : '';
     const activeKey = getBasePresetKey(r);
 
-    const chipsDimClass = r.isChipsTable ? '' : 'is-dimmed';
+    const chipsDimClass = (!soloModeLocked && r.isChipsTable) ? '' : 'is-dimmed';
     const honorsDimClass = r.honorsEnabled ? '' : 'is-dimmed';
-    const elimDimClass = r.eliminationEnabled ? '' : 'is-dimmed';
+    const elimDimClass = (!soloModeLocked && r.eliminationEnabled) ? '' : 'is-dimmed';
     const isAutoModal = isAutoDecks(r.decks);
     const modalActiveCount = Math.max(2, (roomState?.players?.filter(p => !p.isEliminated && !p.hasLeft)?.length) || 2);
     const resolvedModalDecks = getResolvedPackCount(r.decks, modalActiveCount, r.poochiesPerDeck, r.cardsPerPlayer);
@@ -21946,16 +22062,16 @@ input.input-highlight-warning {
         </div>
 
         <div style="${canEdit ? '' : 'opacity:0.65;'}">
-          <div class="rules-section rules-section--first">
+          <div class="rules-section rules-section--first" style="${soloModeLocked ? 'opacity:0.58;' : ''}">
             <div class="rules-section-header">
               <span>Table Mode &amp; Chips Economy</span>
-              <span class="rules-section-sub">${r.isChipsTable ? 'Chips settlement active' : 'Friendly mode (no chip deductions)'}</span>
+              <span class="rules-section-sub">${soloModeLocked ? 'Off in solo mode' : (r.isChipsTable ? 'Chips settlement active' : 'Friendly mode (no chip deductions)')}</span>
             </div>
             <div class="rules-custom-grid">
-              <label class="rules-field">Table Type<select ${disAttr} onchange="updateModalRuleField('isChipsTable', this.value === 'true')"><option value="false" ${!r.isChipsTable ? 'selected' : ''}>Friendly (No Chips)</option><option value="true" ${r.isChipsTable ? 'selected' : ''}>🪙 Chips Table (Sign-In)</option></select></label>
-              <label class="rules-field ${chipsDimClass}" title="How many penalty points equal 1 Chip"><span class="rule-label-row">Points per 1 Chip ${ruleHelpBtn('chipRates')}</span><input type="number" min="1" max="100" value="${r.pointsPerChip}" ${disAttr} onchange="updateModalRuleField('pointsPerChip', this.value)"></label>
-              <label class="rules-field ${chipsDimClass}" title="How many Honors points equal 1 Chip"><span class="rule-label-row">Honors per 1 Chip ${ruleHelpBtn('chipRates')}</span><input type="number" min="1" max="100" value="${r.honorsPerChip}" ${disAttr} onchange="updateModalRuleField('honorsPerChip', this.value)"></label>
-              <label class="rules-field ${chipsDimClass}" title="How fractional Chips are rounded (Round: e.g. 15 pts = 1 Chip, 16 pts = 2 Chips)"><span class="rule-label-row">Chip Rounding ${ruleHelpBtn('chipRounding')}</span><select ${disAttr} onchange="updateModalRuleField('chipRounding', this.value)"><option value="round" ${r.chipRounding === 'round' ? 'selected' : ''}>Round (15→1, 16→2)</option><option value="floor" ${r.chipRounding === 'floor' ? 'selected' : ''}>Round Down</option><option value="ceil" ${r.chipRounding === 'ceil' ? 'selected' : ''}>Round Up</option></select></label>
+              <label class="rules-field">Table Type<select ${modeDisAttr} onchange="updateModalRuleField('isChipsTable', this.value === 'true')"><option value="false" ${(!r.isChipsTable || soloModeLocked) ? 'selected' : ''}>Friendly (No Chips)</option><option value="true" ${(r.isChipsTable && !soloModeLocked) ? 'selected' : ''}>🪙 Chips Table (Sign-In)</option></select></label>
+              <label class="rules-field ${chipsDimClass}" title="How many penalty points equal 1 Chip"><span class="rule-label-row">Points per 1 Chip ${ruleHelpBtn('chipRates')}</span><input type="number" min="1" max="100" value="${r.pointsPerChip}" ${modeDisAttr} onchange="updateModalRuleField('pointsPerChip', this.value)"></label>
+              <label class="rules-field ${chipsDimClass}" title="How many Honors points equal 1 Chip"><span class="rule-label-row">Honors per 1 Chip ${ruleHelpBtn('chipRates')}</span><input type="number" min="1" max="100" value="${r.honorsPerChip}" ${modeDisAttr} onchange="updateModalRuleField('honorsPerChip', this.value)"></label>
+              <label class="rules-field ${chipsDimClass}" title="How fractional Chips are rounded (Round: e.g. 15 pts = 1 Chip, 16 pts = 2 Chips)"><span class="rule-label-row">Chip Rounding ${ruleHelpBtn('chipRounding')}</span><select ${modeDisAttr} onchange="updateModalRuleField('chipRounding', this.value)"><option value="round" ${r.chipRounding === 'round' ? 'selected' : ''}>Round (15→1, 16→2)</option><option value="floor" ${r.chipRounding === 'floor' ? 'selected' : ''}>Round Down</option><option value="ceil" ${r.chipRounding === 'ceil' ? 'selected' : ''}>Round Up</option></select></label>
             </div>
           </div>
 
@@ -22001,16 +22117,16 @@ input.input-highlight-warning {
             </div>
           </div>
 
-          <div class="rules-section">
+          <div class="rules-section" style="${soloModeLocked ? 'opacity:0.58;' : ''}">
             <div class="rules-section-header">
               <span>Tournament Mode</span>
-              <span class="rules-section-sub">${r.eliminationEnabled ? `Active (cutoff ${r.scoreLimit} pts • keeps deadwood rule)` : 'Off (continuous table)'}</span>
+              <span class="rules-section-sub">${soloModeLocked ? 'Off in solo mode' : (r.eliminationEnabled ? `Active (cutoff ${r.scoreLimit} pts • keeps deadwood rule)` : 'Off (continuous table)')}</span>
             </div>
             <div class="rules-check-row">
-              <label class="rules-check-item"><input type="checkbox" ${r.eliminationEnabled ? 'checked' : ''} ${disAttr} onchange="updateModalRuleField('eliminationEnabled', this.checked)"><span class="rule-check-text">Tournament Elimination (exceeding <strong>${r.scoreLimit}</strong> pts excl. Honors eliminates player)</span>${ruleHelpBtn('eliminationEnabled')}</label>
+              <label class="rules-check-item"><input type="checkbox" ${(r.eliminationEnabled && !soloModeLocked) ? 'checked' : ''} ${modeDisAttr} onchange="updateModalRuleField('eliminationEnabled', this.checked)"><span class="rule-check-text">Tournament Elimination (exceeding <strong>${r.scoreLimit}</strong> pts excl. Honors eliminates player)</span>${ruleHelpBtn('eliminationEnabled')}</label>
             </div>
             <div class="rules-custom-grid" style="margin-top:8px;">
-              <label class="rules-field ${elimDimClass}" title="Exceeding this points total (excluding Honors) eliminates the player in Tournament mode">Tournament Score Limit<input type="number" min="100" max="5000" step="50" value="${r.scoreLimit}" ${disAttr} onchange="updateModalRuleField('scoreLimit', this.value)"></label>
+              <label class="rules-field ${elimDimClass}" title="Exceeding this points total (excluding Honors) eliminates the player in Tournament mode">Tournament Score Limit<input type="number" min="100" max="5000" step="50" value="${r.scoreLimit}" ${modeDisAttr} onchange="updateModalRuleField('scoreLimit', this.value)"></label>
             </div>
           </div>
 
@@ -22075,8 +22191,35 @@ input.input-highlight-warning {
     if (!roomState) {
       renderRulesButtonState();
       renderDynamicRulesModalValues();
-      closeRulesModal();
+      closeCustomizeTableModal();
       window.alert(`House rules saved: ${clean.presetName}`);
+      return;
+    }
+    if (isSoloCpu) {
+      const soloClean = sanitizeClientRules({
+        ...clean,
+        eliminationEnabled: false,
+        isChipsTable: false
+      });
+      roomState.rules = soloClean;
+      declarationMode = false;
+      declarationGroups = [];
+      resetDeclarationAuxState();
+      selectedCardId = null;
+      selectedCardIds = [];
+      isDemoGroupingWait = false;
+      const resModal = document.getElementById('resultModal');
+      if (resModal) resModal.style.display = 'none';
+      const waitModal = document.getElementById('groupingWaitModal');
+      if (waitModal) waitModal.style.display = 'none';
+      closeCustomizeTableModal();
+      startNextHandSoloCpu();
+      if (roomState) {
+        roomState.lastAction = `Rules updated (${soloClean.presetName}) — Hand #${demoHandNumber} dealt!`;
+      }
+      renderAll(calculateLocalMaal());
+      renderRulesButtonState();
+      renderDynamicRulesModalValues();
       return;
     }
     if (isDemo) {
@@ -22100,13 +22243,13 @@ input.input-highlight-warning {
       }
       renderRulesButtonState();
       renderDynamicRulesModalValues();
-      closeRulesModal();
+      closeCustomizeTableModal();
       window.alert(`Demo table rules updated to: ${clean.presetName}`);
       return;
     }
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'UPDATE_RULES', rules: clean }));
-      closeRulesModal();
+      closeCustomizeTableModal();
       window.alert(`Updating table rules to: ${clean.presetName}`);
     }
   }
@@ -22114,12 +22257,27 @@ input.input-highlight-warning {
   window.updateModalRuleField = updateModalRuleField;
   window.applyTableRules = applyTableRules;
 
+  function openCustomizeTableModal() {
+    const modal = document.getElementById('customizeTableModal');
+    if (!modal) return;
+    modalEditRules = { ...getActiveRules() };
+    renderRulesCustomizeTab();
+    modal.style.display = 'flex';
+  }
+
+  function closeCustomizeTableModal() {
+    const modal = document.getElementById('customizeTableModal');
+    if (modal) modal.style.display = 'none';
+  }
+
   function openRulesModal(defaultTab = 'overview') {
     const modal = document.getElementById('rulesHelpModal');
     if (!modal) return;
-    modalEditRules = { ...getActiveRules() };
+    if (defaultTab === 'customize') {
+      openCustomizeTableModal();
+      return;
+    }
     renderDynamicRulesModalValues();
-    renderRulesCustomizeTab();
     switchRulesTab(defaultTab);
     modal.style.display = 'flex';
   }
@@ -22130,16 +22288,19 @@ input.input-highlight-warning {
   }
 
   function switchRulesTab(tabKey) {
+    if (tabKey === 'customize') {
+      closeRulesModal();
+      openCustomizeTableModal();
+      return;
+    }
     const tabMap = {
       overview: { btn: 'tabBtnOverview', content: 'rulesTabOverview' },
       guide: { btn: 'tabBtnGuide', content: 'rulesTabGuide' },
       melds: { btn: 'tabBtnMelds', content: 'rulesTabMelds' },
       jokers: { btn: 'tabBtnJokers', content: 'rulesTabJokers' },
       scoring: { btn: 'tabBtnScoring', content: 'rulesTabScoring' },
-      glossary: { btn: 'tabBtnGlossary', content: 'rulesTabGlossary' },
-      customize: { btn: 'tabBtnCustomize', content: 'rulesTabCustomize' }
+      glossary: { btn: 'tabBtnGlossary', content: 'rulesTabGlossary' }
     };
-    if (tabKey === 'customize') renderRulesCustomizeTab();
     Object.keys(tabMap).forEach(key => {
       const isTarget = key === tabKey;
       const b = document.getElementById(tabMap[key].btn);
@@ -22151,6 +22312,8 @@ input.input-highlight-warning {
     if (body) body.scrollTop = 0;
   }
 
+  window.openCustomizeTableModal = openCustomizeTableModal;
+  window.closeCustomizeTableModal = closeCustomizeTableModal;
   window.openRulesModal = openRulesModal;
   window.closeRulesModal = closeRulesModal;
   window.switchRulesTab = switchRulesTab;
@@ -24329,7 +24492,7 @@ input.input-highlight-warning {
       selector: '#btnHelpRules',
       title: 'Rules, Visual Guide & House Rules',
       audio: '/audio/guide/tour_7.mp3',
-      body: 'Tap <strong>?</strong> anytime to view scoring tables, watch the video guide, browse the <strong>Visual Guide</strong> tab, customize table rules (Cards Dealt, 0–2 Poochies, 3 Tunellas, tiered honors, Auto or 3–6 packs), or replay this tour.'
+      body: 'Tap <strong>?</strong> anytime to view scoring tables, watch the video guide, browse the <strong>Visual Guide</strong> tab, or replay this tour. Use <strong>☰ Menu → Customize Table</strong> to adjust house rules (Cards Dealt, 0–2 Poochies, 3 Tunellas, tiered honors, Auto or 3–6 packs).'
     }
   ];
 
@@ -26644,6 +26807,7 @@ input.input-highlight-warning {
         ['inviteJoinModal', () => typeof closeInviteJoinModal === 'function' && closeInviteJoinModal(true)],
         ['iosInstallModal', () => typeof closeIosInstallModal === 'function' && closeIosInstallModal()],
         ['authModal', () => typeof closeAuthModal === 'function' && closeAuthModal()],
+        ['customizeTableModal', () => typeof closeCustomizeTableModal === 'function' && closeCustomizeTableModal()],
         ['rulesModal', () => typeof closeRulesModal === 'function' && closeRulesModal()],
         ['maalModal', () => typeof closeMaalModal === 'function' && closeMaalModal()],
         ['sessionSummaryModal', () => typeof closeSessionSummaryModal === 'function' && closeSessionSummaryModal()],
