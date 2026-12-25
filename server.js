@@ -1852,7 +1852,20 @@ async function finalizeRound(userRoom) {
     userRoom.sessionScores = userRoom.sessionScores || {};
     // Paying losers: only active participants in this hand (excluding spectators/rejoiners not dealt in, winner, and Free Scoots)
     const handParticipants = userRoom.players.filter(pl => pl._inCurrentHand === true || (!pl.isEliminated && pl._inCurrentHand !== false));
-    const payingLosersCount = handParticipants.filter(pl => pl.id !== winner.id && !pl.isFreeScoot && pl.dropType !== 'FREE_SCOOT').length;
+    const getSettleHand = (pl) => (Array.isArray(pl?.hand) && pl.hand.length > 0)
+      ? pl.hand
+      : (Array.isArray(pl?._finalHandSnapshot) ? pl._finalHandSnapshot : []);
+    const isDoublesFreeGame = (pl) => Boolean(
+      pl &&
+      pl.id !== winner.id &&
+      !pl.hasDropped &&
+      !pl.hasForfeited &&
+      rConfig.allowDoublesShow &&
+      countDoubles(getSettleHand(pl)).count >= rConfig.freeGameDrawnDoubles
+    );
+    const payingLosersCount = handParticipants.filter(
+      pl => pl.id !== winner.id && !pl.isFreeScoot && pl.dropType !== 'FREE_SCOOT' && !isDoublesFreeGame(pl)
+    ).length;
 
     const isChipsTournament = Boolean(rConfig.isChipsTable && rConfig.eliminationEnabled);
     const honorsChipsEach = rConfig.isChipsTable ? honorsToChips(winnerMaal.total, rConfig) : 0;
@@ -1935,7 +1948,7 @@ async function finalizeRound(userRoom) {
             ? 'Won hand (0 penalty pts • Honors off)'
             : (payingLosersCount > 0
               ? `Won + collects ${winnerMaal.total} Honors from each paying loser (+${netMaalDisplay} pts)`
-              : `Won (all opponents Free Scooted, 0 Honors collected)`)
+              : `Won (all opponents Free Scoot / Free Game, 0 Honors collected)`)
         };
       }
       if (p.hasDropped) {
@@ -1997,6 +2010,30 @@ async function finalizeRound(userRoom) {
             : (isChipsTournament
               ? `Pays ${drop} ${p.hasForfeited ? 'forfeit' : 'drop'} pts to limit + ${winnerMaal.total} Honors`
               : `Pays ${totalPay} pts (${drop} ${p.hasForfeited ? 'forfeit' : 'drop'} + ${winnerMaal.total} winner Honors)`)
+        };
+      }
+
+      if (isDoublesFreeGame(p)) {
+        const dCount = countDoubles(getSettleHand(p)).count;
+        if (!alreadySettled) {
+          sc.honors = sc.maal;
+        }
+        return {
+          playerId: p.id,
+          userId: p.userId || null,
+          scoreKey,
+          name: p.name,
+          status: 'LOST',
+          isFreeScoot: true,
+          isFreeGame: true,
+          deadwood: 0,
+          points: 0,
+          dropPenalty: 0,
+          maalOwed: 0,
+          honorsOwed: 0,
+          chipsDelta: 0,
+          potWon: 0,
+          net: `Free Game (${dCount} Doubles • 0 pts & 0 Honors owed)`
         };
       }
 
@@ -2152,6 +2189,8 @@ async function finalizeRound(userRoom) {
       const handCards = (Array.isArray(pl.hand) && pl.hand.length > 0)
         ? pl.hand
         : (Array.isArray(pl._finalHandSnapshot) ? pl._finalHandSnapshot : []);
+      const isFreeGame = isDoublesFreeGame(pl);
+      const isFreeScootOrGame = Boolean(pl.isFreeScoot || pl.dropType === 'FREE_SCOOT' || isFreeGame);
       return {
         name: pl.name,
         id: pl.id,
@@ -2160,15 +2199,16 @@ async function finalizeRound(userRoom) {
         isEliminated: Boolean(pl.isEliminated),
         dropType: pl.dropType || null,
         dropPenalty: pl.dropPenalty || 0,
-        isFreeScoot: Boolean(pl.isFreeScoot || pl.dropType === 'FREE_SCOOT'),
+        isFreeScoot: isFreeScootOrGame,
+        isFreeGame: Boolean(isFreeGame),
         isGrouped: Boolean(pl.isGrouped),
         isWinner: pl.id === winner.id,
         hand: handCards,
         finalDiscard: pl.finalDiscard || null,
         groups: pl.declaredGroups || [],
         maal: calculateMaal(getHonorEligibleHand(pl), userRoom.cutCard, rConfig),
-        deadwood: (pl.isFreeScoot || pl.dropType === 'FREE_SCOOT') ? 0 : pl.hasDropped ? (pl.dropPenalty || (pl.dropType === 'MIDDLE_DROP' ? rConfig.middleDrop : rConfig.firstDrop)) : (pl.id === winner.id ? 0 : calculateGroupedDeadwood(pl.declaredGroups, handCards, userRoom.cutCard, rConfig)),
-        deadwoodCardIds: (pl.isFreeScoot || pl.dropType === 'FREE_SCOOT' || pl.hasDropped || pl.id === winner.id) ? [] : getDeadwoodCards(pl.declaredGroups, handCards, userRoom.cutCard, rConfig).map(c => c.id)
+        deadwood: isFreeScootOrGame ? 0 : pl.hasDropped ? (pl.dropPenalty || (pl.dropType === 'MIDDLE_DROP' ? rConfig.middleDrop : rConfig.firstDrop)) : (pl.id === winner.id ? 0 : calculateGroupedDeadwood(pl.declaredGroups, handCards, userRoom.cutCard, rConfig)),
+        deadwoodCardIds: (isFreeScootOrGame || pl.hasDropped || pl.id === winner.id) ? [] : getDeadwoodCards(pl.declaredGroups, handCards, userRoom.cutCard, rConfig).map(c => c.id)
       };
     });
 
