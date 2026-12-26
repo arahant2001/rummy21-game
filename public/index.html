@@ -949,7 +949,25 @@
     }
     @media (max-width: 640px) {
       body.stands-two-col .stands-container {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
+      body.stands-two-col .stands-container .stand-rack {
+        padding: 4px 4px 5px;
+      }
+      body.stands-two-col .stands-container .stand-header {
+        font-size: 10px;
+        gap: 3px;
+      }
+      body.stands-two-col .stand-scroll-container {
+        gap: 2px;
+      }
+      body.stands-two-col .stand-scroll-btn {
+        width: 18px;
+      }
+      body.stands-two-col .stand-cards {
+        padding: 10px 2px 4px 2px;
+        gap: 3px;
       }
     }
     body.stands-two-col.compact-fit-mode .stands-container {
@@ -9315,10 +9333,26 @@ input.input-highlight-warning {
         : 'Compact View: OFF (Click for compact overlapping stands)';
     }
   }
+  function isNarrowPhoneViewport() {
+    const w = window.innerWidth || document.documentElement?.clientWidth || 0;
+    return w > 0 && w <= 640;
+  }
+  function hasSavedLayoutModePref() {
+    try {
+      const saved = localStorage.getItem('rummy_layout_mode');
+      return saved === 'compact' || saved === 'standard';
+    } catch (_) {
+      return false;
+    }
+  }
   function initLayoutMode() {
-    let mode = 'standard';
-    try { mode = localStorage.getItem('rummy_layout_mode') || 'standard'; } catch (_) {}
-    applyLayoutModeState(mode === 'compact');
+    let saved = null;
+    try { saved = localStorage.getItem('rummy_layout_mode'); } catch (_) {}
+    if (saved === 'compact' || saved === 'standard') {
+      applyLayoutModeState(saved === 'compact');
+    } else {
+      applyLayoutModeState(isNarrowPhoneViewport());
+    }
   }
   function toggleLayoutMode() {
     const isNowCompact = !document.body.classList.contains('compact-fit-mode');
@@ -9486,6 +9520,9 @@ input.input-highlight-warning {
   function applyFreshTableEntryDefaults() {
     if (!hasSavedStandColumnsPref() && !hasSavedTableSessionData()) {
       applyStandColumnsState(canViewportAccommodateTwoCols());
+    }
+    if (!hasSavedLayoutModePref() && !hasSavedTableSessionData()) {
+      applyLayoutModeState(isNarrowPhoneViewport());
     }
     if (!hasSavedTableSessionData()) {
       if (!Array.isArray(userStands) || userStands.length < 3) {
@@ -10955,10 +10992,12 @@ input.input-highlight-warning {
   function closeConfirmModal() {
     const modal = document.getElementById('confirmModal');
     if (modal) modal.style.display = 'none';
+    const cancelBtn = modal ? modal.querySelector('button[onclick="closeConfirmModal()"]') : null;
+    if (cancelBtn) cancelBtn.innerText = 'Cancel';
     confirmCallback = null;
   }
 
-  function showConfirmModal({ icon, title, badgeText, badgeClass, message, actionText, actionClass, onConfirm }) {
+  function showConfirmModal({ icon, title, badgeText, badgeClass, message, actionText, actionClass, cancelText, onConfirm }) {
     const modal = document.getElementById('confirmModal');
     if (!modal) return;
     const iconEl = document.getElementById('confirmModalIcon');
@@ -10974,6 +11013,10 @@ input.input-highlight-warning {
           badge.style.background = 'rgba(239,68,68,0.18)';
           badge.style.borderColor = 'rgba(239,68,68,0.35)';
           badge.style.color = '#fca5a5';
+        } else if (badgeClass === 'amber') {
+          badge.style.background = 'rgba(245,158,11,0.16)';
+          badge.style.borderColor = 'rgba(245,158,11,0.35)';
+          badge.style.color = '#fde68a';
         } else {
           badge.style.background = 'rgba(99,214,165,0.15)';
           badge.style.borderColor = 'rgba(99,214,165,0.3)';
@@ -10985,6 +11028,8 @@ input.input-highlight-warning {
     }
     const msgEl = document.getElementById('confirmModalMessage');
     if (msgEl) msgEl.innerHTML = message;
+    const cancelBtn = modal.querySelector('button[onclick="closeConfirmModal()"]');
+    if (cancelBtn) cancelBtn.innerText = cancelText || 'Cancel';
     const btn = document.getElementById('confirmModalActionBtn');
     if (btn) {
       btn.innerText = actionText || 'Confirm';
@@ -17869,20 +17914,28 @@ input.input-highlight-warning {
       const hasRequiredPure = pureCount >= r.minPureSequences;
       const isProtectedReady = hasRequiredPure || isDoublesProtected;
 
+      const invalidCount = Array.isArray(declarationInvalidClusters) ? declarationInvalidClusters.length : 0;
+      const invalidNote = invalidCount > 0
+        ? `<div style="margin-top:8px; font-size:12px; color:#fde68a;">${invalidCount} ungrouped cluster${invalidCount > 1 ? 's' : ''} won't count as a meld.</div>`
+        : '';
+
       showConfirmModal({
-        icon: isProtectedReady ? '✅' : '⚠️',
-        title: isProtectedReady ? 'Ready to Submit Groups?' : 'Submit Groups with Deadwood?',
+        icon: isDoublesProtected ? '🎉' : (deadwoodCalc.points === 0 && isProtectedReady ? '✨' : '🃏'),
+        title: 'Submit your groups?',
         badgeText: isDoublesProtected
-          ? `${r.freeGameDrawnDoubles}+ Doubles Protected (0 pts)`
-          : (hasRequiredPure ? `${pureCount} Pure Groups (${deadwoodCalc.points} pts)` : `${pureCount}/${r.minPureSequences} Pure Groups`),
-        badgeClass: (isProtectedReady && deadwoodCalc.points === 0) ? 'success' : 'danger',
-        message: isDoublesProtected
-          ? `You hold <strong>${countDoubles(myHand).count} Doubles</strong> (Free Game).<br>Estimated Deadwood: <strong>0 pts &amp; 0 Honors owed</strong>.<br><br>Ready to submit your groups and view round results?`
+          ? `${countDoubles(myHand).count} Doubles · Free Game`
+          : (hasRequiredPure
+              ? `${pureCount} Pure Groups · ${deadwoodCalc.points} pts`
+              : `${pureCount}/${r.minPureSequences} Pure Groups · ${deadwoodCalc.points} pts`),
+        badgeClass: (isProtectedReady && deadwoodCalc.points === 0) ? 'success' : 'amber',
+        message: (isDoublesProtected
+          ? `You're covered with <strong>${countDoubles(myHand).count} Doubles</strong>—that's <strong>0 pts deadwood</strong> and <strong>0 Honors owed</strong>.<br><br>Ready to see the round results?`
           : hasRequiredPure
-            ? `You have formed <strong>${meldGroupsOnly.length} groups</strong> with <strong>${pureCount} Pure Groups</strong>. All your meld groups are protected.<br>Estimated Deadwood: <strong>${deadwoodCalc.points} pts</strong>.<br><br>Ready to submit your groups and view round results?`
-            : `You currently have <strong>${pureCount} / ${r.minPureSequences} Pure Groups</strong>.<br>Estimated Deadwood: <strong style="color:#fca5a5;">${deadwoodCalc.points} pts</strong> (${deadwoodCalc.deadwoodCount} deadwood card(s), Jokers exempt).<br><br>Are you sure you are ready to submit now, or would you like to adjust your stands first?`,
+            ? `You have <strong>${meldGroupsOnly.length} groups</strong> (${pureCount} Pure), with <strong>${deadwoodCalc.points} pts</strong> remaining.<br><br>Ready to see the round results?`
+            : `You have <strong>${pureCount} of ${r.minPureSequences} Pure Groups</strong> and about <strong style="color:#fde68a;">${deadwoodCalc.points} pts</strong> in deadwood (${deadwoodCalc.deadwoodCount} card${deadwoodCalc.deadwoodCount === 1 ? '' : 's'}, Jokers don't count).<br><br>Submit now, or keep arranging your hand?`) + invalidNote,
+        cancelText: 'Keep Arranging',
         actionText: 'Submit Groups',
-        actionClass: (isProtectedReady && deadwoodCalc.points === 0) ? 'primary' : 'danger',
+        actionClass: 'primary',
         onConfirm: () => submitGroupingMeld(true)
       });
       return;
