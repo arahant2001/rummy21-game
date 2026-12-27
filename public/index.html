@@ -952,12 +952,84 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 5px;
       }
+      body.stands-two-col .stand-label-full {
+        display: none;
+      }
       body.stands-two-col .stands-container .stand-rack {
         padding: 4px 4px 5px;
       }
+      body.stands-two-col .stands-container .stand-rack.has-edge-label {
+        padding-right: 15px !important;
+      }
       body.stands-two-col .stands-container .stand-header {
-        font-size: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+        margin-bottom: 3px;
+        padding: 0 2px;
+        min-height: 40px;
+        flex-shrink: 0;
+        box-sizing: border-box;
+      }
+      body.stands-two-col .stands-container .stand-title-box {
+        display: flex;
+        align-items: center;
         gap: 3px;
+        min-width: 0;
+        height: 18px;
+        flex-wrap: nowrap;
+        overflow: hidden;
+        white-space: nowrap;
+        font-size: 10px;
+        letter-spacing: 0.2px;
+      }
+      body.stands-two-col .stands-container .stand-count-badge {
+        font-size: 9.5px;
+        padding: 0;
+        flex-shrink: 0;
+      }
+      body.stands-two-col .stands-container .stand-meld-pill {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 9px;
+        padding: 1px 2px;
+        flex-shrink: 1;
+      }
+      body.stands-two-col .stands-container .stand-edge-label {
+        right: 2px;
+        font-size: 7.5px;
+        letter-spacing: 0.3px;
+      }
+      body.stands-two-col .stands-container .stand-header-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+        width: 100%;
+        height: 20px;
+        min-height: 20px;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+      }
+      body.stands-two-col .stands-container .stand-move-group-btn {
+        margin-right: auto !important;
+        padding: 1px 5px !important;
+        font-size: 9.5px !important;
+        line-height: 1.2 !important;
+        white-space: nowrap;
+        max-width: calc(100% - 26px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      body.stands-two-col .stands-container .stand-close-btn {
+        padding: 1px 5px !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        flex-shrink: 0;
+        white-space: nowrap;
       }
       body.stands-two-col .stand-scroll-container {
         gap: 2px;
@@ -1091,16 +1163,16 @@
       padding: 2px 7px !important;
       font-size: 11px !important;
       margin: 0 !important;
-      background: transparent !important;
-      color: var(--text-muted) !important;
-      border: 1px solid transparent !important;
-      border-radius: 4px !important;
+      background: rgba(255, 255, 255, 0.05) !important;
+      color: #cbd5e1 !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      border-radius: 5px !important;
       cursor: pointer;
     }
     .stand-close-btn:hover {
       color: var(--accent-rose) !important;
-      background: rgba(244, 63, 94, 0.1) !important;
-      border-color: rgba(244, 63, 94, 0.2) !important;
+      background: rgba(244, 63, 94, 0.12) !important;
+      border-color: rgba(244, 63, 94, 0.3) !important;
     }
     .stand-header-actions {
       display: inline-flex;
@@ -2168,7 +2240,7 @@
 .demo-practice-icon-btn:focus-visible{outline:2px solid var(--accent-gold);outline-offset:2px}
 body.compact-fit-mode .demo-practice-icon-btn{height:23px;padding:0 8px;font-size:10.5px}
 @media(max-width:760px){.demo-practice-icons{gap:4px}.demo-practice-btn-label{display:none}.demo-practice-icon-btn{width:26px;padding:0;font-size:12.5px}body.compact-fit-mode .demo-practice-icon-btn{width:23px;padding:0;font-size:11.5px}}
-.connection-pill{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 8px;border-radius:999px;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;border:1px solid rgba(50,197,138,.25);color:#8ee6bf;background:rgba(50,197,138,.08)}
+.connection-pill{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:2px 4px;border-radius:4px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border:none;color:#8ee6bf;background:transparent;pointer-events:none;user-select:none}
 .connection-pill:before{content:"";width:6px;height:6px;border-radius:50%;background:#32c58a;box-shadow:0 0 8px rgba(50,197,138,.75)}
 .stage-guide{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:9px;background:rgba(217,182,92,.055);border:1px solid rgba(217,182,92,.13);color:#b6c7bf;font-size:11px}
 .stage-guide strong{color:#f1d27a}.stage-icon{font-size:13px}.stage-guide .hint{margin-left:auto;color:#758c81;font-size:10px}
@@ -2268,17 +2340,23 @@ input{background:rgba(3,12,8,.72);border-color:rgba(255,255,255,.10)}
 @keyframes guideCardPulse{0%,100%{transform:translateY(-13px)}50%{transform:translateY(-17px)}}
 .card-inner{border-radius:9px;background:linear-gradient(145deg,#fff,#f7f5ee)}.card.poochie .card-inner{background:linear-gradient(145deg,#fff9df,#f4df9a)}
 .stands-toolbar{margin-bottom:5px;gap:6px}.stands-container{gap:5px;margin-bottom:6px}
-.stand-rack{background:linear-gradient(180deg,rgba(12,35,26,.95),rgba(6,20,14,.95));border-color:rgba(217,182,92,.15);border-radius:12px;padding:5px 8px;transition:border-color .18s ease, box-shadow .18s ease}.stand-header{margin-bottom:2px}.stand-title-box{color:#a9bbb2}.stand-count-badge{background:rgba(217,182,92,.10);color:#e6eee9}.stand-cards{gap:8px;padding:14px 4px 4px 4px;min-height:calc(var(--card-h) + 16px)}.stand-scroll-btn{min-height:76px}
+.stand-rack{position:relative;background:linear-gradient(180deg,rgba(12,35,26,.95),rgba(6,20,14,.95));border-color:rgba(217,182,92,.15);border-radius:12px;padding:5px 8px;transition:border-color .18s ease, box-shadow .18s ease}.stand-rack.has-edge-label{padding-right:19px !important}.stand-header{margin-bottom:2px}.stand-title-box{color:#a9bbb2}.stand-count-badge{background:transparent;border:none;padding:0;color:#c9d6cf;font-weight:600}.stand-cards{gap:8px;padding:14px 4px 4px 4px;min-height:calc(var(--card-h) + 16px)}.stand-scroll-btn{min-height:76px}
+.stand-edge-label{position:absolute;right:3px;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;text-orientation:mixed;white-space:nowrap;font-size:8.5px;font-weight:700;letter-spacing:.45px;text-transform:uppercase;line-height:1;pointer-events:none;user-select:none;max-height:calc(100% - 14px);overflow:hidden;text-overflow:ellipsis;opacity:.88}
+.stand-edge-label.pure{color:#86efac}
+.stand-edge-label.seq{color:#7dd3fc}
+.stand-edge-label.set{color:#fde68a}
+.stand-edge-label.double{color:#e9d5ff}
+.stand-edge-label.loose{color:#8fa399;font-weight:600}
 .stand-rack.stand-valid-pure{border-left:4px solid #22c55e;border-color:rgba(34,197,94,.42);box-shadow:inset 0 0 0 1px rgba(34,197,94,.12)}
 .stand-rack.stand-valid-seq{border-left:4px solid #38bdf8;border-color:rgba(56,189,248,.4)}
 .stand-rack.stand-valid-set{border-left:4px solid #f59e0b;border-color:rgba(245,158,11,.4)}
 .stand-rack.stand-valid-double{border-left:4px solid #c084fc;border-color:rgba(192,132,252,.4)}
-.stand-meld-pill{font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:.25px;display:inline-flex;align-items:center;gap:4px}
-.stand-meld-pill.pure{background:rgba(34,197,94,.16);color:#86efac;border:1px solid rgba(34,197,94,.38)}
-.stand-meld-pill.seq{background:rgba(56,189,248,.16);color:#7dd3fc;border:1px solid rgba(56,189,248,.38)}
-.stand-meld-pill.set{background:rgba(245,158,11,.16);color:#fde68a;border:1px solid rgba(245,158,11,.38)}
-.stand-meld-pill.double{background:rgba(192,132,252,.16);color:#e9d5ff;border:1px solid rgba(192,132,252,.38)}
-.stand-meld-pill.loose{background:rgba(255,255,255,.06);color:#9db0a7;border:1px solid rgba(255,255,255,.12)}
+.stand-meld-pill{font-size:10px;font-weight:700;padding:1px 3px;border-radius:4px;letter-spacing:.2px;display:inline-flex;align-items:center;gap:3px;background:transparent;border:none;pointer-events:none;user-select:none}
+.stand-meld-pill.pure{color:#86efac}
+.stand-meld-pill.seq{color:#7dd3fc}
+.stand-meld-pill.set{color:#fde68a}
+.stand-meld-pill.double{color:#e9d5ff}
+.stand-meld-pill.loose{color:#9db0a7;font-weight:600}
 .tool-btn{background:rgba(19,39,31,.95)!important;border-color:rgba(255,255,255,.10)!important;padding:5px 10px!important}.tool-btn:hover{background:rgba(34,65,51,.98)!important;border-color:rgba(99,214,165,.45)!important}.tool-btn-highlight{border-color:rgba(217,182,92,.35)!important;color:var(--accent-gold-soft)!important}
 .reorder-bar{background:rgba(16,61,45,.38);border-color:rgba(99,214,165,.22)}
 .actions-grid{gap:7px;margin-top:4px;padding:2px 0}.btn-action{min-height:40px;padding:7px 8px;border-radius:10px}.btn-draw-stock{background:linear-gradient(135deg,#177e5a,#0c6044)}.btn-draw-discard{background:linear-gradient(135deg,#3c8065,#28624c)}.btn-discard{background:linear-gradient(135deg,#c08e2e,#966c1f)}.btn-drop{background:rgba(41,20,24,.72);border-color:rgba(240,107,120,.25)}.btn-drop.is-confirming{background:rgba(153,27,27,.88)!important;border-color:#fca5a5!important;color:#fff!important;box-shadow:0 0 0 2px rgba(248,113,113,.35),0 6px 18px rgba(153,27,27,.38)!important}.btn-declare{background:linear-gradient(135deg,#e1bd62,#ae7d27);box-shadow:0 5px 18px rgba(217,182,92,.24);color:#172014;padding:9px 12px;margin-top:2px}
@@ -15716,7 +15794,7 @@ input.input-highlight-warning {
       }
       const currentSelectedStandIdx = selectedCardId ? userStands.findIndex(s => s.some(c => c.id === selectedCardId)) : -1;
       container.innerHTML=userStands.map((stand,sIdx)=>{
-        const closeBtn=userStands.length>1?`<button class="stand-close-btn" onclick="removeStand(${sIdx})" title="Merge Stand ${sIdx+1} with Stand 1">✕ Close Stand</button>`:'';
+        const closeBtn=userStands.length>1?`<button class="stand-close-btn" onclick="removeStand(${sIdx})" title="Merge Stand ${sIdx+1} with Stand 1">✕<span class="stand-label-full"> Close Stand</span></button>`:'';
         const standSelectedId = (currentSelectedStandIdx === sIdx && selectedCardId) ? selectedCardId : null;
         const firstGroup = stand.length >= 3 ? findFirstValidGroupInStand(stand, standSelectedId) : null;
         const canMoveGroup = Boolean(firstGroup && !(sIdx === userStands.length - 1 && stand.length === firstGroup.cards.length));
@@ -15725,27 +15803,26 @@ input.input-highlight-warning {
           ? `<button type="button" class="stand-move-group-btn" onclick="moveFirstValidGroupToNewStand(${sIdx})" title="${escapeHtml(moveGroupTitle)}">⬇ Move ${escapeHtml(firstGroup.shortLabel)}</button>`
           : '';
         let standMeldClass = '';
-        let standMeldPill = '';
+        let standEdgeLabel = '';
         if (stand.length >= 2) {
           const det = detectBestGroupType(stand);
           if (det) {
             const pCls = det.type === 'PURE_SEQUENCE' ? 'pure' : det.type === 'SEQUENCE' ? 'seq' : det.type === 'SET' ? 'set' : 'double';
             standMeldClass = det.type === 'PURE_SEQUENCE' ? 'stand-valid-pure' : det.type === 'SEQUENCE' ? 'stand-valid-seq' : det.type === 'SET' ? 'stand-valid-set' : 'stand-valid-double';
-            standMeldPill = `<span class="stand-meld-pill ${pCls}">${det.icon} ${det.label}</span>`;
+            standEdgeLabel = `<span class="stand-edge-label ${pCls}" aria-hidden="true">${escapeHtml(det.label)}</span>`;
           } else {
             const loosePts = stand.reduce((s, c) => s + cardDeadwoodVal(c), 0);
-            standMeldPill = `<span class="stand-meld-pill loose">${loosePts} pts loose</span>`;
+            standEdgeLabel = `<span class="stand-edge-label loose" aria-hidden="true">${loosePts}p loose</span>`;
           }
         }
         const cardsContent = stand.length > 0
           ? stand.map(c=>renderCard(c,getCardTag(c),true)).join('')
           : `<div class="empty-stand-hint">Empty stand • Tap any card and use ▲/▼ or drag a card here</div>`;
-        return `<div class="stand-rack ${standMeldClass}" id="stand-rack-${sIdx}" ondragover="onStandDragOver(event,${sIdx})" ondragleave="onStandDragLeave(event,${sIdx})" ondrop="onStandDrop(event,${sIdx})">
+        return `<div class="stand-rack ${standMeldClass}${standEdgeLabel ? ' has-edge-label' : ''}" id="stand-rack-${sIdx}" ondragover="onStandDragOver(event,${sIdx})" ondragleave="onStandDragLeave(event,${sIdx})" ondrop="onStandDrop(event,${sIdx})">
           <div class="stand-header">
             <div class="stand-title-box">
-              <span>Stand ${sIdx+1}</span>
+              <span class="stand-label-full">Stand ${sIdx+1}</span>
               <span class="stand-count-badge">${stand.length} cards</span>
-              ${standMeldPill}
             </div>
             <div class="stand-header-actions">${moveGroupBtn}${closeBtn}</div>
           </div>
@@ -15758,6 +15835,7 @@ input.input-highlight-warning {
               <svg viewBox="0 0 24 24" class="scroll-arrow-svg"><polygon points="9,4 18,12 9,20" fill="currentColor"/></svg>
             </button>
           </div>
+          ${standEdgeLabel}
         </div>`;
       }).join('');
       restoreContainerScrolls();
@@ -16006,7 +16084,7 @@ input.input-highlight-warning {
       return `<div class="stand-rack is-in-place-grouping" id="stand-rack-${sIdx}" ondragover="onStandDragOver(event,${sIdx})" ondragleave="onStandDragLeave(event,${sIdx})" ondrop="onStandDrop(event,${sIdx})">
         <div class="stand-header">
           <div class="stand-title-box">
-            <span>Stand ${sIdx + 1}</span>
+            <span class="stand-label-full">Stand ${sIdx + 1}</span>
             <span class="stand-count-badge">${stand.length} cards</span>
             ${standSummaryPill}
           </div>
