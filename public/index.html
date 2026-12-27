@@ -424,19 +424,19 @@
     .card.has-role-cut { box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.85), 0 6px 14px rgba(4, 120, 87, 0.35); }
     .card-pts-chip {
       position: absolute;
-      bottom: 4px;
-      right: 4px;
+      bottom: 3px;
+      right: 3px;
       font-size: clamp(7px, calc(8.5px * var(--card-scale, 1)), 10px);
-      font-weight: 900;
-      padding: 1px 5px;
-      border-radius: 5px;
-      background: rgba(15, 23, 42, 0.86);
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: rgba(9, 15, 22, 0.72);
       color: #fca5a5;
-      border: 1px solid rgba(248, 113, 113, 0.45);
+      border: none;
       z-index: 9;
       pointer-events: none;
     }
-    .card-pts-chip.is-wild-chip { color: #86efac; border-color: rgba(52, 211, 153, 0.5); }
+    .card-pts-chip.is-wild-chip { color: #86efac; }
 
     /* Corner Indices */
     .card-corner {
@@ -878,15 +878,16 @@
       color: var(--accent-gold-soft);
       padding: 2px 6px;
       min-width: 38px;
-      background: transparent;
-      border: none;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(217, 182, 92, 0.28);
       cursor: pointer;
       user-select: none;
-      border-radius: 4px;
-      transition: background 0.15s, color 0.15s;
+      border-radius: 5px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
     .card-size-badge:hover {
-      background: rgba(217, 182, 92, 0.15);
+      background: rgba(217, 182, 92, 0.18);
+      border-color: rgba(217, 182, 92, 0.55);
       color: #ffffff;
     }
     .toolbar-right {
@@ -2246,14 +2247,14 @@ body.compact-fit-mode .demo-practice-icon-btn{height:23px;padding:0 8px;font-siz
 .stage-guide strong{color:#f1d27a}.stage-icon{font-size:13px}.stage-guide .hint{margin-left:auto;color:#758c81;font-size:10px}
 .center-board .pile-wrapper{position:relative}.pile-action-hint{font-size:8.5px;color:#71887d;margin:2px 0 8px;line-height:1.3;text-align:center;min-height:12px}
 .pile-wrapper.active-pile .pile-title{color:#f1d27a}.pile-wrapper.active-pile .card,.pile-wrapper.active-pile .deck-card{box-shadow:0 0 0 2px rgba(241,210,122,.42),0 10px 24px rgba(0,0,0,.38)}
-.hand-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 4px}.hand-heading-main{display:flex;align-items:center;gap:7px}.hand-heading-title{font-size:12.5px;font-weight:800}.hand-heading-count{font-size:10px;color:#9db0a7;background:rgba(217,182,92,.09);border:1px solid rgba(217,182,92,.18);padding:2px 7px;border-radius:999px}.hand-heading-hint{font-size:10px;color:#71877d}
+.hand-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 4px}.hand-heading-main{display:flex;align-items:center;gap:7px}.hand-heading-title{font-size:12.5px;font-weight:800}.hand-heading-count{font-size:10px;color:#9db0a7;background:rgba(217,182,92,.09);border:1px solid rgba(217,182,92,.18);padding:2px 7px;border-radius:999px}.hand-heading-hint{font-size:10px;color:#71877d}.hand-heading .maal-badge{padding:3px 9px;font-size:11px;white-space:nowrap;flex-shrink:0;margin-left:auto}
 .stand-rack:first-child{border-color:rgba(217,182,92,.20)}.stand-rack:hover{border-color:rgba(217,182,92,.30)}
 .stand-title-box:before{content:"";width:6px;height:6px;border-radius:50%;background:#5d766b;display:inline-block}.stand-rack:first-child .stand-title-box:before{background:#d9b65c;box-shadow:0 0 7px rgba(217,182,92,.45)}
 .action-section{margin-top:2px}.action-label{font-size:8.5px;letter-spacing:1.1px;text-transform:uppercase;color:#71877d;font-weight:800;margin:3px 3px 2px}.actions-grid .btn-action{position:relative}.btn-action .action-sub{display:block;font-size:9px;font-weight:600;opacity:.72;margin-top:1px}
 .btn-draw-stock:after,.btn-draw-discard:after,.btn-discard:after,.btn-drop:after,.btn-declare:after{content:"";position:absolute;inset:auto 12px 3px;height:2px;border-radius:2px;background:rgba(255,255,255,.13);opacity:.0;transition:opacity .15s}.btn-action:hover:after{opacity:1}
 .maal-mini{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0 1px}.maal-mini-item{flex:1 1 120px;min-width:0;padding:6px 8px;border-radius:9px;background:rgba(8,27,19,.68);border:1px solid rgba(217,182,92,.12)}.maal-mini-label{font-size:8px;text-transform:uppercase;letter-spacing:.8px;color:#71877d}.maal-mini-value{font-size:11px;font-weight:800;color:#dfe9e3;margin-top:2px}
 .modal-content{border-top:3px solid #d9b65c}.settlement-row strong{color:#e7efe9}.settlement-row:last-child{border-bottom:0}
-@media(max-width:760px){.game-hero{padding:4px 8px;gap:6px}.game-title{font-size:13px}.game-hero-right .maal-badge{padding:3px 7px;font-size:11px;gap:4px}.game-kicker{display:none}.connection-pill{font-size:9px;padding:3px 7px}.stage-guide .hint{display:none}.hand-heading-hint{display:none}}
+@media(max-width:760px){.game-hero{padding:4px 8px;gap:6px}.game-title{font-size:13px}.hand-heading .maal-badge{padding:2px 7px;font-size:10.5px;gap:4px}.game-kicker{display:none}.connection-pill{font-size:9px;padding:3px 7px}.stage-guide .hint{display:none}.hand-heading-hint{display:none}}
 @media(max-width:640px){.game-hero-copy{display:none}.game-hero-info-btn{display:inline-flex}.game-hero-right{margin-left:auto;gap:5px}}
 @media(max-width:520px){.player-strip{padding:6px}.player-row{padding:6px 8px}.center-board{margin:2px 0;padding-top:20px}.pile-action-hint{font-size:8px}.maal-mini-item{flex-basis:calc(50% - 6px)}}
 
@@ -2464,9 +2465,39 @@ input{background:rgba(3,12,8,.72);border-color:rgba(255,255,255,.10)}
 .sticky-grouping-badges {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0;
   flex-wrap: wrap;
+  pointer-events: none;
+  user-select: none;
 }
+.sticky-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px 1px 0;
+  margin-right: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  background: transparent;
+  border: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cfdad4;
+  white-space: nowrap;
+}
+.sticky-status-item:last-child {
+  border-right: none;
+  padding-right: 0;
+  margin-right: 0;
+}
+.sticky-status-item.is-good { color: #86efac; }
+.sticky-status-item.is-warn { color: #fde047; }
+.sticky-status-item.is-bad { color: #fca5a5; }
+.sticky-status-item.is-double { color: #d8b4fe; }
+.sticky-status-item.is-double-met { color: #e9d5ff; }
+.sticky-status-item.is-gold { color: #f1d27a; }
+.sticky-status-item.is-finish { color: #fde68a; }
+.sticky-status-item.is-muted { color: #94a3b8; }
 .sticky-grouping-actions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
@@ -2616,6 +2647,71 @@ input{background:rgba(3,12,8,.72);border-color:rgba(255,255,255,.10)}
 }
 
 /* In-Place Raised Visual Grouping on Stands */
+@keyframes opponentDeclareEdgeFlash {
+  0%   { opacity: 0; }
+  12%  { opacity: 1; }
+  30%  { opacity: 0.22; }
+  46%  { opacity: 0.92; }
+  70%  { opacity: 0.18; }
+  100% { opacity: 0; }
+}
+@keyframes opponentDeclareBannerPop {
+  0%   { opacity: 0; transform: translate(-50%, -14px) scale(0.94); }
+  12%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  80%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -8px) scale(0.98); }
+}
+.opponent-declare-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at center, rgba(251, 191, 36, 0.08) 38%, rgba(245, 158, 11, 0.34) 82%, rgba(239, 68, 68, 0.42) 100%);
+  box-shadow: inset 0 0 0 6px rgba(253, 224, 71, 0.85), inset 0 0 64px rgba(245, 158, 11, 0.65);
+}
+.opponent-declare-flash.is-active {
+  animation: opponentDeclareEdgeFlash 1.25s ease-out forwards;
+}
+.opponent-declare-banner {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, -14px);
+  z-index: 10000;
+  pointer-events: none;
+  opacity: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.96), rgba(69, 26, 3, 0.96));
+  border: 1.5px solid rgba(253, 224, 71, 0.88);
+  color: #fef3c7;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 24px rgba(251, 191, 36, 0.42);
+}
+.opponent-declare-banner.is-active {
+  animation: opponentDeclareBannerPop 2.4s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .opponent-declare-flash.is-active {
+    animation: none;
+    opacity: 0;
+  }
+  .opponent-declare-banner.is-active {
+    animation: none;
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
 .stand-rack.is-in-place-grouping {
   border-color: rgba(217, 182, 92, 0.28);
 }
@@ -2690,28 +2786,37 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
 .stand-group-cluster-label {
   position: absolute;
   left: 50%;
-  bottom: -10px;
+  bottom: -9px;
   transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
   white-space: nowrap;
-  font-size: 9.5px;
-  font-weight: 800;
+  font-size: 9px;
+  font-weight: 750;
   letter-spacing: 0.2px;
   line-height: 1.1;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  padding: 1.5px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.42);
   pointer-events: auto;
   cursor: grab;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  transition: transform 0.14s ease, filter 0.14s ease;
+  transition: border-color 0.14s ease, opacity 0.14s ease;
   z-index: 6;
 }
+.stand-group-cluster-label::before {
+  content: "⋮⋮";
+  margin-right: 3px;
+  font-size: 8px;
+  letter-spacing: -1.5px;
+  opacity: 0.55;
+  line-height: 1;
+}
 .stand-group-cluster-label:hover {
-  transform: translateX(-50%) scale(1.06);
-  filter: brightness(1.12);
+  border-color: rgba(255, 255, 255, 0.34);
 }
 .stand-group-cluster-label:active,
 .stand-group-cluster:active {
@@ -2774,7 +2879,9 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
 .card-pts-chip.is-finish-chip {
   background: linear-gradient(135deg, #f59e0b, #b45309) !important;
   color: #fffbeb !important;
-  border-color: #fde68a !important;
+  border: 1px solid #fde68a !important;
+  border-radius: 4px !important;
+  padding: 1px 5px !important;
   font-weight: 850 !important;
   letter-spacing: 0.3px;
 }
@@ -4258,7 +4365,7 @@ body.compact-fit-mode .stage-guide { display: none !important; }
 body.compact-fit-mode .game-hero { padding: 3px 10px; gap: 6px; }
 body.compact-fit-mode .game-hero .game-title { font-size: 12px; }
 body.compact-fit-mode .game-hero .game-subtitle { display: none; }
-body.compact-fit-mode .game-hero-right .maal-badge { padding: 2px 7px; font-size: 10.5px; }
+body.compact-fit-mode .hand-heading .maal-badge { padding: 2px 7px; font-size: 10.5px; }
 body.compact-fit-mode .table-container { gap: 3px; }
 body.compact-fit-mode .status-bar { min-height: 32px; padding: 3px 10px; }
 body.compact-fit-mode .rummy-table-felt { padding: 5px 10px 4px; gap: 3px; min-height: 210px; }
@@ -6829,10 +6936,6 @@ input.input-highlight-warning {
       <div class="game-subtitle" id="gameHeroSubtitle">Open Joker</div>
     </div>
     <div class="game-hero-right">
-      <div id="maalSummary" class="maal-badge" role="button" tabindex="0" aria-expanded="false" title="Click to see Honors details">
-        <span>🏆</span>
-        <span id="maalPtsText">Honors: 0 pts</span>
-      </div>
       <div id="demoPracticeIcons" class="demo-practice-icons" aria-label="Solo practice actions">
         <button id="btnPracticeGrouping" type="button" class="demo-practice-icon-btn" onclick="simulateOpponentDeclare()" title="Practice Grouping (simulate opponent declaring)" aria-label="Practice Grouping"><span aria-hidden="true">⚡</span><span class="demo-practice-btn-label">Practice Grouping</span></button>
         <button id="btnPracticeNewHand" type="button" class="demo-practice-icon-btn" onclick="demoReset()" title="Deal a fresh practice hand" aria-label="New Hand"><span aria-hidden="true">🔄</span><span class="demo-practice-btn-label">New Hand</span></button>
@@ -6936,6 +7039,10 @@ input.input-highlight-warning {
       <div class="hand-heading-main">
         <span class="hand-heading-title">Your Hand</span>
         <span class="hand-heading-count"><span id="handCount">21</span> cards</span>
+      </div>
+      <div id="maalSummary" class="maal-badge" role="button" tabindex="0" aria-expanded="false" title="Click to see Honors details">
+        <span>🏆</span>
+        <span id="maalPtsText">Honors: 0 pts</span>
       </div>
     </div>
 
@@ -8269,6 +8376,43 @@ input.input-highlight-warning {
       } catch (e) {}
     }
 
+    // 3c. Crisp double-bell "ding" when an opponent declares (attention grabber)
+    async playOpponentDeclaredDing() {
+      if (!this.enabled) return;
+      const isReady = await this.ensureActive();
+      if (!isReady || !this.ctx) return;
+
+      try {
+        const now = this.ctx.currentTime;
+        // Two bright bell-like strikes (E6 -> E6/B6 shimmer) that cut through cleanly
+        const strikes = [
+          { startOffset: 0, baseFreq: 1318.51, peakGain: 0.16, duration: 0.55 },
+          { startOffset: 0.18, baseFreq: 1567.98, peakGain: 0.18, duration: 0.72 }
+        ];
+        strikes.forEach(({ startOffset, baseFreq, peakGain, duration }) => {
+          const t = now + startOffset;
+          const partials = [
+            { mult: 1, gain: peakGain, dur: duration, type: 'sine' },
+            { mult: 2, gain: peakGain * 0.28, dur: duration * 0.55, type: 'sine' },
+            { mult: 2.98, gain: peakGain * 0.12, dur: duration * 0.3, type: 'triangle' }
+          ];
+          partials.forEach(({ mult, gain, dur, type }) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(baseFreq * mult, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(gain, t + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + dur + 0.02);
+          });
+        });
+      } catch (e) {}
+    }
+
     // 4. Subtle, non-intrusive harmonic chime when it becomes the user's turn
     async playTurn(opts = {}) {
       const isBg = Boolean(opts && opts.background);
@@ -8459,6 +8603,46 @@ input.input-highlight-warning {
   window.toggleSoundSetting = toggleSoundSetting;
   window.soundSystem = soundSystem;
   soundSystem.updateUI();
+
+  let opponentDeclareBannerTimer = null;
+  function triggerOpponentDeclareAlert(declarerName = 'Opponent') {
+    try { soundSystem.playOpponentDeclaredDing(); } catch (_) {}
+    try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (_) {}
+
+    let flashEl = document.getElementById('opponentDeclareFlash');
+    if (!flashEl) {
+      flashEl = document.createElement('div');
+      flashEl.id = 'opponentDeclareFlash';
+      flashEl.className = 'opponent-declare-flash';
+      flashEl.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(flashEl);
+    }
+    let bannerEl = document.getElementById('opponentDeclareBanner');
+    if (!bannerEl) {
+      bannerEl = document.createElement('div');
+      bannerEl.id = 'opponentDeclareBanner';
+      bannerEl.className = 'opponent-declare-banner';
+      bannerEl.setAttribute('role', 'alert');
+      document.body.appendChild(bannerEl);
+    }
+
+    const safeName = String(declarerName || 'Opponent').trim() || 'Opponent';
+    bannerEl.textContent = `🔔 ${safeName} declared! Group your cards`;
+
+    flashEl.classList.remove('is-active');
+    bannerEl.classList.remove('is-active');
+    void flashEl.offsetWidth;
+    void bannerEl.offsetWidth;
+    flashEl.classList.add('is-active');
+    bannerEl.classList.add('is-active');
+
+    if (opponentDeclareBannerTimer) clearTimeout(opponentDeclareBannerTimer);
+    opponentDeclareBannerTimer = setTimeout(() => {
+      flashEl.classList.remove('is-active');
+      bannerEl.classList.remove('is-active');
+    }, 2500);
+  }
+  window.triggerOpponentDeclareAlert = triggerOpponentDeclareAlert;
 
   // Continuous mobile audio context unlocking across touch, click, and page visibility changes
   const handleUserAudioActivation = () => {
@@ -12179,7 +12363,12 @@ input.input-highlight-warning {
             soundSystem.playCardDiscard();
           }
           if (isDeclarationAcceptedNow) {
-            soundSystem.playDeclarationAccepted();
+            const declaredByMe = Boolean(roomState?.winnerId && roomState.winnerId === myLiveId);
+            if (declaredByMe) {
+              soundSystem.playDeclarationAccepted();
+            } else {
+              triggerOpponentDeclareAlert(roomState?.winnerName || lastMove?.playerName || 'Opponent');
+            }
           }
 
           renderAll(msg.yourMaal);
@@ -15854,7 +16043,6 @@ input.input-highlight-warning {
     declarationGroups = inPlaceRes.groups;
 
     const meldGroupsOnly = declarationGroups.filter(g => g && g.type !== 'DOUBLE');
-    const doubleClustersOnly = declarationGroups.filter(g => g && g.type === 'DOUBLE');
     const groupedCards = meldGroupsOnly.flatMap(g => g.cards);
     const grouped = groupedCards.length;
     const pure = meldGroupsOnly.filter(g => g.type === 'PURE_SEQUENCE').length;
@@ -15888,10 +16076,12 @@ input.input-highlight-warning {
         autoArrangeLabel = `⚡ Auto-Arrange (saves ${autoCmp.ptsSaved} pts)`;
         autoArrangeHasSavings = true;
         autoArrangeTitle = `Auto-Arrange can reduce your deadwood from ${deadwoodCalc.points} pts to ${autoCmp.autoDeadwood} pts`;
-      } else if (autoCmp.extraPure > 0) {
+      } else if (autoCmp.extraPure > 0 && !autoCmp.isWorseDeadwood) {
         autoArrangeLabel = `⚡ Auto-Arrange (+${autoCmp.extraPure} Pure)`;
         autoArrangeHasSavings = true;
         autoArrangeTitle = `Auto-Arrange can find ${autoCmp.autoPure} Pure Groups across your stands`;
+      } else if (autoCmp.isWorseDeadwood) {
+        autoArrangeTitle = `Your current grouping has fewer deadwood points (${deadwoodCalc.points} vs. ${autoCmp.autoDeadwood} pts) — Auto-Arrange will keep your current grouping`;
       }
     } else {
       if (!isShowReady && autoCmp.autoIsShowReady) {
@@ -15937,7 +16127,7 @@ input.input-highlight-warning {
       statusTipHtml = `Place group cards next to each other on your stands (drag or tap to use Move Pad).`;
     }
 
-    const showDoublesBadge = Boolean(rRule.allowDoublesShow && (isDoublesReady || doubleClustersOnly.length > 0 || dInfo.count >= 4));
+    const showDoublesBadge = Boolean(rRule.allowDoublesShow && isDoublesReady);
     const doublesReqTarget = isDealtDrawStage
       ? rRule.dealtDoublesForShow
       : (isGroupingPhase ? rRule.freeGameDrawnDoubles : rRule.drawnDoublesForShow);
@@ -15947,25 +16137,25 @@ input.input-highlight-warning {
       <div class="sticky-grouping-bar" id="stickyGroupingBar">
         <div class="sticky-grouping-summary">
           <div class="sticky-grouping-badges">
-            <span style="padding:2px 7px; border-radius:6px; font-weight:700; ${pure >= rRule.minPureSequences ? 'background:rgba(34,197,94,0.18); color:#86efac; border:1px solid rgba(34,197,94,0.3);' : 'background:rgba(234,179,8,0.18); color:#fde047; border:1px solid rgba(234,179,8,0.3);'}">
-              ${pure} / ${rRule.minPureSequences} Pure ${pure >= rRule.minPureSequences ? '✅' : '⏳'}
+            <span class="sticky-status-item ${pure >= rRule.minPureSequences ? 'is-good' : 'is-warn'}">
+              ${pure} / ${rRule.minPureSequences} Pure ${pure >= rRule.minPureSequences ? '✓' : ''}
             </span>
-            <span style="padding:2px 7px; border-radius:6px; font-weight:700; background:rgba(255,255,255,0.06); color:#cfdad4; border:1px solid rgba(255,255,255,0.1);">
+            <span class="sticky-status-item">
               ${grouped} / ${isGroupingPhase ? myHand.length : declHandSize} Grouped
             </span>
             ${showDoublesBadge ? `
-              <span style="padding:2px 7px; border-radius:6px; font-weight:700; ${doublesBadgeMet ? 'background:rgba(192,132,252,0.22); color:#e9d5ff; border:1px solid rgba(192,132,252,0.5);' : 'background:rgba(192,132,252,0.12); color:#d8b4fe; border:1px solid rgba(192,132,252,0.3);'}">
-                👯 ${dInfo.count}${doublesBadgeMet ? ` / ${doublesReqTarget} Doubles ✅` : ` Double${dInfo.count === 1 ? '' : 's'}`}
+              <span class="sticky-status-item ${doublesBadgeMet ? 'is-double-met' : 'is-double'}">
+                ${dInfo.count}${doublesBadgeMet ? ` / ${doublesReqTarget} Doubles ✓` : ` Double${dInfo.count === 1 ? '' : 's'}`}
               </span>` : ''}
             ${isGroupingPhase && deadwoodCalc ? `
-              <span style="padding:2px 7px; border-radius:6px; font-weight:700; ${deadwoodCalc.points === 0 ? 'background:rgba(34,197,94,0.18); color:#86efac; border:1px solid rgba(34,197,94,0.3);' : (deadwoodCalc.hasRequiredPure ? 'background:rgba(234,179,8,0.18); color:#fde047; border:1px solid rgba(234,179,8,0.3);' : 'background:rgba(239,68,68,0.18); color:#fca5a5; border:1px solid rgba(239,68,68,0.3);')}">
+              <span class="sticky-status-item ${deadwoodCalc.points === 0 ? 'is-good' : (deadwoodCalc.hasRequiredPure ? 'is-warn' : 'is-bad')}">
                 Deadwood: ${deadwoodCalc.points} pts ${deadwoodCalc.isDoubles ? `(${rRule.freeGameDrawnDoubles}+ Doubles Protected)` : deadwoodCalc.hasRequiredPure ? '(Groups Protected)' : `(Need ${rRule.minPureSequences} Pure)`}
               </span>` : `
               ${myHand.length >= declDrawnSize ? `
-                <span style="padding:2px 7px; border-radius:6px; font-weight:700; ${finishCard ? 'background:rgba(245,158,11,0.2); color:#fde68a; border:1px solid rgba(245,158,11,0.4);' : 'background:rgba(255,255,255,0.06); color:#94a3b8; border:1px solid rgba(255,255,255,0.1);'}">
-                  🎴 Finish: ${finishCardLabel ? `${finishCardLabel}${finishIsHonor ? ' (0 honors)' : ''}` : `${remaining.length} loose`}
+                <span class="sticky-status-item ${finishCard ? 'is-finish' : 'is-muted'}">
+                  Finish: ${finishCardLabel ? `${finishCardLabel}${finishIsHonor ? ' (0 honors)' : ''}` : `${remaining.length} loose`}
                 </span>` : ''}
-              <span style="padding:2px 7px; border-radius:6px; font-weight:700; background:rgba(217,182,92,0.14); color:#f1d27a; border:1px solid rgba(217,182,92,0.3);" title="Winner Honors excluding finish card">
+              <span class="sticky-status-item is-gold" title="Winner Honors excluding finish card">
                 Honors: ${liveHonorsPts} pts
               </span>
             `}
@@ -17748,7 +17938,9 @@ input.input-highlight-warning {
       const autoDw = calculateCurrentDeadwood(autoRes.groups, pool).points;
       return {
         ptsSaved: Math.max(0, curDw - autoDw),
+        curDeadwood: curDw,
         autoDeadwood: autoDw,
+        isWorseDeadwood: autoDw > curDw,
         extraPure: Math.max(0, autoRes.pureCount - inPlaceRes.pureCount),
         autoPure: autoRes.pureCount,
         extraGrouped: Math.max(0, autoRes.groupedCount - inPlaceRes.groupedCount),
@@ -17778,11 +17970,8 @@ input.input-highlight-warning {
     const pool = Array.isArray(myHand) ? myHand.filter(Boolean) : [];
     if (pool.length === 0) return;
 
-    // Save snapshot once before auto-arranging so user can 1-tap Undo back to their original stands
-    if (!preAutoArrangeStandsSnapshot) {
-      preAutoArrangeStandsSnapshot = userStands.map(st => (st || []).map(c => c.id));
-      preAutoArrangeWasTwoCol = document.body.classList.contains('stands-two-col');
-    }
+    const curInPlace = computeInPlaceStandGrouping(userStands, { isGroupingPhase });
+    const curDeadwoodPts = calculateCurrentDeadwood(curInPlace.groups || [], pool).points;
 
     let bestOpt = computeOptimalGroupsForHand(pool);
     let bestFinishCard = null;
@@ -17862,6 +18051,24 @@ input.input-highlight-warning {
           bestFinishCard = bestDeclCandidate.finishCard;
         }
       }
+    }
+
+    const autoIsWinningShow = !isGroupingPhase && (
+      (bestOpt.groupedCount >= handSize && bestOpt.pureCount >= reqPure && (pool.length === handSize || Boolean(bestFinishCard))) ||
+      (rRule.allowDoublesShow && (qualifyDealtDoubles || qualifyDrawnDoubles)) ||
+      (rRule.allow3TunellasShow && autoTunInfo.count >= 3 && (isDealtAuto || pool.length === handSize + 1))
+    );
+    const autoDeadwoodPts = calculateCurrentDeadwood(bestOpt.groups || [], pool).points;
+    if (!autoIsWinningShow && autoDeadwoodPts > curDeadwoodPts) {
+      lastDeclDragNotice = `Kept your current grouping (${curDeadwoodPts} pts deadwood — Auto-Arrange had ${autoDeadwoodPts} pts).`;
+      renderAll(null);
+      return;
+    }
+
+    // Save snapshot once before auto-arranging so user can 1-tap Undo back to their original stands
+    if (!preAutoArrangeStandsSnapshot) {
+      preAutoArrangeStandsSnapshot = userStands.map(st => (st || []).map(c => c.id));
+      preAutoArrangeWasTwoCol = document.body.classList.contains('stands-two-col');
     }
 
     // Place optimal groups contiguously back onto the player's stands in place!
@@ -18118,7 +18325,7 @@ input.input-highlight-warning {
     declarationGroups = [];
     resetDeclarationAuxState();
     selectedCardId = null;
-      soundSystem.playDeclarationAccepted();
+      triggerOpponentDeclareAlert(opp.name || 'Opponent');
       renderAll(calculateLocalMaal());
       startGroupingCountdownTracker();
       setTimeout(() => {
@@ -24143,7 +24350,7 @@ input.input-highlight-warning {
           declarationGroups = [];
           resetDeclarationAuxState();
           selectedCardId = null;
-          soundSystem.playDeclarationAccepted();
+          triggerOpponentDeclareAlert(cpuP.name || 'Computer');
           renderAll(calculateLocalMaal());
           startGroupingCountdownTracker();
           setTimeout(() => {
