@@ -4018,15 +4018,10 @@ body.is-dragging-card-mobile {
 .discard-stack-area{position:relative;width:calc(var(--card-w) + 128px);min-width:190px;height:calc(var(--card-h) + 8px);margin-top:0;display:flex;align-items:center;justify-content:center;overflow:visible}
 .discard-stack-area #discardContainer{position:absolute;left:34px;top:4px;z-index:30;touch-action:none!important;}
 .discard-history{position:absolute;left:48px;top:4px;width:calc(var(--card-w) + 80px);height:calc(var(--card-h) + 4px);display:block;overflow:visible;min-height:0;padding:0;pointer-events:none}
-.discard-history-card{position:absolute;width:var(--card-w);height:var(--card-h);left:0;top:0;display:block;opacity:.92;pointer-events:auto;cursor:grab;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease,opacity .18s ease;transform:translateX(calc(var(--fan-x))) rotate(var(--fan-rot));}
-.discard-history-card:active{cursor:grabbing}
+.discard-history-card{position:absolute;width:var(--card-w);height:var(--card-h);left:0;top:0;display:block;opacity:.92;pointer-events:auto;cursor:default;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease,opacity .18s ease;transform:translateX(calc(var(--fan-x))) rotate(var(--fan-rot));}
 .discard-history-card .card{transform:none!important;width:var(--card-w);height:var(--card-h);pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.28)!important}
-.discard-history-card.peeked{filter:brightness(1.08);z-index:60!important;transform:translateX(calc(var(--fan-x))) translateY(-10px) rotate(0deg) scale(1.03)!important;opacity:1}
-.discard-history-card:hover{filter:brightness(1.08);z-index:55!important;transform:translateX(calc(var(--fan-x))) translateY(-8px) rotate(0deg) scale(1.03)!important;opacity:1}
-.discard-history-card.peeked .card{box-shadow:0 7px 18px rgba(0,0,0,.42)!important}
-.discard-history-card.peeked ~ .discard-history-card{opacity:.72}
-@media(max-width:600px){.center-board{gap:12px;min-height:96px;padding:10px 8px 6px;}.pile-action-hint{margin:2px 0 8px;line-height:1.3;}.cut-card-under-stock{left:-18px;top:calc((var(--card-h) - var(--card-w)) / 2);transform:rotate(90deg);}.table-turn-banner{margin:1px auto 3px;font-size:9.5px;padding:3px 11px;}.discard-stack-area{width:calc(var(--card-w) + 104px);min-width:160px;height:calc(var(--card-h) + 8px);}.discard-stack-area #discardContainer{left:18px;top:4px}.discard-history{left:32px;top:4px;width:calc(var(--card-w) + 64px);height:calc(var(--card-h) + 4px)}.discard-history-card{width:var(--card-w);height:var(--card-h);top:0}.discard-history-card .card{width:var(--card-w);height:var(--card-h)}.discard-history-card.peeked,.discard-history-card:hover{transform:translateX(var(--fan-x)) translateY(-8px) rotate(0deg) scale(1.02)!important}}
-.discard-history-card.peeked .card{box-shadow:0 7px 18px rgba(0,0,0,.42)!important}
+@media (hover: hover) and (pointer: fine){.discard-history-card:hover{filter:brightness(1.08);z-index:55!important;transform:translateX(calc(var(--fan-x))) translateY(-8px) rotate(0deg) scale(1.03)!important;opacity:1}}
+@media(max-width:600px){.center-board{gap:12px;min-height:96px;padding:10px 8px 6px;}.pile-action-hint{margin:2px 0 8px;line-height:1.3;}.cut-card-under-stock{left:-18px;top:calc((var(--card-h) - var(--card-w)) / 2);transform:rotate(90deg);}.table-turn-banner{margin:1px auto 3px;font-size:9.5px;padding:3px 11px;}.discard-stack-area{width:calc(var(--card-w) + 104px);min-width:160px;height:calc(var(--card-h) + 8px);}.discard-stack-area #discardContainer{left:18px;top:4px}.discard-history{left:32px;top:4px;width:calc(var(--card-w) + 64px);height:calc(var(--card-h) + 4px)}.discard-history-card{width:var(--card-w);height:var(--card-h);top:0}.discard-history-card .card{width:var(--card-w);height:var(--card-h)}}
 .discard-history-index{top:-4px;right:-4px;pointer-events:none}
 .discard-history-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:#64748b;padding:0}
 .discard-history-panel{display:none!important}
@@ -6423,6 +6418,183 @@ input.input-highlight-warning {
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
   pointer-events: none;
 }
+.pairs-inline-feedback {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-4px);
+  margin: 0;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.24s ease,
+              transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              margin 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.pairs-inline-feedback.is-visible {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  margin: 4px 0 6px;
+  pointer-events: auto;
+}
+.pairs-inline-feedback-clip {
+  overflow: hidden;
+  min-height: 0;
+}
+.pairs-inline-feedback-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(16, 52, 38, 0.94), rgba(10, 32, 24, 0.96));
+  border: 1px solid rgba(217, 182, 92, 0.42);
+  color: #fef3c7;
+  font-size: 12.5px;
+  line-height: 1.35;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.26);
+  cursor: pointer;
+}
+.pairs-inline-feedback-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.pairs-inline-feedback-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #b7cbc2;
+}
+.pairs-inline-feedback.is-empty .pairs-inline-feedback-inner {
+  border-color: rgba(148, 163, 184, 0.32);
+  color: #e2e8f0;
+}
+@keyframes standPairsPulse {
+  0% { box-shadow: 0 0 0 0 rgba(217, 182, 92, 0.65); border-color: rgba(241, 210, 122, 0.9); }
+  45% { box-shadow: 0 0 0 4px rgba(217, 182, 92, 0.28), 0 0 22px rgba(217, 182, 92, 0.35); border-color: rgba(241, 210, 122, 0.85); }
+  100% { box-shadow: 0 0 0 0 rgba(217, 182, 92, 0); }
+}
+.stand-rack.pairs-highlight-pulse {
+  animation: standPairsPulse 1.35s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+/* Fluid inline feedback directly beneath the center Stock/Discard board */
+.pile-inline-feedback {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-4px);
+  margin: 0 auto;
+  max-width: 560px;
+  transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.22s ease,
+              transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              margin 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.pile-inline-feedback.is-visible {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  margin: 2px auto 6px;
+  pointer-events: auto;
+}
+.pile-inline-feedback-clip {
+  overflow: hidden;
+  min-height: 0;
+}
+.pile-inline-feedback-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  text-align: center;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(46, 33, 14, 0.94), rgba(26, 19, 10, 0.96));
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  color: #fef3c7;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  cursor: pointer;
+}
+.pile-inline-feedback-main {
+  font-weight: 700;
+}
+.pile-inline-feedback-sub {
+  font-size: 11px;
+  color: #d6c8a2;
+  font-weight: 500;
+}
+@keyframes stockNudgePulse {
+  0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.72); transform: scale(1); }
+  35% { box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.3), 0 0 22px rgba(251, 191, 36, 0.45); transform: scale(1.045); }
+  70% { box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.18); transform: scale(1.015); }
+  100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); transform: scale(1); }
+}
+.deck-card.stock-nudge-pulse {
+  animation: stockNudgePulse 1.1s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+/* Sleek auto-fading fluid pill notification (no Dismiss button) */
+.fluid-status-pill {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translate(-50%, -14px) scale(0.96);
+  opacity: 0;
+  z-index: 10040;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(92vw, 480px);
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(13, 39, 29, 0.96), rgba(8, 25, 19, 0.98));
+  border: 1px solid rgba(217, 182, 92, 0.48);
+  color: #fef3c7;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fluid-status-pill.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+  pointer-events: auto;
+}
+.fluid-status-pill.tone-emerald {
+  border-color: rgba(74, 222, 128, 0.48);
+  color: #dcfce7;
+}
+.fluid-status-pill.tone-amber {
+  background: linear-gradient(135deg, rgba(46, 33, 14, 0.96), rgba(26, 19, 10, 0.98));
+  border-color: rgba(251, 191, 36, 0.5);
+  color: #fef3c7;
+}
+.fluid-status-pill.tone-coral {
+  background: linear-gradient(135deg, rgba(58, 22, 26, 0.96), rgba(34, 12, 16, 0.98));
+  border-color: rgba(248, 113, 113, 0.52);
+  color: #fee2e2;
+}
+.fluid-status-pill-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.fluid-status-pill-sub {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.78;
+}
 .auth-modal-card {
   max-width: 430px;
   width: 94vw;
@@ -7034,6 +7206,13 @@ input.input-highlight-warning {
       </div>
     </div>
 
+    <!-- Fluid inline nudge directly below Stock/Discard (e.g. cannot pick up discarded Joker) -->
+    <div id="pileInlineFeedback" class="pile-inline-feedback" role="status" aria-live="polite" onclick="hidePileInlineFeedback()" title="Tap to dismiss">
+      <div class="pile-inline-feedback-clip">
+        <div id="pileInlineFeedbackInner" class="pile-inline-feedback-inner"></div>
+      </div>
+    </div>
+
     <div id="feltTableName" class="felt-table-name" style="display:none;" aria-label="Table name"></div>
 
     <!-- Bottom Player Seat (YOU) integrated at the bottom felt rim -->
@@ -7092,6 +7271,13 @@ input.input-highlight-warning {
         <button class="tool-btn" onclick="splitIntoStands(2)" title="Split into 2 stands"><span class="tb-full">2 Stands</span><span class="tb-short">2S</span></button>
         <button class="tool-btn" onclick="splitIntoStands(1)" title="Combine into 1 stand"><span class="tb-full">1 Stand</span><span class="tb-short">1S</span></button>
         <button class="tool-btn tool-btn-highlight" onclick="addNewStand()" title="Add a new empty stand to organize your cards" aria-label="Add a new empty stand"><span class="tb-full">+ Add Stand</span><span class="tb-short">+S</span></button>
+      </div>
+    </div>
+
+    <!-- Fluid inline feedback strip for Pairs grouping -->
+    <div id="pairsInlineFeedback" class="pairs-inline-feedback" role="status" aria-live="polite" onclick="hidePairsInlineFeedback()" title="Tap to dismiss">
+      <div class="pairs-inline-feedback-clip">
+        <div id="pairsInlineFeedbackInner" class="pairs-inline-feedback-inner"></div>
       </div>
     </div>
 
@@ -7969,6 +8155,7 @@ input.input-highlight-warning {
 </div>
 
 <!-- Safe In-App Notification Toast for sandboxed environments -->
+<div id="fluidStatusPill" class="fluid-status-pill" role="status" aria-live="polite" onclick="hideFluidPill()" title="Tap to dismiss"></div>
 <div id="gameToast" style="display:none; position:fixed; top:24px; left:50%; transform:translateX(-50%); z-index:999999; max-width:92vw; width:440px; background:#0f172a; border:1px solid #38bdf8; color:#f8fafc; padding:16px 20px; border-radius:12px; box-shadow:0 12px 35px rgba(0,0,0,0.75); font-family:inherit; font-size:13.5px; line-height:1.5; text-align:center;">
   <div id="gameToastMessage" style="white-space:pre-wrap; margin-bottom:12px;"></div>
   <button onclick="document.getElementById('gameToast').style.display='none'" style="background:#38bdf8; color:#090e17; font-weight:700; border:none; padding:7px 20px; border-radius:6px; cursor:pointer; font-size:13px; text-transform:uppercase; letter-spacing:0.5px;">Dismiss</button>
@@ -8015,6 +8202,75 @@ input.input-highlight-warning {
   }
   window.dismissTableNotice = dismissTableNotice;
   window.showTableNotice = showTableNotice;
+
+  let fluidPillTimer = null;
+  function hideFluidPill() {
+    if (fluidPillTimer) {
+      clearTimeout(fluidPillTimer);
+      fluidPillTimer = null;
+    }
+    const el = document.getElementById('fluidStatusPill');
+    if (el) el.classList.remove('is-visible');
+  }
+  function showFluidPill(msg, opts = {}) {
+    const { sub = '', icon = '', tone = 'gold', durationMs = 4000 } = opts || {};
+    const el = document.getElementById('fluidStatusPill');
+    if (!el) return;
+    el.className = `fluid-status-pill tone-${tone}`;
+    const iconHtml = icon ? `<span aria-hidden="true">${escapeHtml(icon)}</span>` : '';
+    const subHtml = sub ? `<span class="fluid-status-pill-sub">${escapeHtml(sub)}</span>` : '';
+    el.innerHTML = `${iconHtml}<span class="fluid-status-pill-text"><span>${escapeHtml(String(msg || ''))}</span>${subHtml}</span>`;
+    void el.offsetWidth;
+    el.classList.add('is-visible');
+    if (fluidPillTimer) clearTimeout(fluidPillTimer);
+    fluidPillTimer = setTimeout(() => {
+      el.classList.remove('is-visible');
+      fluidPillTimer = null;
+    }, durationMs);
+  }
+  let pileInlineFeedbackTimer = null;
+  function hidePileInlineFeedback() {
+    if (pileInlineFeedbackTimer) {
+      clearTimeout(pileInlineFeedbackTimer);
+      pileInlineFeedbackTimer = null;
+    }
+    const el = document.getElementById('pileInlineFeedback');
+    if (el) el.classList.remove('is-visible');
+  }
+  function notifyCannotPickupJoker(detailed = false) {
+    const el = document.getElementById('pileInlineFeedback');
+    const inner = document.getElementById('pileInlineFeedbackInner');
+    if (el && inner && el.offsetParent !== null) {
+      const sub = detailed ? 'Only the initial open card can be picked up if it is a Joker.' : '';
+      inner.innerHTML = `<span class="pile-inline-feedback-main">🃏 Discarded Joker can't be picked up — draw from the Stock deck</span>${sub ? `<span class="pile-inline-feedback-sub">${escapeHtml(sub)}</span>` : ''}`;
+      el.classList.remove('is-visible');
+      void el.offsetWidth;
+      el.classList.add('is-visible');
+      if (pileInlineFeedbackTimer) clearTimeout(pileInlineFeedbackTimer);
+      pileInlineFeedbackTimer = setTimeout(() => {
+        el.classList.remove('is-visible');
+        pileInlineFeedbackTimer = null;
+      }, 4200);
+    } else {
+      showFluidPill("Discarded Joker can't be picked up — draw from the Stock deck", {
+        sub: detailed ? 'Only the initial open card can be picked up if it is a Joker.' : '',
+        icon: '🃏',
+        tone: 'amber',
+        durationMs: 4200
+      });
+    }
+    const stockBtn = document.getElementById('stockDeckBtn');
+    if (stockBtn) {
+      stockBtn.classList.remove('stock-nudge-pulse');
+      void stockBtn.offsetWidth;
+      stockBtn.classList.add('stock-nudge-pulse');
+      setTimeout(() => stockBtn.classList.remove('stock-nudge-pulse'), 1150);
+    }
+  }
+  window.hideFluidPill = hideFluidPill;
+  window.showFluidPill = showFluidPill;
+  window.hidePileInlineFeedback = hidePileInlineFeedback;
+  window.notifyCannotPickupJoker = notifyCannotPickupJoker;
 
   let gameToastTimer = null;
   window.alert = function(msg) {
@@ -11109,7 +11365,7 @@ input.input-highlight-warning {
 
   async function logoutAccount() {
     if (roomState && !isDemo && roomState.rules?.isChipsTable && document.getElementById('gameView')?.style.display !== 'none') {
-      window.alert('Please leave the Chips Table before signing out.');
+      showFluidPill('Leave the Chips Table before signing out', { icon: '⚠️', tone: 'amber', durationMs: 3800 });
       return;
     }
     try {
@@ -11335,7 +11591,7 @@ input.input-highlight-warning {
   function promptCloseRoom() {
     if (!canCloseCurrentRoom()) {
       const creatorName = roomState?.creatorName || roomState?.players?.[0]?.name || 'the table creator';
-      window.alert(`Only ${creatorName} (who created this table) can close the room.`);
+      showFluidPill(`Only ${creatorName} can close this room`, { sub: 'Table creator only', icon: '🔒', tone: 'amber', durationMs: 3800 });
       return;
     }
     const isPlaying = roomState && (roomState.status === 'PLAYING' || roomState.status === 'GROUPING');
@@ -11397,7 +11653,7 @@ input.input-highlight-warning {
     }
     if (!canCloseCurrentRoom()) {
       const creatorName = roomState?.creatorName || roomState?.players?.[0]?.name || 'the table creator';
-      window.alert(`Only ${creatorName} (who created this table) can close the room.`);
+      showFluidPill(`Only ${creatorName} can close this room`, { sub: 'Table creator only', icon: '🔒', tone: 'amber', durationMs: 3800 });
       return;
     }
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -12187,7 +12443,7 @@ input.input-highlight-warning {
       }
 
       if (msg.type === 'INVALID_MOVE') {
-        window.alert(msg.message || 'Invalid move.');
+        showFluidPill(msg.message || 'Invalid move', { icon: '⚠️', tone: 'coral', durationMs: 4200 });
         return;
       }
 
@@ -12461,7 +12717,7 @@ input.input-highlight-warning {
         renderAll(null);
       }
 
-      if (msg.type === 'DECLARATION_FORFEITED') { declarationMode=false; declarationGroups=[]; resetDeclarationAuxState(); selectedCardId = null; alert(`Declaration forfeited. Penalty: ${msg.penalty ?? getActiveRules().forfeitPenalty} points. Play continues.`); renderAll(null); }
+      if (msg.type === 'DECLARATION_FORFEITED') { declarationMode=false; declarationGroups=[]; resetDeclarationAuxState(); selectedCardId = null; showFluidPill(`Declaration forfeited (${msg.penalty ?? getActiveRules().forfeitPenalty} pts penalty)`, { sub: 'Play continues', icon: '🚩', tone: 'coral', durationMs: 5000 }); renderAll(null); }
       if (msg.type === 'SHOW_RESULT') {
         declarationMode = false;
         declarationGroups = [];
@@ -15565,7 +15821,7 @@ input.input-highlight-warning {
     if (!canPlayerDraw()) return;
     if (!roomState?.topDiscard && !isDemo) return;
     if (!canPlayerDrawFromDiscard()) {
-      window.alert('A discarded Joker cannot be picked up from the discard pile. (Only the initial open card dealt at the start of the round can be picked up if it is a Joker). You must draw from the Stock deck.');
+      notifyCannotPickupJoker(true);
       return;
     }
     lastDrawActionTime = now;
@@ -15597,7 +15853,7 @@ input.input-highlight-warning {
       return;
     }
     if (!canPlayerDrawFromDiscard()) {
-      window.alert('A discarded Joker cannot be picked up from the discard pile. You must draw from the Stock deck.');
+      notifyCannotPickupJoker(false);
       return;
     }
     if (typeof guidedPractice !== 'undefined' && guidedPractice.active) {
@@ -16096,12 +16352,14 @@ input.input-highlight-warning {
         autoArrangeLabel = '⚡ Auto Group (Valid Show!)';
         autoArrangeHasSavings = true;
         autoArrangeTitle = 'Auto Group can form a complete valid declaration across your stands';
-      } else if (!isShowReady && (autoCmp.extraGrouped > 0 || autoCmp.extraPure > 0)) {
+      } else if (!isShowReady && !autoCmp.isWorseDeadwood && (autoCmp.extraGrouped > 0 || autoCmp.extraPure > 0)) {
         autoArrangeLabel = autoCmp.extraPure > 0
           ? `⚡ Auto Group (+${autoCmp.extraPure} Pure)`
           : `⚡ Auto Group (+${autoCmp.extraGrouped} cards)`;
         autoArrangeHasSavings = true;
         autoArrangeTitle = 'Auto Group can group more cards across your stands';
+      } else if (autoCmp.isWorseDeadwood) {
+        autoArrangeTitle = `Your current grouping has fewer deadwood points (${autoCmp.curDeadwood} vs. ${autoCmp.autoDeadwood} pts) — Auto Group will keep your current grouping`;
       }
     }
 
@@ -16852,12 +17110,14 @@ input.input-highlight-warning {
     const alreadyGrouped = new Set(declarationGroups.flatMap(g => (g.cards || []).map(c => c.id)));
     const cards = myHand.filter(c => declarationSelectedIds.has(c.id) && !alreadyGrouped.has(c.id));
     if (cards.length < 3) {
-      alert('Please select at least 3 ungrouped cards to form a group.');
+      lastDeclDragNotice = 'Select at least 3 ungrouped cards to form a group.';
+      renderAll(null);
       return;
     }
     const detected = detectBestGroupType(cards);
     if (!detected) {
-      alert('Selected cards do not form a valid Pure Group, Joker Group, or Set. Check ranks, suits, or jokers.');
+      lastDeclDragNotice = 'Selected cards do not form a valid Pure Group, Joker Group, or Set. Check ranks, suits, or jokers.';
+      renderAll(null);
       return;
     }
     declarationGroups.push({
@@ -16912,6 +17172,7 @@ input.input-highlight-warning {
     const {
       includeTunellas = false,
       includeWrapMarriage = false,
+      excludeMarriage = false,
       extendWithNonWild = true
     } = options;
     const rankOrder = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -16924,6 +17185,13 @@ input.input-highlight-warning {
     }
     const wildAtRank = buckets.map(list => list.length > 0 && declarationIsWildForCut(list[0], cutCard, roles));
     const counts = buckets.map(list => list.length);
+    const isMarriageIndices = (idxs) => {
+      if (!excludeMarriage || !roles) return false;
+      const firstCard = availCards.find(Boolean);
+      if (!firstCard || firstCard.suit !== roles.tipluSuit) return false;
+      const mRanks = new Set([roles.nichluRank, roles.tipluRank, roles.papluRank].map(r => rankIndex.get(r)));
+      return idxs.length === 3 && idxs.every(idx => mRanks.has(idx));
+    };
 
     const patterns = [];
     if (includeTunellas) {
@@ -16936,6 +17204,7 @@ input.input-highlight-warning {
     }
     for (let i = 0; i <= 10; i++) {
       const idxs = [i, i + 1, i + 2];
+      if (isMarriageIndices(idxs)) continue;
       if (counts[idxs[0]] > 0 && counts[idxs[1]] > 0 && counts[idxs[2]] > 0) {
         const jokerCount = (wildAtRank[idxs[0]] ? 1 : 0) + (wildAtRank[idxs[1]] ? 1 : 0) + (wildAtRank[idxs[2]] ? 1 : 0);
         const pts = (wildAtRank[idxs[0]] ? 0 : cardDeadwoodValForOptimizer(buckets[idxs[0]][0]))
@@ -16944,12 +17213,12 @@ input.input-highlight-warning {
         patterns.push({ kind: 'RUN', indices: idxs, jokerCount, tunBonus: 0, pts });
       }
     }
-    if (counts[11] > 0 && counts[12] > 0 && counts[0] > 0) {
+    if (!isMarriageIndices([11, 12, 0]) && counts[11] > 0 && counts[12] > 0 && counts[0] > 0) {
       const jokerCount = (wildAtRank[11] ? 1 : 0) + (wildAtRank[12] ? 1 : 0) + (wildAtRank[0] ? 1 : 0);
       const pts = (wildAtRank[11] ? 0 : 10) + (wildAtRank[12] ? 0 : 10) + (wildAtRank[0] ? 0 : 10);
       patterns.push({ kind: 'RUN', indices: [11, 12, 0], jokerCount, tunBonus: 0, pts });
     }
-    if (includeWrapMarriage && counts[12] > 0 && counts[0] > 0 && counts[1] > 0) {
+    if (includeWrapMarriage && !excludeMarriage && counts[12] > 0 && counts[0] > 0 && counts[1] > 0) {
       const jokerCount = (wildAtRank[12] ? 1 : 0) + (wildAtRank[0] ? 1 : 0) + (wildAtRank[1] ? 1 : 0);
       patterns.push({ kind: 'MARRIAGE_WRAP', indices: [12, 0, 1], jokerCount, tunBonus: 0, pts: 0 });
     }
@@ -17634,7 +17903,8 @@ input.input-highlight-warning {
     }
   }
 
-  function computeOptimalGroupsForHand(poolCards) {
+  function runOptimalGroupStrategy(poolCards, opts = {}) {
+    const { setsFirst = false, noWildPureFirst = false, jokerSetsFirst = false, skipMarriage = false } = opts;
     const usedCardIds = new Set();
     const newGroups = [];
     const pool = Array.isArray(poolCards) ? poolCards.filter(Boolean) : [];
@@ -17644,55 +17914,43 @@ input.input-highlight-warning {
     const roles = roomState?.roles;
     const suits = ['♠', '♥', '♣', '♦'];
     const rankOrder = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    const ranksHighToLow = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'];
 
-    // 0. If 3-Tunellas instant show is enabled and present in hand, lock in all Tunellas first
-    const initialTunInfo = rRule.allow3TunellasShow !== false ? countTunellas(pool) : { count: 0, tunellas: [] };
-    if (initialTunInfo.count >= 3) {
-      for (const trio of initialTunInfo.tunellas) {
-        if (trio.every(c => c && !usedCardIds.has(c.id))) {
-          trio.forEach(c => usedCardIds.add(c.id));
+    const extractPureGroups = (excludeWilds) => {
+      for (const suit of suits) {
+        const availNaturals = getAvailable().filter(c =>
+          c && c.suit === suit && !c.isPoochie && c.rank !== 'PJ' && c.suit !== '★'
+          && (!excludeWilds || !declarationIsWildForCut(c, cut, roles))
+        );
+        if (availNaturals.length < 3) continue;
+        const isMarriageWrap = Boolean(
+          !excludeWilds && !skipMarriage && roles && suit === roles.tipluSuit && roles.tipluRank === 'A'
+        );
+        const optGroups = solveOptimalSuitPurePatternsClient(availNaturals, cut, roles, {
+          includeTunellas: true,
+          includeWrapMarriage: isMarriageWrap,
+          excludeMarriage: skipMarriage,
+          extendWithNonWild: false
+        });
+        for (const g of optGroups) {
+          g.cards.forEach(c => usedCardIds.add(c.id));
+          let typeLabel = `Pure Group (${g.cards.length})`;
+          if (g.kind === 'TUNELLA') {
+            typeLabel = `Tunella (${g.cards[0].rank}${g.cards[0].suit} x3)`;
+          } else if (declarationIsMarriage(g.cards)) {
+            typeLabel = `Marriage Pure Group (${rRule.marriagePts} pts)`;
+          }
           newGroups.push({
             type: 'PURE_SEQUENCE',
-            typeLabel: `Tunella (${trio[0].rank}${trio[0].suit} x3)`,
-            cards: trio,
-            _kind: 'TUNELLA'
+            typeLabel,
+            cards: g.cards,
+            _kind: g.kind
           });
         }
       }
-    }
+    };
 
-    // 1. Optimal Pure Groups per suit (maximizes count & prioritizes avoiding jokers)
-    for (const suit of suits) {
-      const availNaturals = getAvailable().filter(c => c && c.suit === suit && !c.isPoochie && c.rank !== 'PJ' && c.suit !== '★');
-      if (availNaturals.length < 3) continue;
-      const isMarriageWrap = Boolean(
-        roles &&
-        suit === roles.tipluSuit && roles.tipluRank === 'A'
-      );
-      const optGroups = solveOptimalSuitPurePatternsClient(availNaturals, cut, roles, {
-        includeTunellas: true,
-        includeWrapMarriage: isMarriageWrap,
-        extendWithNonWild: false
-      });
-      for (const g of optGroups) {
-        g.cards.forEach(c => usedCardIds.add(c.id));
-        let typeLabel = `Pure Group (${g.cards.length})`;
-        if (g.kind === 'TUNELLA') {
-          typeLabel = `Tunella (${g.cards[0].rank}${g.cards[0].suit} x3)`;
-        } else if (declarationIsMarriage(g.cards)) {
-          typeLabel = `Marriage Pure Group (${rRule.marriagePts} pts)`;
-        }
-        newGroups.push({
-          type: 'PURE_SEQUENCE',
-          typeLabel,
-          cards: g.cards,
-          _kind: g.kind
-        });
-      }
-    }
-
-    // 2. 3 Poochies -> always counts as Pure Group (Tunella)
-    {
+    const extractPoochieTunellas = () => {
       let searchingPoochies = true;
       while (searchingPoochies) {
         const avail = getAvailable();
@@ -17709,10 +17967,9 @@ input.input-highlight-warning {
           searchingPoochies = false;
         }
       }
-    }
+    };
 
-    // 2b. If still below required Pure Groups, recognize any remaining Tunellas (including Joker/Paplu/Taplu Tunellas)
-    {
+    const extractNeededTunellas = () => {
       let currentPureCount = newGroups.filter(g => g.type === 'PURE_SEQUENCE').length;
       if (currentPureCount < rRule.minPureSequences) {
         const remTun = countTunellas(getAvailable());
@@ -17730,93 +17987,153 @@ input.input-highlight-warning {
           }
         }
       }
-    }
+    };
 
-    // 3. Sets (3 or 4 non-wild cards of the same rank in different suits)
-    for (const rnk of rankOrder) {
-      let foundSet = true;
-      while (foundSet) {
-        foundSet = false;
-        const availSameRank = getAvailable().filter(c => c.rank === rnk && !declarationIsWild(c));
-        const bySuit = new Map();
-        for (const c of availSameRank) {
-          if (!bySuit.has(c.suit)) bySuit.set(c.suit, c);
-        }
-        if (bySuit.size >= 3) {
-          const setCards = Array.from(bySuit.values()).slice(0, 4);
-          if (declarationSet(setCards)) {
-            setCards.forEach(c => usedCardIds.add(c.id));
-            newGroups.push({
-              type: 'SET',
-              typeLabel: `Set of ${rnk}s (${setCards.length})`,
-              cards: setCards
-            });
-            foundSet = true;
+    const extractNaturalSets = () => {
+      for (const rnk of rankOrder) {
+        let foundSet = true;
+        while (foundSet) {
+          foundSet = false;
+          const availSameRank = getAvailable().filter(c => c.rank === rnk && !declarationIsWild(c));
+          const bySuit = new Map();
+          for (const c of availSameRank) {
+            if (!bySuit.has(c.suit)) bySuit.set(c.suit, c);
           }
-        }
-      }
-    }
-
-    // 4. Joker Runs (using wildcards — pick highest deadwood pair first so wilds rescue the costliest cards)
-    let searchingJokerRun = true;
-    while (searchingJokerRun) {
-      searchingJokerRun = false;
-      const availWildcards = getAvailable().filter(c => declarationIsWild(c));
-      if (availWildcards.length === 0) break;
-
-      let bestRunCand = null;
-      for (const suit of suits) {
-        const suitNaturals = getAvailable().filter(c => c && c.suit === suit && !declarationIsWild(c));
-        if (suitNaturals.length < 2) continue;
-
-        for (let i = 0; i < suitNaturals.length; i++) {
-          for (let j = i + 1; j < suitNaturals.length; j++) {
-            const trio = [suitNaturals[i], suitNaturals[j], availWildcards[0]];
-            if (declarationSequence(trio)) {
-              const pts = cardDeadwoodVal(suitNaturals[i]) + cardDeadwoodVal(suitNaturals[j]);
-              if (!bestRunCand || pts > bestRunCand.pts) {
-                bestRunCand = { trio, pts };
-              }
+          if (bySuit.size >= 3) {
+            const setCards = Array.from(bySuit.values()).slice(0, 4);
+            if (declarationSet(setCards)) {
+              setCards.forEach(c => usedCardIds.add(c.id));
+              newGroups.push({
+                type: 'SET',
+                typeLabel: `Set of ${rnk}s (${setCards.length})`,
+                cards: setCards
+              });
+              foundSet = true;
             }
           }
         }
       }
-      if (bestRunCand) {
-        bestRunCand.trio.forEach(c => usedCardIds.add(c.id));
-        newGroups.push({
-          type: 'SEQUENCE',
-          typeLabel: 'Joker Group',
-          cards: bestRunCand.trio
-        });
-        searchingJokerRun = true;
+    };
+
+    const extractJokerRuns = () => {
+      let searchingJokerRun = true;
+      while (searchingJokerRun) {
+        searchingJokerRun = false;
+        const availWildcards = getAvailable().filter(c => declarationIsWild(c));
+        if (availWildcards.length === 0) break;
+
+        let bestRunCand = null;
+        for (const suit of suits) {
+          const suitNaturals = getAvailable().filter(c => c && c.suit === suit && !declarationIsWild(c));
+          if (suitNaturals.length < 2) continue;
+
+          for (let i = 0; i < suitNaturals.length; i++) {
+            for (let j = i + 1; j < suitNaturals.length; j++) {
+              const trio = [suitNaturals[i], suitNaturals[j], availWildcards[0]];
+              if (declarationSequence(trio)) {
+                const pts = cardDeadwoodVal(suitNaturals[i]) + cardDeadwoodVal(suitNaturals[j]);
+                if (!bestRunCand || pts > bestRunCand.pts) {
+                  bestRunCand = { trio, pts };
+                }
+              }
+            }
+          }
+        }
+        if (bestRunCand) {
+          bestRunCand.trio.forEach(c => usedCardIds.add(c.id));
+          newGroups.push({
+            type: 'SEQUENCE',
+            typeLabel: 'Joker Group',
+            cards: bestRunCand.trio
+          });
+          searchingJokerRun = true;
+        }
+      }
+    };
+
+    const extractJokerSets = () => {
+      let searchingJokerSet = true;
+      while (searchingJokerSet) {
+        searchingJokerSet = false;
+        const availWildcards = getAvailable().filter(c => declarationIsWild(c));
+        if (availWildcards.length === 0) break;
+        for (const rnk of ranksHighToLow) {
+          const availSameRank = getAvailable().filter(c => c.rank === rnk && !declarationIsWild(c));
+          const bySuit = new Map();
+          for (const c of availSameRank) {
+            if (!bySuit.has(c.suit)) bySuit.set(c.suit, c);
+          }
+          if (bySuit.size >= 2) {
+            const trio = [...Array.from(bySuit.values()).slice(0, 2), availWildcards[0]];
+            trio.forEach(c => usedCardIds.add(c.id));
+            newGroups.push({
+              type: 'SET',
+              typeLabel: `Joker Set of ${rnk}s`,
+              cards: trio
+            });
+            searchingJokerSet = true;
+            break;
+          }
+        }
+      }
+    };
+
+    // 0. If 3-Tunellas instant show is enabled and present in hand, lock in all Tunellas first
+    const initialTunInfo = rRule.allow3TunellasShow !== false ? countTunellas(pool) : { count: 0, tunellas: [] };
+    if (initialTunInfo.count >= 3) {
+      for (const trio of initialTunInfo.tunellas) {
+        if (trio.every(c => c && !usedCardIds.has(c.id))) {
+          trio.forEach(c => usedCardIds.add(c.id));
+          newGroups.push({
+            type: 'PURE_SEQUENCE',
+            typeLabel: `Tunella (${trio[0].rank}${trio[0].suit} x3)`,
+            cards: trio,
+            _kind: 'TUNELLA'
+          });
+        }
       }
     }
 
-    // 4b. Joker Sets (2 non-wilds same rank + 1 wildcard — prioritize highest-value ranks first)
-    const ranksHighToLow = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'];
-    let searchingJokerSet = true;
-    while (searchingJokerSet) {
-      searchingJokerSet = false;
-      const availWildcards = getAvailable().filter(c => declarationIsWild(c));
-      if (availWildcards.length === 0) break;
-      for (const rnk of ranksHighToLow) {
-        const availSameRank = getAvailable().filter(c => c.rank === rnk && !declarationIsWild(c));
-        const bySuit = new Map();
-        for (const c of availSameRank) {
-          if (!bySuit.has(c.suit)) bySuit.set(c.suit, c);
-        }
-        if (bySuit.size >= 2) {
-          const trio = [...Array.from(bySuit.values()).slice(0, 2), availWildcards[0]];
+    // 1–3. Form Pure Groups, Poochie/Tunellas, and Natural Sets according to strategy
+    if (noWildPureFirst) {
+      // Lock 0-joker pure groups first, preserve natural sets, then only fall back to wild-containing pure runs
+      extractPureGroups(true);
+      extractPoochieTunellas();
+      extractNaturalSets();
+      extractPureGroups(false);
+      extractNeededTunellas();
+    } else if (setsFirst) {
+      // Lock Tunellas & Natural Sets first so wildcards aren't swallowed into overlapping pure runs
+      const allTun = countTunellas(getAvailable());
+      for (const trio of allTun.tunellas) {
+        if (trio.every(c => c && !usedCardIds.has(c.id))) {
           trio.forEach(c => usedCardIds.add(c.id));
           newGroups.push({
-            type: 'SET',
-            typeLabel: `Joker Set of ${rnk}s`,
-            cards: trio
+            type: 'PURE_SEQUENCE',
+            typeLabel: `Tunella (${trio[0].rank}${trio[0].suit} x3)`,
+            cards: trio,
+            _kind: 'TUNELLA'
           });
-          searchingJokerSet = true;
-          break;
         }
       }
+      extractPoochieTunellas();
+      extractNaturalSets();
+      extractPureGroups(false);
+      extractNeededTunellas();
+    } else {
+      extractPureGroups(false);
+      extractPoochieTunellas();
+      extractNeededTunellas();
+      extractNaturalSets();
+    }
+
+    // 4–4b. Joker Runs & Joker Sets
+    if (jokerSetsFirst) {
+      extractJokerSets();
+      extractJokerRuns();
+    } else {
+      extractJokerRuns();
+      extractJokerSets();
     }
 
     // 4c. Remaining Tunellas
@@ -18075,13 +18392,241 @@ input.input-highlight-warning {
     rawRemaining.forEach(c => {
       if (c && !remPairedIds.has(c.id)) orderedRemaining.push(c);
     });
-    return {
+    const baseRes = {
       groups: verifiedGroups,
       remaining: orderedRemaining,
       pureCount: verifiedGroups.filter(g => g.type === 'PURE_SEQUENCE').length,
       groupedCount: claimedIds.size,
       initialTunCount: initialTunInfo.count
     };
+    return tryDisbandSurplusMarriages(baseRes, pool);
+  }
+
+  function groupLeftoverCardsWithWilds(cards, jokerSetsFirst = false) {
+    const suits = ['♠', '♥', '♣', '♦'];
+    const ranksHighToLow = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'];
+    const used = new Set();
+    const formed = [];
+    const avail = () => cards.filter(c => c && !used.has(c.id));
+
+    const addJokerRuns = () => {
+      let searching = true;
+      while (searching) {
+        searching = false;
+        const wilds = avail().filter(c => declarationIsWild(c));
+        if (!wilds.length) break;
+        let best = null;
+        for (const suit of suits) {
+          const nats = avail().filter(c => c && c.suit === suit && !declarationIsWild(c));
+          if (nats.length < 2) continue;
+          for (let i = 0; i < nats.length; i++) {
+            for (let j = i + 1; j < nats.length; j++) {
+              const trio = [nats[i], nats[j], wilds[0]];
+              if (declarationSequence(trio)) {
+                const pts = cardDeadwoodVal(nats[i]) + cardDeadwoodVal(nats[j]);
+                if (!best || pts > best.pts) best = { trio, pts };
+              }
+            }
+          }
+        }
+        if (best) {
+          best.trio.forEach(c => used.add(c.id));
+          formed.push({ type: 'SEQUENCE', typeLabel: 'Joker Group', cards: best.trio });
+          searching = true;
+        }
+      }
+    };
+
+    const addJokerSets = () => {
+      let searching = true;
+      while (searching) {
+        searching = false;
+        const wilds = avail().filter(c => declarationIsWild(c));
+        if (!wilds.length) break;
+        for (const rnk of ranksHighToLow) {
+          const same = avail().filter(c => c && c.rank === rnk && !declarationIsWild(c));
+          const bySuit = new Map();
+          for (const c of same) if (!bySuit.has(c.suit)) bySuit.set(c.suit, c);
+          if (bySuit.size >= 2) {
+            const trio = [...Array.from(bySuit.values()).slice(0, 2), wilds[0]];
+            trio.forEach(c => used.add(c.id));
+            formed.push({ type: 'SET', typeLabel: `Joker Set of ${rnk}s`, cards: trio });
+            searching = true;
+            break;
+          }
+        }
+      }
+    };
+
+    if (jokerSetsFirst) {
+      addJokerSets();
+      addJokerRuns();
+    } else {
+      addJokerRuns();
+      addJokerSets();
+    }
+
+    // 1 natural + 2 wilds rescues remaining single high-value cards
+    let searching1n2w = true;
+    while (searching1n2w) {
+      searching1n2w = false;
+      const wilds = avail().filter(c => declarationIsWild(c));
+      if (wilds.length < 2) break;
+      const nats = avail().filter(c => c && !declarationIsWild(c)).sort((a, b) => cardDeadwoodVal(b) - cardDeadwoodVal(a));
+      if (!nats.length) break;
+      const nat = nats[0];
+      const trio = [nat, wilds[0], wilds[1]];
+      if (declarationSequence(trio) || declarationSet(trio)) {
+        const isSet = !declarationSequence(trio) && declarationSet(trio);
+        trio.forEach(c => used.add(c.id));
+        formed.push({ type: isSet ? 'SET' : 'SEQUENCE', typeLabel: isSet ? `Joker Set of ${nat.rank}s` : 'Joker Group', cards: trio });
+        searching1n2w = true;
+      }
+    }
+
+    // Leftover 3 wilds can still sit together as a 3-Joker group
+    while (avail().filter(c => declarationIsWild(c)).length >= 3) {
+      const trio = avail().filter(c => declarationIsWild(c)).slice(0, 3);
+      trio.forEach(c => used.add(c.id));
+      formed.push({ type: 'SEQUENCE', typeLabel: 'Joker Group (3 Jokers)', cards: trio });
+    }
+    return formed;
+  }
+
+  function tryDisbandSurplusMarriages(res, pool) {
+    if (!res || !Array.isArray(res.groups) || res.groups.length === 0) return res;
+    const rRule = getActiveRules();
+    const reqPure = rRule.minPureSequences || 3;
+    const marriageIdxs = res.groups
+      .map((g, idx) => (g && g.type === 'PURE_SEQUENCE' && declarationIsMarriage(g.cards) ? idx : -1))
+      .filter(idx => idx >= 0);
+    if (marriageIdxs.length === 0) return res;
+    // Only consider disbanding a Marriage when at least minPureSequences other pure groups remain
+    if (res.pureCount - 1 < reqPure) return res;
+
+    let bestRes = res;
+    let bestScore = scoreOptimalGroupCandidate(res, pool);
+
+    for (const mIdx of marriageIdxs) {
+      const kept = res.groups.filter((_, idx) => idx !== mIdx);
+      const freedCards = res.groups[mIdx].cards || [];
+      const leftover = [...freedCards, ...(res.remaining || [])];
+      for (const jokerSetsFirst of [false, true]) {
+        const extraGroups = groupLeftoverCardsWithWilds(leftover, jokerSetsFirst);
+        const mergedGroups = [...kept, ...extraGroups];
+        const usedIds = new Set();
+        mergedGroups.forEach(g => (g.cards || []).forEach(c => { if (c && c.id) usedIds.add(c.id); }));
+        const mergedRemaining = pool.filter(c => c && !usedIds.has(c.id));
+        const cand = {
+          groups: mergedGroups,
+          remaining: mergedRemaining,
+          pureCount: mergedGroups.filter(g => g.type === 'PURE_SEQUENCE').length,
+          groupedCount: usedIds.size,
+          initialTunCount: res.initialTunCount || 0
+        };
+        const candScore = scoreOptimalGroupCandidate(cand, pool);
+        if (isBetterOptimalGroupScore(candScore, bestScore)) {
+          bestRes = cand;
+          bestScore = candScore;
+        }
+      }
+    }
+    return bestRes;
+  }
+
+  function scoreOptimalGroupCandidate(res, pool) {
+    const rRule = getActiveRules();
+    const handSize = rRule.cardsPerPlayer || 21;
+    const reqPure = rRule.minPureSequences || 3;
+    const showReady = (res.pureCount >= reqPure && (
+      pool.length === handSize + 1
+        ? ((res.groupedCount === handSize && res.remaining.length === 1) || res.groupedCount === pool.length)
+        : res.groupedCount >= handSize
+    )) ? 1 : 0;
+    const meetsPure = res.pureCount >= reqPure ? 1 : 0;
+    const deadwood = calculateCurrentDeadwood(res.groups, pool).points;
+    return { showReady, meetsPure, negDeadwood: -deadwood, groupedCount: res.groupedCount, pureCount: res.pureCount };
+  }
+
+  function isBetterOptimalGroupScore(a, b) {
+    if (!b) return true;
+    if (a.showReady !== b.showReady) return a.showReady > b.showReady;
+    if (a.meetsPure !== b.meetsPure) return a.meetsPure > b.meetsPure;
+    if (a.negDeadwood !== b.negDeadwood) return a.negDeadwood > b.negDeadwood;
+    if (a.groupedCount !== b.groupedCount) return a.groupedCount > b.groupedCount;
+    return a.pureCount > b.pureCount;
+  }
+
+  function computeOptimalGroupsForHand(poolCards) {
+    const pool = Array.isArray(poolCards) ? poolCards.filter(Boolean) : [];
+    const strategies = [
+      { setsFirst: false, noWildPureFirst: false, jokerSetsFirst: false, skipMarriage: false },
+      { setsFirst: false, noWildPureFirst: false, jokerSetsFirst: true, skipMarriage: false },
+      { setsFirst: true, noWildPureFirst: false, jokerSetsFirst: false, skipMarriage: false },
+      { setsFirst: true, noWildPureFirst: false, jokerSetsFirst: true, skipMarriage: false },
+      { setsFirst: false, noWildPureFirst: true, jokerSetsFirst: false, skipMarriage: false },
+      { setsFirst: false, noWildPureFirst: true, jokerSetsFirst: true, skipMarriage: false },
+      { setsFirst: false, noWildPureFirst: true, jokerSetsFirst: false, skipMarriage: true },
+      { setsFirst: true, noWildPureFirst: false, jokerSetsFirst: true, skipMarriage: true }
+    ];
+    let bestRes = null;
+    let bestScore = null;
+    for (const strat of strategies) {
+      const cand = runOptimalGroupStrategy(pool, strat);
+      const score = scoreOptimalGroupCandidate(cand, pool);
+      if (isBetterOptimalGroupScore(score, bestScore)) {
+        bestRes = cand;
+        bestScore = score;
+      }
+    }
+    return bestRes || runOptimalGroupStrategy(pool, {});
+  }
+
+  function computeKeepExistingPlusOptimal(inPlaceRes, pool) {
+    const curGroups = Array.isArray(inPlaceRes?.groups) ? inPlaceRes.groups : [];
+    const poolById = new Map(pool.filter(c => c && c.id).map(c => [c.id, c]));
+    const keptGroups = [];
+    const usedIds = new Set();
+    for (const g of curGroups) {
+      if (!g || g.type === 'DOUBLE' || g.type === 'INVALID' || !Array.isArray(g.cards) || g.cards.length < 3) continue;
+      if (!g.cards.every(c => c && c.id && poolById.has(c.id) && !usedIds.has(c.id))) continue;
+      const cards = g.cards.map(c => poolById.get(c.id));
+      cards.forEach(c => usedIds.add(c.id));
+      keptGroups.push({
+        type: g.type,
+        typeLabel: g.typeLabel,
+        cards
+      });
+    }
+    if (keptGroups.length === 0) return null;
+    const leftover = pool.filter(c => c && !usedIds.has(c.id));
+    const subRes = leftover.length >= 3 ? computeOptimalGroupsForHand(leftover) : { groups: [], remaining: leftover, initialTunCount: 0 };
+    const mergedGroups = [...keptGroups, ...(subRes.groups || [])];
+    const mergedUsed = new Set();
+    mergedGroups.forEach(g => (g.cards || []).forEach(c => { if (c && c.id) mergedUsed.add(c.id); }));
+    const mergedRemaining = pool.filter(c => c && !mergedUsed.has(c.id));
+    const pureCount = mergedGroups.filter(g => g.type === 'PURE_SEQUENCE').length;
+    const merged = {
+      groups: mergedGroups,
+      remaining: mergedRemaining,
+      pureCount,
+      groupedCount: mergedUsed.size,
+      initialTunCount: countTunellas(pool).count
+    };
+    return tryDisbandSurplusMarriages(merged, pool);
+  }
+
+  function pickBestAutoGroupResult(pool, inPlaceRes) {
+    let bestOpt = computeOptimalGroupsForHand(pool);
+    let bestScore = scoreOptimalGroupCandidate(bestOpt, pool);
+    const keepRes = computeKeepExistingPlusOptimal(inPlaceRes, pool);
+    if (keepRes) {
+      const keepScore = scoreOptimalGroupCandidate(keepRes, pool);
+      if (isBetterOptimalGroupScore(keepScore, bestScore)) {
+        bestOpt = keepRes;
+      }
+    }
+    return bestOpt;
   }
 
   function getAutoArrangeComparison(inPlaceRes, isGroupingPhase) {
@@ -18089,11 +18634,11 @@ input.input-highlight-warning {
     const handSize = r.cardsPerPlayer || 21;
     const reqPure = r.minPureSequences || 3;
     const pool = Array.isArray(myHand) ? myHand.filter(Boolean) : [];
-    const autoRes = computeOptimalGroupsForHand(pool);
+    const autoRes = pickBestAutoGroupResult(pool, inPlaceRes);
+    const curDw = calculateCurrentDeadwood(inPlaceRes.groups, pool).points;
+    const autoDw = calculateCurrentDeadwood(autoRes.groups, pool).points;
 
     if (isGroupingPhase) {
-      const curDw = calculateCurrentDeadwood(inPlaceRes.groups, pool).points;
-      const autoDw = calculateCurrentDeadwood(autoRes.groups, pool).points;
       return {
         ptsSaved: Math.max(0, curDw - autoDw),
         curDeadwood: curDw,
@@ -18109,8 +18654,10 @@ input.input-highlight-warning {
     const autoIsShowReady = (autoRes.groupedCount === handSize && autoRes.pureCount >= reqPure && autoRes.remaining.length === 1)
       || (autoRes.groupedCount === pool.length && pool.length === handSize + 1 && autoRes.pureCount >= reqPure);
     return {
-      ptsSaved: 0,
-      autoDeadwood: 0,
+      ptsSaved: Math.max(0, curDw - autoDw),
+      curDeadwood: curDw,
+      autoDeadwood: autoDw,
+      isWorseDeadwood: !autoIsShowReady && autoDw > curDw,
       extraPure: Math.max(0, autoRes.pureCount - inPlaceRes.pureCount),
       autoPure: autoRes.pureCount,
       extraGrouped: Math.max(0, Math.min(handSize, autoRes.groupedCount) - Math.min(handSize, inPlaceRes.groupedCount)),
@@ -18131,7 +18678,7 @@ input.input-highlight-warning {
     const curInPlace = computeInPlaceStandGrouping(userStands, { isGroupingPhase });
     const curDeadwoodPts = calculateCurrentDeadwood(curInPlace.groups || [], pool).points;
 
-    let bestOpt = computeOptimalGroupsForHand(pool);
+    let bestOpt = pickBestAutoGroupResult(pool, curInPlace);
     let bestFinishCard = null;
 
     // If holding a qualifying Doubles Show (7 dealt / 8 drawn) or 7+ Doubles in Opponent Grouping
@@ -18588,9 +19135,9 @@ input.input-highlight-warning {
     lastDeclDragNotice = null;
     const alreadyGrouped = new Set(declarationGroups.flatMap(g => (g.cards || []).map(c => c.id)));
     const cards = myHand.filter(c => declarationSelectedIds.has(c.id) && !alreadyGrouped.has(c.id));
-    if(cards.length < 3){ alert('Select at least 3 ungrouped cards.'); return; }
+    if(cards.length < 3){ lastDeclDragNotice = 'Select at least 3 ungrouped cards.'; renderAll(null); return; }
     const valid = type==='PURE_SEQUENCE' ? declarationPure(cards) : type==='SEQUENCE' ? declarationSequence(cards) : declarationSet(cards);
-    if(!valid){ alert(`${declarationTypeLabel(type)} is not valid for the selected cards. Try a different group type or adjust the selection.`); return; }
+    if(!valid){ lastDeclDragNotice = `${declarationTypeLabel(type)} is not valid for the selected cards. Try a different group type or adjust the selection.`; renderAll(null); return; }
     declarationGroups.push({ type, typeLabel: declarationTypeLabel(type), cards });
     cards.forEach(c => declarationSelectedIds.delete(c.id));
     guidedCardIds.clear();
@@ -18831,7 +19378,7 @@ input.input-highlight-warning {
       updateSessionHeaderBadge();
       roomState.lastAction = `${meP?.name || 'You'} forfeited declaration (${fPen} pts penalty)`;
       passDemoTurn();
-      window.alert(`Declaration forfeited (${fPen} points penalty). Turn passed to ${roomState.turnPlayerName}. Play continues.`);
+      showFluidPill(`Declaration forfeited (${fPen} pts penalty)`, { sub: `Turn passed to ${roomState.turnPlayerName}`, icon: '🚩', tone: 'coral', durationMs: 5000 });
       return;
     }
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -19466,7 +20013,7 @@ input.input-highlight-warning {
     if (!canPlayerDraw()) { e.preventDefault(); return; }
     if (pileType === 'discard' && !canPlayerDrawFromDiscard()) {
       e.preventDefault();
-      window.alert('A discarded Joker cannot be picked up from the discard pile. (Only the initial open card dealt at the start of the round can be picked up if it is a Joker). You must draw from the Stock deck.');
+      notifyCannotPickupJoker(true);
       return;
     }
     draggedPileType = pileType;
@@ -19518,7 +20065,7 @@ input.input-highlight-warning {
     if (pileType === 'stock') drawStock();
     if (pileType === 'discard') {
       if (!canPlayerDrawFromDiscard()) {
-        window.alert('A discarded Joker cannot be picked up from the discard pile. (Only the initial open card dealt at the start of the round can be picked up if it is a Joker). You must draw from the Stock deck.');
+        notifyCannotPickupJoker(true);
         onPileDragEnd();
         return;
       }
@@ -20816,8 +21363,7 @@ input.input-highlight-warning {
           const z = 25 - idx;
           const who = card.discardedBy ? ` by ${card.discardedBy}` : '';
           return `
-            <div class="discard-history-card" draggable="true" style="--fan-x:${fanX}px;--fan-rot:${fanRot}deg;z-index:${z}" title="Previous discard #${idx+1} (${idx===0 ? 'Last Discard' : (idx+1)+' back'}): ${card.rank}${card.suit}${who}"
-                 ondragstart="onHistoryDragStart(event,this)" onclick="toggleHistoryPeek(this)" ondragend="onHistoryDragEnd(event,this)">
+            <div class="discard-history-card" draggable="false" style="--fan-x:${fanX}px;--fan-rot:${fanRot}deg;z-index:${z}" title="Previous discard #${idx+1} (${idx===0 ? 'Last Discard' : (idx+1)+' back'}): ${card.rank}${card.suit}${who}">
               <span class="discard-history-index">${idx+1}</span>
               ${renderCard(card)}
             </div>`;
@@ -20909,17 +21455,14 @@ input.input-highlight-warning {
   window.closeDiscardHistoryModal = closeDiscardHistoryModal;
 
   function onHistoryDragStart(e,el){
-    el.classList.add('peeked');
-    e.dataTransfer.effectAllowed='move';
-    e.dataTransfer.setData('text/plain','peek-history');
+    if (el) el.classList.remove('peeked');
   }
 
   function toggleHistoryPeek(el){
-    document.querySelectorAll('.discard-history-card.peeked').forEach(x => { if(x!==el) x.classList.remove('peeked'); });
-    el.classList.toggle('peeked');
+    if (el) el.classList.remove('peeked');
   }
   function onHistoryDragEnd(e,el){
-    el.classList.remove('peeked');
+    if (el) el.classList.remove('peeked');
   }
 
   function getDeclRackEl(targetGroupIdx, targetStandIdx = -1) {
@@ -21186,21 +21729,64 @@ input.input-highlight-warning {
     }
     renderAll(null);
     const r = getActiveRules();
-    const freeNote = r.allowDoublesShow ? ` (Free Scoot: ${r.freeScootDealtDoubles} dealt / ${r.freeGameDrawnDoubles} drawn)` : '';
-    window.alert(`👯 Found ${dInfo.count} Double(s) (${pairCards.length} cards) placed in Stand 1!${freeNote}`);
+    showPairsInlineFeedback(dInfo.count, pairCards.length, r);
+    if (dInfo.count > 0) {
+      requestAnimationFrame(() => {
+        const stand0 = document.getElementById('stand-rack-0');
+        if (!stand0) return;
+        stand0.classList.remove('pairs-highlight-pulse');
+        void stand0.offsetWidth;
+        stand0.classList.add('pairs-highlight-pulse');
+        setTimeout(() => stand0.classList.remove('pairs-highlight-pulse'), 1450);
+      });
+    }
   }
+  let pairsInlineFeedbackTimer = null;
+  function hidePairsInlineFeedback() {
+    if (pairsInlineFeedbackTimer) {
+      clearTimeout(pairsInlineFeedbackTimer);
+      pairsInlineFeedbackTimer = null;
+    }
+    const el = document.getElementById('pairsInlineFeedback');
+    if (el) el.classList.remove('is-visible');
+  }
+  function showPairsInlineFeedback(doubleCount, cardCount, rules) {
+    const el = document.getElementById('pairsInlineFeedback');
+    const inner = document.getElementById('pairsInlineFeedbackInner');
+    if (!el || !inner) return;
+    const isEmpty = doubleCount <= 0;
+    const mainText = isEmpty
+      ? 'No matching pairs found'
+      : `Found ${doubleCount} ${doubleCount === 1 ? 'Double' : 'Doubles'} (${cardCount} cards) — placed in Stand 1`;
+    const subText = isEmpty
+      ? 'Remaining cards sorted across your stands'
+      : (rules && rules.allowDoublesShow
+          ? `Free Scoot: ${rules.freeScootDealtDoubles} dealt / ${rules.freeGameDrawnDoubles} drawn`
+          : '');
+    inner.innerHTML = `<span class="pairs-inline-feedback-main"><span aria-hidden="true">👯</span><span>${escapeHtml(mainText)}</span></span>${subText ? `<span class="pairs-inline-feedback-sub">${escapeHtml(subText)}</span>` : ''}`;
+    el.classList.toggle('is-empty', isEmpty);
+    el.classList.remove('is-visible');
+    void el.offsetWidth;
+    el.classList.add('is-visible');
+    if (pairsInlineFeedbackTimer) clearTimeout(pairsInlineFeedbackTimer);
+    pairsInlineFeedbackTimer = setTimeout(() => {
+      el.classList.remove('is-visible');
+      pairsInlineFeedbackTimer = null;
+    }, 4200);
+  }
+  window.hidePairsInlineFeedback = hidePairsInlineFeedback;
   window.groupDoublesIntoStands = groupDoublesIntoStands;
 
   function startGame() { 
     if (isDemo) return;
     if (!isCurrentUserRoomCreator()) {
       const hostName = roomState?.creatorName || roomState?.players?.[0]?.name || 'the table creator';
-      window.alert(`Only ${hostName} (who created this table) can start the game.`);
+      showFluidPill(`Only ${hostName} can start the game`, { sub: 'Table creator only', icon: '🔒', tone: 'amber', durationMs: 3800 });
       return;
     }
     const count = roomState ? (roomState.players?.length || 0) : 0;
     if (count < 2) {
-      alert("At least 2 players are required to start the game. Share the room code so another player can join!");
+      showFluidPill('At least 2 players are needed to start', { sub: 'Share the room code so a friend can join', icon: '👥', tone: 'amber', durationMs: 4200 });
       return;
     }
     ws.send(JSON.stringify({ type: 'START_GAME' })); 
@@ -21216,7 +21802,7 @@ input.input-highlight-warning {
   function drawDiscard(dropTarget = null) { 
     if (!canPlayerDraw()) return;
     if (!canPlayerDrawFromDiscard()) {
-      window.alert('A discarded Joker cannot be picked up from the discard pile. (Only the initial open card dealt at the start of the round can be picked up if it is a Joker). You must draw from the Stock deck.');
+      notifyCannotPickupJoker(true);
       return;
     }
     if (dropTarget && Number.isInteger(dropTarget.standIdx)) {
@@ -21310,9 +21896,9 @@ input.input-highlight-warning {
       roomState.lastAction = `${myP?.name || 'You'} scooted (${label}: ${penalty} pts)`;
       passDemoTurn();
       if (isFreeScoot) {
-        window.alert(`Free Scoot claimed with ${dInfo.count} doubles! 0 penalty points and 0 honors owed. Turn passed to ${roomState.turnPlayerName}.`);
+        showFluidPill(`Free Scoot claimed (${dInfo.count} doubles — 0 pts)`, { sub: `0 honors owed · Turn passed to ${roomState.turnPlayerName}`, icon: '🛡️', tone: 'emerald', durationMs: 5000 });
       } else {
-        window.alert(`Hand dropped: ${label} penalty of ${penalty} points (plus winner's Honors points will be owed). Turn passed to ${roomState.turnPlayerName}.`);
+        showFluidPill(`Hand dropped (${label}: ${penalty} pts)`, { sub: `Plus winner's Honors · Turn passed to ${roomState.turnPlayerName}`, icon: '🏳️', tone: 'amber', durationMs: 5000 });
       }
       return;
     }
@@ -21391,7 +21977,7 @@ input.input-highlight-warning {
     const r = getActiveRules();
     const isMyTurn = isCurrentPlayerMe();
     if (!isMyTurn) {
-      window.alert('You can only declare on your turn.');
+      showFluidPill('You can only declare on your turn', { icon: '⏳', tone: 'amber', durationMs: 3600 });
       return;
     }
 
@@ -21409,7 +21995,8 @@ input.input-highlight-warning {
 
     if (!declarationMode) {
       if (!isDealtDoublesShow && !isDealt3TunellasShow && !canDiscardNow) {
-        window.alert(`Please draw a card first. Declaration is made after drawing your ${formatOrdinal(drawnSize)} card (${handSize} cards grouped + 1 final discard)${r.allowDoublesShow ? `, unless you are dealt ${r.dealtDoublesForShow} doubles` : ''}${r.allow3TunellasShow ? ' or 3 Tunellas' : ''}.`);
+        const extra = `${r.allowDoublesShow ? ` (or ${r.dealtDoublesForShow} dealt doubles` : ''}${r.allow3TunellasShow ? `${r.allowDoublesShow ? ' / ' : ' (or '}3 Tunellas` : ''}${(r.allowDoublesShow || r.allow3TunellasShow) ? ')' : ''}`;
+        showFluidPill(`Draw your ${formatOrdinal(drawnSize)} card first`, { sub: `Group ${handSize} cards + 1 finish discard${extra}`, icon: '🃏', tone: 'amber', durationMs: 4600 });
         return;
       }
       const enterDeclarationNow = () => {
@@ -21468,7 +22055,8 @@ input.input-highlight-warning {
 
     // Verify no cards duplicated across groups
     if (unique.size !== grouped.length) {
-      window.alert('One or more cards were assigned to multiple groups. Please adjust your stands and try again.');
+      lastDeclDragNotice = 'One or more cards were assigned to multiple groups. Adjust your stands and try again.';
+      renderAll(null);
       return;
     }
 
@@ -21484,7 +22072,8 @@ input.input-highlight-warning {
     if (isDealtDoublesShow || isDealt3TunellasShow) {
       // Dealt Doubles or Dealt 3 Tunellas: declaring without drawing a card (all 21 cards shown)
       if (!isDealt3TunellasShow && dInfo.count < r.dealtDoublesForShow) {
-        window.alert(`Declaring without drawing requires holding at least ${r.dealtDoublesForShow} doubles dealt. You have ${dInfo.count}.`);
+        lastDeclDragNotice = `Declaring without drawing needs at least ${r.dealtDoublesForShow} dealt doubles (you have ${dInfo.count}).`;
+        renderAll(null);
         return;
       }
       if (isDealt3TunellasShow) {
@@ -21530,7 +22119,8 @@ input.input-highlight-warning {
           }
         }
         if (!safeDiscard) {
-          window.alert('Unable to determine a final discard card for this declaration.');
+          lastDeclDragNotice = 'Could not pick a final discard card — leave 1 card ungrouped and try again.';
+          renderAll(null);
           return;
         }
         finalDiscardId = safeDiscard.id;
@@ -21553,7 +22143,8 @@ input.input-highlight-warning {
     } else {
       // Normal declaration after drawing (drawnSize cards: handSize grouped + 1 final discard)
       if (remaining.length !== 1 || unique.size !== handSize) {
-        window.alert(`You have grouped ${unique.size}/${handSize} cards (${remaining.length} remaining). Slide matching cards next to each other on your stands (or tap ⚡ Auto Group) so ${handSize} cards are raised into groups and 1 card remains as your finish discard.`);
+        lastDeclDragNotice = `${unique.size}/${handSize} grouped (${remaining.length} loose). Group ${handSize} cards with 1 finish card left — or tap ⚡ Auto Group.`;
+        renderAll(null);
         return;
       }
       finalDiscardId = remaining[0].id;
@@ -21561,7 +22152,8 @@ input.input-highlight-warning {
 
       const pure = meldGroupsOnly.filter(g => g.type === 'PURE_SEQUENCE').length;
       if (pure < r.minPureSequences) {
-        window.alert(`You currently have ${pure} Pure Sequence(s). At least ${r.minPureSequences} Pure Sequence(s) are required for a valid ${handSize}-card declaration.`);
+        lastDeclDragNotice = `Need at least ${r.minPureSequences} Pure Sequences to declare (you have ${pure}).`;
+        renderAll(null);
         return;
       }
     }
@@ -22964,7 +23556,7 @@ input.input-highlight-warning {
   function applyTableRules() {
     const access = getTableCustomizeAccess();
     if (!access.allowed) {
-      window.alert(access.detail || 'Table rules cannot be changed right now.');
+      showFluidPill(access.detail || 'Table rules cannot be changed right now', { icon: '🔒', tone: 'amber', durationMs: 3800 });
       return;
     }
     const clean = sanitizeClientRules(modalEditRules || getActiveRules());
@@ -22977,7 +23569,7 @@ input.input-highlight-warning {
       renderRulesButtonState();
       renderDynamicRulesModalValues();
       closeCustomizeTableModal();
-      window.alert(`House rules saved: ${clean.presetName}`);
+      showFluidPill(`House rules saved: ${clean.presetName}`, { icon: '✅', tone: 'emerald', durationMs: 3400 });
       return;
     }
     if (isSoloCpu) {
@@ -23029,13 +23621,13 @@ input.input-highlight-warning {
       renderRulesButtonState();
       renderDynamicRulesModalValues();
       closeCustomizeTableModal();
-      window.alert(`Demo table rules updated to: ${clean.presetName}`);
+      showFluidPill(`Demo rules updated: ${clean.presetName}`, { icon: '✅', tone: 'emerald', durationMs: 3400 });
       return;
     }
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'UPDATE_RULES', rules: clean }));
       closeCustomizeTableModal();
-      window.alert(`Updating table rules to: ${clean.presetName}`);
+      showFluidPill(`Updating table rules: ${clean.presetName}`, { icon: '⚙️', tone: 'gold', durationMs: 3200 });
     }
   }
   window.applyModalPreset = applyModalPreset;
@@ -25075,7 +25667,7 @@ input.input-highlight-warning {
   function simulateDrawDiscard(dropTarget = null) {
     if (!canPlayerDraw()) return;
     if (!canPlayerDrawFromDiscard()) {
-      window.alert('A discarded Joker cannot be picked up from the discard pile. (Only the initial open card dealt at the start of the round can be picked up if it is a Joker). You must draw from the Stock deck.');
+      notifyCannotPickupJoker(true);
       return;
     }
     soundSystem.playCardDraw();
