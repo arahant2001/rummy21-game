@@ -2615,6 +2615,13 @@ input{background:rgba(3,12,8,.72);border-color:rgba(255,255,255,.10)}
   transform: translateY(1px);
   box-shadow: 0 1px 0 #450a0a, 0 2px 6px rgba(220, 38, 38, 0.3) !important;
 }
+.sticky-forfeit-btn:disabled {
+  opacity: 0.42 !important;
+  cursor: not-allowed !important;
+  filter: grayscale(0.4) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
 .sticky-secondary-btn {
   min-height: 32px;
   padding: 5px 11px !important;
@@ -4517,13 +4524,8 @@ body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-cards > .card.is-s
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.15);
   }
 }
-/* Enable hover peek only on true hover/fine-pointer devices (desktop mice/trackpads) */
+/* Enable hover tag/chip reveal only on true hover/fine-pointer devices (desktop mice/trackpads) without pulling non-selected cards to front */
 @media (hover: hover) and (pointer: fine) {
-  body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:hover:not(.is-selected),
-  body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:hover:not(.is-selected),
-  body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-cards > .card:hover {
-    z-index: 60 !important;
-  }
   body.compact-fit-mode .stand-rack:not(.is-in-place-grouping) .stand-cards > .card:hover .card-role-tag,
   body.compact-fit-mode .stand-rack.is-in-place-grouping .stand-group-cluster > .card:hover .card-role-tag {
     left: 50%;
@@ -16072,34 +16074,34 @@ input.input-highlight-warning {
       || (!isGroupingPhase && (isDoublesReady || is3TunellasReady));
     const isGroupingReady = isGroupingPhase && deadwoodCalc && (deadwoodCalc.points === 0 || (grouped === myHand.length && pure >= rRule.minPureSequences));
 
-    // Evaluate non-destructive Auto-Arrange comparison for fallback button
+    // Evaluate non-destructive Auto Group comparison for fallback button
     const autoCmp = getAutoArrangeComparison(inPlaceRes, isGroupingPhase);
-    let autoArrangeLabel = '⚡ Auto-Arrange';
+    let autoArrangeLabel = '⚡ Auto Group';
     let autoArrangeHasSavings = false;
-    let autoArrangeTitle = 'Rearrange cards across stands into optimal groups';
+    let autoArrangeTitle = 'Group cards across stands into optimal melds';
     if (isGroupingPhase) {
       if (autoCmp.ptsSaved > 0) {
-        autoArrangeLabel = `⚡ Auto-Arrange (saves ${autoCmp.ptsSaved} pts)`;
+        autoArrangeLabel = `⚡ Auto Group (saves ${autoCmp.ptsSaved} pts)`;
         autoArrangeHasSavings = true;
-        autoArrangeTitle = `Auto-Arrange can reduce your deadwood from ${deadwoodCalc.points} pts to ${autoCmp.autoDeadwood} pts`;
+        autoArrangeTitle = `Auto Group can reduce your deadwood from ${deadwoodCalc.points} pts to ${autoCmp.autoDeadwood} pts`;
       } else if (autoCmp.extraPure > 0 && !autoCmp.isWorseDeadwood) {
-        autoArrangeLabel = `⚡ Auto-Arrange (+${autoCmp.extraPure} Pure)`;
+        autoArrangeLabel = `⚡ Auto Group (+${autoCmp.extraPure} Pure)`;
         autoArrangeHasSavings = true;
-        autoArrangeTitle = `Auto-Arrange can find ${autoCmp.autoPure} Pure Groups across your stands`;
+        autoArrangeTitle = `Auto Group can find ${autoCmp.autoPure} Pure Groups across your stands`;
       } else if (autoCmp.isWorseDeadwood) {
-        autoArrangeTitle = `Your current grouping has fewer deadwood points (${deadwoodCalc.points} vs. ${autoCmp.autoDeadwood} pts) — Auto-Arrange will keep your current grouping`;
+        autoArrangeTitle = `Your current grouping has fewer deadwood points (${deadwoodCalc.points} vs. ${autoCmp.autoDeadwood} pts) — Auto Group will keep your current grouping`;
       }
     } else {
       if (!isShowReady && autoCmp.autoIsShowReady) {
-        autoArrangeLabel = '⚡ Auto-Arrange (Valid Show!)';
+        autoArrangeLabel = '⚡ Auto Group (Valid Show!)';
         autoArrangeHasSavings = true;
-        autoArrangeTitle = 'Auto-Arrange can form a complete valid declaration across your stands';
+        autoArrangeTitle = 'Auto Group can form a complete valid declaration across your stands';
       } else if (!isShowReady && (autoCmp.extraGrouped > 0 || autoCmp.extraPure > 0)) {
         autoArrangeLabel = autoCmp.extraPure > 0
-          ? `⚡ Auto-Arrange (+${autoCmp.extraPure} Pure)`
-          : `⚡ Auto-Arrange (+${autoCmp.extraGrouped} cards)`;
+          ? `⚡ Auto Group (+${autoCmp.extraPure} Pure)`
+          : `⚡ Auto Group (+${autoCmp.extraGrouped} cards)`;
         autoArrangeHasSavings = true;
-        autoArrangeTitle = 'Auto-Arrange can group more cards across your stands';
+        autoArrangeTitle = 'Auto Group can group more cards across your stands';
       }
     }
 
@@ -16177,7 +16179,7 @@ input.input-highlight-warning {
               ${rRule.allowCancelDeclaration !== false ? `
                 <button type="button" class="sticky-cancel-btn" onclick="cancelDeclaration()" title="Return to your turn without declaring">✕ Cancel</button>
               ` : `
-                <button type="button" class="sticky-forfeit-btn" onclick="promptForfeitDeclaration()" title="Cancel is disabled on this table — forfeit hand (${rRule.forfeitPenalty} pts)">🚩 Forfeit (${rRule.forfeitPenalty} pts)</button>
+                <button type="button" class="sticky-forfeit-btn" onclick="promptForfeitDeclaration()"${isShowReady ? ' disabled aria-disabled="true"' : ''} title="${isShowReady ? 'All cards grouped — Submit Declaration is ready!' : `Cancel is disabled on this table — forfeit hand (${rRule.forfeitPenalty} pts)`}">🚩 Forfeit (${rRule.forfeitPenalty} pts)</button>
               `}
             `}
           </div>
@@ -16191,7 +16193,7 @@ input.input-highlight-warning {
             </button>
             ${preAutoArrangeStandsSnapshot ? `
               <button type="button" class="sticky-secondary-btn" onclick="undoAutoArrangeStands()" title="Restore your previous stand layout">
-                ↩ Undo Arrange
+                ↩ Undo Group
               </button>` : ''}
           </div>
         </div>
@@ -16893,7 +16895,7 @@ input.input-highlight-warning {
           lastDeclDragNotice = `Detected ${declarationGroups.length} group(s) (${totalGrouped} cards). Drag or tap cards to adjust.`;
         }
       } else {
-        lastDeclDragNotice = 'No adjacent groups detected yet. Slide matching cards next to each other or tap ⚡ Auto-Arrange.';
+        lastDeclDragNotice = 'No adjacent groups detected yet. Slide matching cards next to each other or tap ⚡ Auto Group.';
       }
       renderAll(null);
     }
@@ -17755,46 +17757,49 @@ input.input-highlight-warning {
       }
     }
 
-    // 4. Joker Runs (using wildcards)
+    // 4. Joker Runs (using wildcards — pick highest deadwood pair first so wilds rescue the costliest cards)
     let searchingJokerRun = true;
     while (searchingJokerRun) {
       searchingJokerRun = false;
       const availWildcards = getAvailable().filter(c => declarationIsWild(c));
       if (availWildcards.length === 0) break;
 
+      let bestRunCand = null;
       for (const suit of suits) {
         const suitNaturals = getAvailable().filter(c => c && c.suit === suit && !declarationIsWild(c));
         if (suitNaturals.length < 2) continue;
 
-        let formedRun = false;
         for (let i = 0; i < suitNaturals.length; i++) {
           for (let j = i + 1; j < suitNaturals.length; j++) {
             const trio = [suitNaturals[i], suitNaturals[j], availWildcards[0]];
             if (declarationSequence(trio)) {
-              trio.forEach(c => usedCardIds.add(c.id));
-              newGroups.push({
-                type: 'SEQUENCE',
-                typeLabel: 'Joker Group',
-                cards: trio
-              });
-              formedRun = true;
-              searchingJokerRun = true;
-              break;
+              const pts = cardDeadwoodVal(suitNaturals[i]) + cardDeadwoodVal(suitNaturals[j]);
+              if (!bestRunCand || pts > bestRunCand.pts) {
+                bestRunCand = { trio, pts };
+              }
             }
           }
-          if (formedRun) break;
         }
-        if (formedRun) break;
+      }
+      if (bestRunCand) {
+        bestRunCand.trio.forEach(c => usedCardIds.add(c.id));
+        newGroups.push({
+          type: 'SEQUENCE',
+          typeLabel: 'Joker Group',
+          cards: bestRunCand.trio
+        });
+        searchingJokerRun = true;
       }
     }
 
-    // 4b. Joker Sets (2 non-wilds same rank + 1 wildcard)
+    // 4b. Joker Sets (2 non-wilds same rank + 1 wildcard — prioritize highest-value ranks first)
+    const ranksHighToLow = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'];
     let searchingJokerSet = true;
     while (searchingJokerSet) {
       searchingJokerSet = false;
       const availWildcards = getAvailable().filter(c => declarationIsWild(c));
       if (availWildcards.length === 0) break;
-      for (const rnk of rankOrder) {
+      for (const rnk of ranksHighToLow) {
         const availSameRank = getAvailable().filter(c => c.rank === rnk && !declarationIsWild(c));
         const bySuit = new Map();
         for (const c of availSameRank) {
@@ -17826,6 +17831,38 @@ input.input-highlight-warning {
             cards: trio,
             _kind: 'TUNELLA'
           });
+        }
+      }
+    }
+
+    // 4c2. 1 Natural + 2 Wildcards -> legal Joker Group (rescues loose cards when wilds are role cards like Paplu/Nichlu/Tiplu)
+    {
+      let searchingOneNatTwoWild = true;
+      while (searchingOneNatTwoWild) {
+        searchingOneNatTwoWild = false;
+        const availWilds = getAvailable().filter(c => declarationIsWild(c));
+        if (availWilds.length < 2) break;
+        const availNats = getAvailable()
+          .filter(c => c && !declarationIsWild(c))
+          .sort((a, b) => cardDeadwoodVal(b) - cardDeadwoodVal(a));
+        if (availNats.length === 0) break;
+
+        const nat = availNats[0];
+        // Prefer pairing with a wild of matching suit (e.g. 4C + 6C-wild + PJ) or matching rank
+        const sortedWilds = [...availWilds].sort((a, b) => {
+          const score = (w) => (w.suit === nat.suit ? 2 : 0) + (w.rank === nat.rank ? 1 : 0);
+          return score(b) - score(a);
+        });
+        const trio = [nat, sortedWilds[0], sortedWilds[1]];
+        if (declarationSequence(trio) || declarationSet(trio)) {
+          const isSet = !declarationSequence(trio) && declarationSet(trio);
+          trio.forEach(c => usedCardIds.add(c.id));
+          newGroups.push({
+            type: isSet ? 'SET' : 'SEQUENCE',
+            typeLabel: isSet ? `Joker Set of ${nat.rank}s` : 'Joker Group',
+            cards: trio
+          });
+          searchingOneNatTwoWild = true;
         }
       }
     }
@@ -17894,6 +17931,121 @@ input.input-highlight-warning {
       }
       if (!g.typeLabel.startsWith('Marriage')) {
         g.typeLabel = `Pure Group (${run.length})`;
+      }
+    }
+
+    // 5b. Extend existing Sets (up to 4) and Joker Runs with remaining loose non-wild cards
+    for (const g of newGroups) {
+      if (g.type === 'SET') {
+        while (g.cards.length < 4) {
+          const nats = g.cards.filter(c => !declarationIsWild(c));
+          if (!nats.length) break;
+          const targetRank = nats[0].rank;
+          const usedSuits = new Set(nats.map(c => c.suit));
+          const match = getAvailable().find(c => c && !declarationIsWild(c) && c.rank === targetRank && !usedSuits.has(c.suit));
+          if (!match) break;
+          if (!declarationSet([...g.cards, match])) break;
+          g.cards.push(match);
+          usedCardIds.add(match.id);
+        }
+      } else if (g.type === 'SEQUENCE') {
+        let extendedSeq = true;
+        while (extendedSeq) {
+          extendedSeq = false;
+          const nats = g.cards.filter(c => !declarationIsWild(c));
+          if (!nats.length) break;
+          const seqSuit = nats[0].suit;
+          const availSuit = getAvailable().filter(c => c && !declarationIsWild(c) && c.suit === seqSuit);
+          for (const cand of availSuit) {
+            if (declarationSequence([...g.cards, cand])) {
+              g.cards.push(cand);
+              usedCardIds.add(cand.id);
+              extendedSeq = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // 5c. Borrow 1 card from any 4+-card group if it lets 2+ remaining loose cards form a valid 3-card group
+    {
+      let borrowed = true;
+      while (borrowed) {
+        borrowed = false;
+        const avail = getAvailable();
+        if (avail.length < 2) break;
+        const pureTotal = newGroups.filter(x => x.type === 'PURE_SEQUENCE').length;
+
+        const tryFormWithDonor = (donor) => {
+          // 1) Pure run: donor + 2 avail naturals
+          for (let i = 0; i < avail.length; i++) {
+            for (let j = i + 1; j < avail.length; j++) {
+              const trio = [donor, avail[i], avail[j]];
+              if (declarationPure(trio)) {
+                return { type: 'PURE_SEQUENCE', typeLabel: 'Pure Group (3)', cards: trio, _kind: 'RUN', take: [avail[i], avail[j]] };
+              }
+            }
+          }
+          // 2) Natural Set: donor + 2 avail naturals
+          for (let i = 0; i < avail.length; i++) {
+            for (let j = i + 1; j < avail.length; j++) {
+              const trio = [donor, avail[i], avail[j]];
+              if (declarationSet(trio) && trio.every(c => !declarationIsWild(c))) {
+                return { type: 'SET', typeLabel: `Set of ${donor.rank}s (3)`, cards: trio, take: [avail[i], avail[j]] };
+              }
+            }
+          }
+          // 3) Joker Run / Joker Set: donor + 2 avail cards
+          for (let i = 0; i < avail.length; i++) {
+            for (let j = i + 1; j < avail.length; j++) {
+              const trio = [donor, avail[i], avail[j]];
+              if (declarationSequence(trio)) {
+                return { type: 'SEQUENCE', typeLabel: 'Joker Group', cards: trio, take: [avail[i], avail[j]] };
+              }
+              if (declarationSet(trio)) {
+                const natR = trio.find(c => !declarationIsWild(c))?.rank || donor.rank;
+                return { type: 'SET', typeLabel: `Joker Set of ${natR}s`, cards: trio, take: [avail[i], avail[j]] };
+              }
+            }
+          }
+          return null;
+        };
+
+        for (let gIdx = 0; gIdx < newGroups.length && !borrowed; gIdx++) {
+          const g = newGroups[gIdx];
+          if (!g || !Array.isArray(g.cards) || g.cards.length < 4) continue;
+          const isPureRun = g.type === 'PURE_SEQUENCE';
+          // Preserve protection if 3-card pures count as deadwood and we don't have enough pures yet
+          if (isPureRun && rRule.count3CardPureAsDeadwood && pureTotal < rRule.minPureSequences) continue;
+          for (let cIdx = 0; cIdx < g.cards.length; cIdx++) {
+            const donor = g.cards[cIdx];
+            const remCards = g.cards.filter((_, idx) => idx !== cIdx);
+            const remValid = g.type === 'PURE_SEQUENCE'
+              ? declarationPure(remCards)
+              : g.type === 'SEQUENCE'
+                ? declarationSequence(remCards)
+                : declarationSet(remCards);
+            if (!remValid) continue;
+            const formed = tryFormWithDonor(donor);
+            if (!formed) continue;
+            // Apply trim + add new group
+            g.cards = remCards;
+            if (g.type === 'PURE_SEQUENCE' && !g.typeLabel.startsWith('Marriage')) {
+              g.typeLabel = `Pure Group (${remCards.length})`;
+            } else if (g.type === 'SET') {
+              const natR = remCards.find(c => !declarationIsWild(c))?.rank;
+              if (natR && g.typeLabel.startsWith('Set of ')) {
+                g.typeLabel = `Set of ${natR}s (${remCards.length})`;
+              }
+            }
+            formed.take.forEach(c => usedCardIds.add(c.id));
+            const { take, ...cleanFormed } = formed;
+            newGroups.push(cleanFormed);
+            borrowed = true;
+            break;
+          }
+        }
       }
     }
 
@@ -18066,7 +18218,7 @@ input.input-highlight-warning {
     );
     const autoDeadwoodPts = calculateCurrentDeadwood(bestOpt.groups || [], pool).points;
     if (!autoIsWinningShow && autoDeadwoodPts > curDeadwoodPts) {
-      lastDeclDragNotice = `Kept your current grouping (${curDeadwoodPts} pts deadwood — Auto-Arrange had ${autoDeadwoodPts} pts).`;
+      lastDeclDragNotice = `Kept your current grouping (${curDeadwoodPts} pts deadwood — Auto Group had ${autoDeadwoodPts} pts).`;
       renderAll(null);
       return;
     }
@@ -18119,8 +18271,8 @@ input.input-highlight-warning {
       applyStandColumnsState(false);
     }
     lastDeclDragNotice = bestOpt.groups.length > 0
-      ? `Auto-arranged ${bestOpt.groups.length} group(s) onto your stands (${bestOpt.pureCount} Pure). Tap Undo Arrange to restore.`
-      : 'No additional groups found to auto-arrange.';
+      ? `Auto-grouped ${bestOpt.groups.length} group(s) onto your stands (${bestOpt.pureCount} Pure). Tap Undo Group to restore.`
+      : 'No additional groups found to auto-group.';
     saveStandsToStorage();
     try { soundSystem?.playCardSlide?.(); } catch (_) {}
     renderAll(null);
@@ -21401,7 +21553,7 @@ input.input-highlight-warning {
     } else {
       // Normal declaration after drawing (drawnSize cards: handSize grouped + 1 final discard)
       if (remaining.length !== 1 || unique.size !== handSize) {
-        window.alert(`You have grouped ${unique.size}/${handSize} cards (${remaining.length} remaining). Slide matching cards next to each other on your stands (or tap ⚡ Auto-Arrange) so ${handSize} cards are raised into groups and 1 card remains as your finish discard.`);
+        window.alert(`You have grouped ${unique.size}/${handSize} cards (${remaining.length} remaining). Slide matching cards next to each other on your stands (or tap ⚡ Auto Group) so ${handSize} cards are raised into groups and 1 card remains as your finish discard.`);
         return;
       }
       finalDiscardId = remaining[0].id;
@@ -21894,6 +22046,33 @@ input.input-highlight-warning {
             _kind: 'TUNELLA'
           });
         }
+      }
+    }
+
+    // 4c2. 1 Natural + 2 Wildcards -> legal Joker Group (rescues loose cards when wilds are role cards like Paplu/Nichlu/Tiplu)
+    {
+      let searchingOneNatTwoWild = true;
+      while (searchingOneNatTwoWild) {
+        searchingOneNatTwoWild = false;
+        const availWilds = getAvailable().filter(c => isWildFn(c));
+        if (availWilds.length < 2) break;
+        const availNats = getAvailable()
+          .filter(c => c && !isWildFn(c))
+          .sort((a, b) => cardDeadwoodVal(b) - cardDeadwoodVal(a));
+        if (availNats.length === 0) break;
+        const nat = availNats[0];
+        const sortedWilds = [...availWilds].sort((a, b) => {
+          const score = (w) => (w.suit === nat.suit ? 2 : 0) + (w.rank === nat.rank ? 1 : 0);
+          return score(b) - score(a);
+        });
+        const trio = [nat, sortedWilds[0], sortedWilds[1]];
+        trio.forEach(c => usedIds.add(c.id));
+        groups.push({
+          type: 'SEQUENCE',
+          typeLabel: 'Joker Run',
+          cards: trio
+        });
+        searchingOneNatTwoWild = true;
       }
     }
 
@@ -24117,8 +24296,34 @@ input.input-highlight-warning {
     const discardIfTaken = soloCpuChooseBestDiscard(withTop, cutCard, roles, rCfg);
     if (!discardIfTaken || discardIfTaken.id === topDiscard.id) return false;
     const afterEv = soloCpuHandSynergy(withTop.filter(x => x && x.id !== discardIfTaken.id), cutCard, roles, rCfg);
-    const minGain = soloDifficulty === 'smart' ? 2 : (soloDifficulty === 'medium' ? 5 : 10);
-    return (afterEv.score - baseEv.score) >= minGain;
+
+    const joinedGroup = (afterEv.groups || []).find(g => (g?.cards || []).some(c => c && c.id === topDiscard.id));
+    const formsPure = Boolean(joinedGroup && joinedGroup.type === 'PURE_SEQUENCE');
+    const formsSet = Boolean(joinedGroup && joinedGroup.type === 'SET');
+    const formsImpureSeq = Boolean(joinedGroup && joinedGroup.type === 'SEQUENCE');
+    const pureGain = afterEv.pureCount - baseEv.pureCount;
+    const dwSaved = baseEv.dw.points - afterEv.dw.points;
+    const scoreGain = afterEv.score - baseEv.score;
+    const needMorePure = baseEv.pureCount < rCfg.minPureSequences;
+
+    // Never grab speculative loose discards that don't actually complete a meld
+    if (!joinedGroup) return false;
+
+    if (needMorePure) {
+      // Short on Pure Sequences: prioritize Pure/Tunella only; avoid picking up for Sets
+      if (formsPure || pureGain > 0) return scoreGain > 0;
+      if (formsSet) return false;
+      // Only take an impure sequence when just 1 pure away AND it cuts substantial deadwood
+      if (formsImpureSeq && baseEv.pureCount >= (rCfg.minPureSequences - 1) && dwSaved >= 15 && pureGain >= 0) {
+        return true;
+      }
+      return false;
+    }
+
+    // Once Pure Sequence requirement is met, only pick up discards with a meaningful net gain
+    if (formsPure || pureGain > 0) return scoreGain >= 6;
+    const minGain = soloDifficulty === 'smart' ? 18 : (soloDifficulty === 'medium' ? 22 : 26);
+    return (formsImpureSeq || formsSet) && dwSaved >= 0 && scoreGain >= minGain;
   }
 
   function getSoloDifficultyLabel() {
