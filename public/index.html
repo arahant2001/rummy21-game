@@ -2359,6 +2359,12 @@ input{background:rgba(3,12,8,.72);border-color:rgba(255,255,255,.10)}
 .stand-meld-pill.double{color:#e9d5ff}
 .stand-meld-pill.loose{color:#9db0a7;font-weight:600}
 .tool-btn{background:rgba(19,39,31,.95)!important;border-color:rgba(255,255,255,.10)!important;padding:5px 10px!important}.tool-btn:hover{background:rgba(34,65,51,.98)!important;border-color:rgba(99,214,165,.45)!important}.tool-btn-highlight{border-color:rgba(217,182,92,.35)!important;color:var(--accent-gold-soft)!important}
+.tool-btn.is-active-toggle,.tool-btn.is-active-toggle:hover{background:linear-gradient(135deg,rgba(217,182,92,.34),rgba(180,132,38,.22))!important;border-color:#f1d27a!important;color:#fef08a!important;box-shadow:0 0 0 1px rgba(241,210,122,.28),inset 0 1px 0 rgba(255,248,220,.18)!important}
+.tool-btn.is-active-toggle:hover{filter:brightness(1.08)}
+#btnCompactStands:not(.is-active-toggle){color:#8fa49a!important;opacity:.82}
+#btnCompactStands .compact-card-fill{fill:#13271f}
+#btnCompactStands.is-active-toggle .compact-card-fill{fill:#3d3316}
+@media (hover:none){#btnCompactStands:not(.is-active-toggle):hover{background:rgba(19,39,31,.95)!important;border-color:rgba(255,255,255,.10)!important}}
 .reorder-bar{background:rgba(16,61,45,.38);border-color:rgba(99,214,165,.22)}
 .actions-grid{gap:7px;margin-top:4px;padding:2px 0}.btn-action{min-height:40px;padding:7px 8px;border-radius:10px}.btn-draw-stock{background:linear-gradient(135deg,#177e5a,#0c6044)}.btn-draw-discard{background:linear-gradient(135deg,#3c8065,#28624c)}.btn-discard{background:linear-gradient(135deg,#c08e2e,#966c1f)}.btn-drop{background:rgba(41,20,24,.72);border-color:rgba(240,107,120,.25)}.btn-drop.is-confirming{background:rgba(153,27,27,.88)!important;border-color:#fca5a5!important;color:#fff!important;box-shadow:0 0 0 2px rgba(248,113,113,.35),0 6px 18px rgba(153,27,27,.38)!important}.btn-declare{background:linear-gradient(135deg,#e1bd62,#ae7d27);box-shadow:0 5px 18px rgba(217,182,92,.24);color:#172014;padding:9px 12px;margin-top:2px}
 .modal-content{background:linear-gradient(145deg,#143728,#091b13);border-color:rgba(217,182,92,.28)}
@@ -7078,7 +7084,7 @@ input.input-highlight-warning {
           <span id="standColsIcon" class="stand-cols-icon" aria-hidden="true" style="display:inline-flex;align-items:center;"><svg viewBox="0 0 18 14" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;pointer-events:none;"><rect x="1" y="1" width="16" height="12" rx="2"/><line x1="9" y1="1" x2="9" y2="13"/></svg></span><span class="tb-full" id="standColsLabel"> 2 Cols</span><span class="tb-short" id="standColsShort">2C</span>
         </button>
         <button type="button" id="btnCompactStands" class="tool-btn" onclick="toggleLayoutMode()" title="Compact View: OFF (Click for compact overlapping stands)" aria-label="Toggle compact overlapping stands view" aria-pressed="false" style="padding-left:6px;padding-right:6px;">
-          <span aria-hidden="true" style="display:inline-flex;align-items:center;"><svg viewBox="0 0 18 14" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;pointer-events:none;"><rect x="1.5" y="1.5" width="7" height="11" rx="1.4"/><rect x="5.5" y="1.5" width="7" height="11" rx="1.4" fill="var(--bg-base, #0b1913)"/><rect x="9.5" y="1.5" width="7" height="11" rx="1.4" fill="var(--bg-base, #0b1913)"/></svg></span>
+          <span aria-hidden="true" style="display:inline-flex;align-items:center;"><svg viewBox="0 0 18 14" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;pointer-events:none;"><rect x="1.5" y="1.5" width="7" height="11" rx="1.4"/><rect class="compact-card-fill" x="5.5" y="1.5" width="7" height="11" rx="1.4"/><rect class="compact-card-fill" x="9.5" y="1.5" width="7" height="11" rx="1.4"/></svg></span>
         </button>
         <button class="tool-btn" onclick="splitIntoStands(3)" title="Split into 3 stands"><span class="tb-full">3 Stands</span><span class="tb-short">3S</span></button>
         <button class="tool-btn" onclick="splitIntoStands(2)" title="Split into 2 stands"><span class="tb-full">2 Stands</span><span class="tb-short">2S</span></button>
@@ -23498,13 +23504,15 @@ input.input-highlight-warning {
               }
 
               const icon = isDouble ? '👯' : isPure ? '💎' : isSeq ? '🃏' : '👑';
-              const label = g.typeLabel || (isDouble ? 'Double' : isTun ? 'Tunella' : isPure ? 'Pure Sequence' : isSeq ? 'Sequence' : 'Set');
+              const rawLabel = g.typeLabel || (isDouble ? 'Double' : isTun ? 'Tunella' : isPure ? 'Pure Sequence' : isSeq ? 'Sequence' : 'Set');
+              const hasCountInLabel = /\(\d+(?:\s+Jokers)?\)\s*$/i.test(rawLabel) || /\bx\d+\)\s*$/i.test(rawLabel);
+              const badgeLabel = hasCountInLabel ? rawLabel : `${rawLabel} (${gCards.length})`;
               const badgeClass = isDouble ? 'double' : isPure ? 'pure' : isSeq ? 'seq' : 'set';
               return `
                 <div class="revealed-group-block ${badgeClass}" style="${badgeBorder}">
                   <div class="revealed-group-badge">
                     <span>${icon}</span>
-                    <span>${label} (${gCards.length})</span>
+                    <span>${badgeLabel}</span>
                     ${protectNote}
                   </div>
                   <div class="revealed-group-cards">
