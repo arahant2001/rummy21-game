@@ -3113,6 +3113,38 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
   overflow: visible;
   user-select: none;
   -webkit-user-select: none;
+  transition: outline-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+@keyframes myTurnTableBorderPulse {
+  0%, 100% {
+    outline-color: rgba(217, 182, 92, 0.48);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.9),
+      0 0 10px rgba(241, 210, 122, 0.14),
+      inset 0 0 30px rgba(0, 0, 0, 0.72),
+      inset 0 0 65px rgba(0, 0, 0, 0.42),
+      0 14px 40px rgba(0, 0, 0, 0.75);
+  }
+  50% {
+    outline-color: rgba(253, 224, 71, 0.96);
+    box-shadow:
+      0 0 0 1px rgba(241, 210, 122, 0.52),
+      0 0 26px rgba(250, 204, 21, 0.36),
+      inset 0 0 30px rgba(0, 0, 0, 0.68),
+      inset 0 0 65px rgba(217, 182, 92, 0.1),
+      0 14px 40px rgba(0, 0, 0, 0.75);
+  }
+}
+.rummy-table-felt.is-my-turn-border {
+  outline-width: 2.5px;
+  animation: myTurnTableBorderPulse 1.9s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rummy-table-felt.is-my-turn-border {
+    animation: none;
+    outline-color: rgba(253, 224, 71, 0.9);
+  }
 }
 
 /* Inner Racetrack Dotted Betting Line */
@@ -7094,6 +7126,10 @@ input.input-highlight-warning {
             <span class="table-menu-item-left"><span class="table-menu-item-icon">⏸️</span><span>Pause &amp; Save</span></span>
             <span class="table-menu-pill">14d</span>
           </button>
+          <a href="/?new=1" target="_blank" rel="noopener" class="table-menu-item" role="menuitem" style="text-decoration:none; color:inherit;" onclick="closeTableMenu();" title="Open a fresh lobby in a new browser tab to play another table">
+            <span class="table-menu-item-left"><span class="table-menu-item-icon">⧉</span><span>Open Another Table</span></span>
+            <span class="table-menu-pill">New Tab</span>
+          </a>
           <button id="btnLeaveSession" type="button" class="table-menu-item btn-menu-leave" role="menuitem" onclick="closeTableMenu(); promptLeaveSession();" title="Leave session and return to start screen">
             <span class="table-menu-item-left"><span class="table-menu-item-icon">🚪</span><span>Leave Table</span></span>
           </button>
@@ -7390,6 +7426,9 @@ input.input-highlight-warning {
       </button>
       <button id="btnReturnLobbyResults" type="button" class="btn-action" style="display:none; background:rgba(255,255,255,0.08); border:1px solid rgba(217,182,92,0.45); color:#f1d27a;" onclick="returnToLobbyFromPractice()">
         <span><b>🏠 Return to Lobby</b><small class="action-sub">back to start screen</small></span>
+      </button>
+      <button id="btnLeaveTableResults" type="button" class="btn-action" style="display:none; background:rgba(255,255,255,0.08); border:1px solid rgba(248,113,113,0.45); color:#fecaca;" onclick="executeLeaveSession(false, true)">
+        <span><b>🚪 Leave Table</b><small class="action-sub">return to start screen</small></span>
       </button>
     </div>
     <div id="nextHandStatus" style="margin-top:10px; color:var(--text-secondary); font-size:12px; text-align:center;">
@@ -8780,14 +8819,36 @@ input.input-highlight-warning {
     }
   }
 
+  function getActiveTabRoomTag() {
+    if (!roomState) return '';
+    if (!isDemo && roomState.id) return String(roomState.id).trim().toUpperCase();
+    if (isSoloCpu) return 'Solo';
+    if (isDemo) return 'Practice';
+    return '';
+  }
+
+  function getIdleDocumentTitle() {
+    const tag = getActiveTabRoomTag();
+    return tag ? `${tag} • ${BASE_DOCUMENT_TITLE}` : BASE_DOCUMENT_TITLE;
+  }
+
+  function syncIdleDocumentTitle() {
+    if (turnTabAlertTimer) return;
+    const desired = getIdleDocumentTitle();
+    if (document.title !== desired) {
+      document.title = desired;
+    }
+  }
+
   function stopTurnTabAlert() {
     if (turnTabAlertTimer) {
       clearInterval(turnTabAlertTimer);
       turnTabAlertTimer = null;
     }
     turnTabAlertPhase = false;
-    if (document.title !== BASE_DOCUMENT_TITLE) {
-      document.title = BASE_DOCUMENT_TITLE;
+    const desired = getIdleDocumentTitle();
+    if (document.title !== desired) {
+      document.title = desired;
     }
     if (activeTurnNotification) {
       try { activeTurnNotification.close(); } catch (_) {}
@@ -8801,8 +8862,10 @@ input.input-highlight-warning {
     if (!isBackground) return;
 
     stopTurnTabAlert();
-    const shortTitle = `(${label}!) ${BASE_DOCUMENT_TITLE}`;
-    const altTitle = `⚡ ${label} — 21 Card Rummy`;
+    const roomTag = getActiveTabRoomTag();
+    const roomSuffix = roomTag ? ` • ${roomTag}` : '';
+    const shortTitle = `(${label}!${roomSuffix}) ${BASE_DOCUMENT_TITLE}`;
+    const altTitle = `⚡ ${roomTag ? `${roomTag} — ` : ''}${label}`;
     document.title = shortTitle;
     turnTabAlertPhase = true;
     turnTabAlertTimer = setInterval(() => {
@@ -8816,9 +8879,10 @@ input.input-highlight-warning {
 
     if (canUseBrowserNotifications() && Notification.permission === 'granted') {
       try {
-        activeTurnNotification = new Notification(`${label} — 21 Card Rummy`, {
+        const notifTitle = roomTag ? `${label} (${roomTag}) — 21 Card Rummy` : `${label} — 21 Card Rummy`;
+        activeTurnNotification = new Notification(notifTitle, {
           body: bodyText,
-          tag: 'rummy21-turn-alert',
+          tag: roomTag ? `rummy21-turn-alert-${roomTag}` : 'rummy21-turn-alert',
           renotify: true
         });
         activeTurnNotification.onclick = () => {
@@ -8989,10 +9053,18 @@ input.input-highlight-warning {
   let wasMyTurn = false;
   let lastTurnSoundTime = 0;
 
+  function syncMyTurnTableBorder(isActive) {
+    const felt = document.getElementById('rummyTableFelt');
+    if (felt) {
+      felt.classList.toggle('is-my-turn-border', Boolean(isActive));
+    }
+  }
+
   function checkAndTriggerTurnSound() {
     if (!roomState) {
       wasMyTurn = false;
       wasGroupingAlerted = false;
+      syncMyTurnTableBorder(false);
       stopTurnTabAlert();
       return;
     }
@@ -9001,25 +9073,32 @@ input.input-highlight-warning {
       const myId = isDemo ? 'p_demo' : getMyPlayerId();
       const me = (roomState.players || []).find(p => p.id === myId);
       const needsSubmit = Boolean(me && !me.groupsSubmitted && !me.hasDropped && !me.isEliminated && !me.hasLeft);
+      syncMyTurnTableBorder(needsSubmit);
       if (needsSubmit && !wasGroupingAlerted) {
         wasGroupingAlerted = true;
         const isBackground = Boolean(document.hidden || !document.hasFocus());
         if (isBackground && turnAlertsEnabled) {
           soundSystem.playTurn({ background: true });
           startTurnTabAlert('Submit Groups', 'A player declared! Arrange and submit your cards.');
+        } else {
+          syncIdleDocumentTitle();
         }
       } else if (!needsSubmit) {
         stopTurnTabAlert();
+      } else {
+        syncIdleDocumentTitle();
       }
       return;
     }
     wasGroupingAlerted = false;
     if (roomState.status !== 'PLAYING') {
       wasMyTurn = false;
+      syncMyTurnTableBorder(false);
       stopTurnTabAlert();
       return;
     }
     const isMyTurnNow = isCurrentPlayerMe();
+    syncMyTurnTableBorder(isMyTurnNow);
     const isBackground = Boolean(document.hidden || !document.hasFocus());
     const now = Date.now();
     if (isMyTurnNow && !wasMyTurn) {
@@ -9029,9 +9108,13 @@ input.input-highlight-warning {
       }
       if (isBackground) {
         startTurnTabAlert('Your Turn', roomState.turnStage === 'DISCARD' ? 'It is your turn to discard.' : 'It is your turn to draw a card.');
+      } else {
+        syncIdleDocumentTitle();
       }
     } else if (!isMyTurnNow) {
       stopTurnTabAlert();
+    } else {
+      syncIdleDocumentTitle();
     }
     wasMyTurn = Boolean(isMyTurnNow);
   }
@@ -11409,9 +11492,11 @@ input.input-highlight-warning {
       if (savedName && document.getElementById('playerName')) {
         document.getElementById('playerName').value = savedName;
       }
-      const urlRoom = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase();
-      const savedHostedRoom = (localStorage.getItem('rummy_hosted_room_id') || '').trim().toUpperCase();
-      const savedRoom = (sessionStorage.getItem('rummy_room_id') || localStorage.getItem('rummy_room_id') || '').trim().toUpperCase();
+      const searchParams = new URLSearchParams(location.search);
+      const isFreshNewTab = searchParams.get('new') === '1';
+      const urlRoom = (searchParams.get('room') || '').trim().toUpperCase();
+      const savedHostedRoom = isFreshNewTab ? '' : (localStorage.getItem('rummy_hosted_room_id') || '').trim().toUpperCase();
+      const savedRoom = isFreshNewTab ? '' : (sessionStorage.getItem('rummy_room_id') || localStorage.getItem('rummy_room_id') || '').trim().toUpperCase();
       if (savedHostedRoom && document.getElementById('createRoomId')) {
         document.getElementById('createRoomId').value = savedHostedRoom;
       }
@@ -11424,7 +11509,7 @@ input.input-highlight-warning {
       if (lobbyMode === 'join' && (document.getElementById('joinRoomId')?.value || '').trim()) {
         scheduleJoinRoomPreview(true);
       }
-      updateLobbyRejoinBanner();
+      if (!isFreshNewTab) updateLobbyRejoinBanner();
     } catch (e) {
       console.warn('LocalStorage not accessible', e);
     }
@@ -24404,6 +24489,10 @@ input.input-highlight-warning {
     if (returnLobbyBtn) {
       returnLobbyBtn.style.display = isDemo ? 'inline-flex' : 'none';
     }
+    const leaveTableResultsBtn = document.getElementById('btnLeaveTableResults');
+    if (leaveTableResultsBtn) {
+      leaveTableResultsBtn.style.display = (!isDemo && data.tournamentFinished) ? 'inline-flex' : 'none';
+    }
     const pauseResultsBtn = document.getElementById('btnPauseTournamentResults');
     if (pauseResultsBtn) {
       pauseResultsBtn.style.display = canPauseCurrentTable() ? 'inline-flex' : 'none';
@@ -24413,7 +24502,9 @@ input.input-highlight-warning {
     }
     if (data.tournamentFinished) {
       if (btnText) btnText.innerHTML = '<b>🏆 New Tournament</b><small class="action-sub">reset scores &amp; play</small>';
-      if (nextStatus) nextStatus.innerText = 'Tournament complete! Click New Tournament to reset scores and deal Hand #1.';
+      if (nextStatus) nextStatus.innerText = isDemo
+        ? 'Tournament complete! Click New Tournament to reset scores and deal Hand #1, or Return to Lobby.'
+        : 'Tournament complete! Click New Tournament to reset scores and deal Hand #1, or Leave Table to exit.';
     } else if (isDemo && guidedPractice?.completed) {
       if (btnText) btnText.innerHTML = '<b>Continue</b><small class="action-sub">play free practice</small>';
       if (nextStatus) nextStatus.innerText = '🎉 Guided Practice complete! Click Return to Lobby to join a family table, or Continue to play freely.';
