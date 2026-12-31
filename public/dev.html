@@ -523,6 +523,37 @@
       color: var(--text-dim);
       white-space: nowrap;
     }
+    .guests-table {
+      min-width: 600px;
+    }
+    .guests-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 2px 0 10px;
+    }
+    .guests-count {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+    .guests-section-wrap {
+      margin-bottom: 24px;
+    }
+    .guest-unnamed {
+      font-style: italic;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+    .guest-room-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-soft);
+      letter-spacing: 0.4px;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -655,6 +686,30 @@
           </div>
         </div>
 
+        <div class="guests-section-wrap">
+          <div class="guests-toolbar">
+            <div class="guests-count" id="guestNamesCount">Guest players by name (0 unique)</div>
+            <input type="search" class="input search-input" id="guestSearchInput" placeholder="Filter guest name or room..." />
+          </div>
+          <div class="table-card hidden" id="guestNamesTableWrap">
+            <div class="table-scroll">
+              <table class="users-table guests-table">
+                <thead>
+                  <tr>
+                    <th>Guest Name</th>
+                    <th class="num">Joins</th>
+                    <th class="num">Rooms</th>
+                    <th>Last Room</th>
+                    <th>Last Seen</th>
+                  </tr>
+                </thead>
+                <tbody id="guestNamesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="empty-state" id="guestNamesEmptyState">No guest joins recorded yet.</div>
+        </div>
+
         <div class="kpi-section-title">Registered Accounts</div>
         <div class="kpi-grid">
           <div class="kpi-card">
@@ -754,6 +809,11 @@
       const usersTableBody = document.getElementById('usersTableBody');
       const usersTableWrap = document.getElementById('usersTableWrap');
       const usersEmptyState = document.getElementById('usersEmptyState');
+      const guestSearchInput = document.getElementById('guestSearchInput');
+      const guestNamesCount = document.getElementById('guestNamesCount');
+      const guestNamesTableWrap = document.getElementById('guestNamesTableWrap');
+      const guestNamesTableBody = document.getElementById('guestNamesTableBody');
+      const guestNamesEmptyState = document.getElementById('guestNamesEmptyState');
       const autoRefreshChk = document.getElementById('autoRefreshChk');
 
       function formatDuration(ms) {
@@ -838,6 +898,84 @@
         return el;
       }
 
+      function renderGuestNamesTable(byName) {
+        const rows = Array.isArray(byName) ? byName : [];
+        const query = (guestSearchInput?.value || '').trim().toLowerCase();
+        const filtered = rows.filter((entry) => {
+          if (!query) return true;
+          if ((entry.name || '').toLowerCase().includes(query)) return true;
+          if ((entry.lastRoom || '').toLowerCase().includes(query)) return true;
+          if ((entry.liveRoom?.roomId || '').toLowerCase().includes(query)) return true;
+          return false;
+        });
+
+        const uniqueNamed = rows.filter((r) => !r.isUnnamed).length;
+        const hasUnnamed = rows.some((r) => r.isUnnamed);
+        guestNamesCount.textContent = rows.length === 0
+          ? 'Guest players by name (0)'
+          : `Guest players by name (${uniqueNamed.toLocaleString()} named${hasUnnamed ? ' + pre-tracking' : ''} • showing ${filtered.length.toLocaleString()})`;
+
+        guestNamesTableBody.replaceChildren();
+        if (filtered.length === 0) {
+          guestNamesTableWrap.classList.add('hidden');
+          guestNamesEmptyState.classList.remove('hidden');
+          guestNamesEmptyState.textContent = rows.length === 0
+            ? 'No guest joins recorded yet.'
+            : 'No guests match the current filter.';
+          return;
+        }
+
+        guestNamesTableWrap.classList.remove('hidden');
+        guestNamesEmptyState.classList.add('hidden');
+
+        filtered.forEach((entry) => {
+          const tr = document.createElement('tr');
+
+          const tdName = document.createElement('td');
+          const primary = makeEl('div', 'user-primary');
+          primary.appendChild(
+            makeEl('span', entry.isUnnamed ? 'guest-unnamed' : '', entry.name || 'Guest')
+          );
+          if (entry.liveRoom) {
+            const seatTag = makeEl('span', 'live-seat-tag');
+            seatTag.appendChild(makeEl('span', `dot ${entry.liveRoom.connected ? 'dot-online' : 'dot-offline'}`));
+            const statusText = entry.liveRoom.connected ? 'Live' : 'Seated';
+            const countSuffix = entry.liveRoom.seatedCount > 1 ? ` ×${entry.liveRoom.seatedCount}` : '';
+            seatTag.appendChild(makeEl('span', '', `${statusText} • ${entry.liveRoom.roomId}${countSuffix}`));
+            primary.appendChild(seatTag);
+          }
+          tdName.appendChild(primary);
+          tr.appendChild(tdName);
+
+          const tdJoins = makeEl('td', 'num');
+          tdJoins.appendChild(makeEl('div', 'stat-main', (Number(entry.joins) || 0).toLocaleString()));
+          tr.appendChild(tdJoins);
+
+          const tdRooms = makeEl('td', 'num');
+          tdRooms.appendChild(makeEl('div', 'stat-main', (Number(entry.roomsCount) || 0).toLocaleString()));
+          tr.appendChild(tdRooms);
+
+          const tdRoom = document.createElement('td');
+          if (entry.lastRoom) {
+            tdRoom.appendChild(makeEl('span', 'guest-room-code', entry.lastRoom));
+          } else {
+            tdRoom.appendChild(makeEl('span', 'date-sub', '—'));
+          }
+          tr.appendChild(tdRoom);
+
+          const tdLast = document.createElement('td');
+          if (entry.lastSeen) {
+            tdLast.appendChild(makeEl('div', 'date-main', formatRelativeTime(entry.lastSeen)));
+            tdLast.appendChild(makeEl('div', 'date-sub', formatDateTime(entry.lastSeen)));
+          } else {
+            tdLast.appendChild(makeEl('div', 'date-sub', '—'));
+          }
+          tr.appendChild(tdLast);
+
+          guestNamesTableBody.appendChild(tr);
+        });
+      }
+
       function renderGuestStats(guests) {
         const g = guests || {};
         const today = Number(g.today) || 0;
@@ -854,6 +992,10 @@
         document.getElementById('kpiGuestMonth').textContent = month.toLocaleString();
         document.getElementById('kpiGuestTotal').textContent = total.toLocaleString();
         document.getElementById('kpiGuestLiveSub').textContent = `${seatedNow.toLocaleString()} seated • ${onlineNow.toLocaleString()} online now`;
+
+        if (Array.isArray(g.byName)) {
+          renderGuestNamesTable(g.byName);
+        }
       }
 
       function renderSnapshot(data) {
@@ -1278,6 +1420,10 @@
           b.classList.toggle('is-active', b === btn);
         });
         if (latestSnapshot) renderSnapshot(latestSnapshot);
+      });
+
+      guestSearchInput.addEventListener('input', () => {
+        if (latestUsersSnapshot) renderGuestNamesTable(latestUsersSnapshot.guests?.byName || []);
       });
 
       userSearchInput.addEventListener('input', () => {

@@ -3118,30 +3118,162 @@ body.stands-two-col .stand-rack.is-in-place-grouping .stand-cards {
 
 @keyframes myTurnTableBorderPulse {
   0%, 100% {
-    outline-color: rgba(217, 182, 92, 0.48);
-    box-shadow:
-      0 0 0 1px rgba(0, 0, 0, 0.9),
-      0 0 10px rgba(241, 210, 122, 0.14),
-      inset 0 0 30px rgba(0, 0, 0, 0.72),
-      inset 0 0 65px rgba(0, 0, 0, 0.42),
-      0 14px 40px rgba(0, 0, 0, 0.75);
+    outline-color: rgba(217, 182, 92, 0.42);
   }
   50% {
     outline-color: rgba(253, 224, 71, 0.96);
-    box-shadow:
-      0 0 0 1px rgba(241, 210, 122, 0.52),
-      0 0 26px rgba(250, 204, 21, 0.36),
-      inset 0 0 30px rgba(0, 0, 0, 0.68),
-      inset 0 0 65px rgba(217, 182, 92, 0.1),
-      0 14px 40px rgba(0, 0, 0, 0.75);
   }
 }
 .rummy-table-felt.is-my-turn-border {
   outline-width: 2.5px;
   animation: myTurnTableBorderPulse 1.9s ease-in-out infinite;
 }
+.stands-container,
+.declare-panel {
+  border-radius: 14px;
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  transition: outline-color 0.25s ease;
+}
+@keyframes myTurnStandsBorderPulse {
+  0%, 100% {
+    outline-color: rgba(217, 182, 92, 0.28);
+  }
+  50% {
+    outline-color: rgba(253, 224, 71, 0.9);
+  }
+}
+.stands-container.is-my-turn-stands,
+.declare-panel.is-my-turn-stands {
+  animation: myTurnStandsBorderPulse 1.9s ease-in-out infinite;
+}
+@media (max-width: 640px) {
+  .stands-container,
+  .declare-panel {
+    outline-offset: 2px;
+  }
+}
+.offscreen-turn-strip {
+  position: fixed;
+  top: max(4px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, -14px) scale(0.96);
+  opacity: 0;
+  visibility: hidden;
+  z-index: 10035;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: calc(100vw - 12px);
+  padding: 4px 6px 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #102d22, #081913);
+  border: 1.5px solid rgba(250, 204, 21, 0.78);
+  color: #fef3c7;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.18s ease;
+}
+.offscreen-turn-strip.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0) scale(1);
+  pointer-events: auto;
+  animation: myTurnStripGlow 2s ease-in-out infinite;
+}
+@keyframes myTurnStripGlow {
+  0%, 100% {
+    border-color: rgba(217, 182, 92, 0.58);
+  }
+  50% {
+    border-color: rgba(253, 224, 71, 0.96);
+  }
+}
+.offscreen-turn-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  letter-spacing: 0.1px;
+}
+.offscreen-turn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #facc15;
+  flex-shrink: 0;
+}
+.offscreen-turn-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.offscreen-turn-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 5px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.offscreen-turn-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.offscreen-turn-btn.is-stock {
+  background: linear-gradient(135deg, #177e5a, #0c6044);
+  border-color: rgba(110, 231, 183, 0.5);
+  color: #ecfdf5;
+}
+.offscreen-turn-btn.is-discard {
+  background: linear-gradient(135deg, rgba(60, 128, 101, 0.95), rgba(34, 88, 67, 0.96));
+  border-color: rgba(241, 210, 122, 0.45);
+  color: #fef3c7;
+}
+.offscreen-turn-btn.is-discard.is-locked {
+  background: rgba(41, 20, 24, 0.92);
+  border-color: rgba(240, 107, 120, 0.4);
+  color: #fca5a5;
+}
+.offscreen-turn-btn.is-table {
+  background: rgba(217, 182, 92, 0.2);
+  border-color: rgba(241, 210, 122, 0.52);
+  color: #fde68a;
+}
+.offscreen-turn-btn.is-dismiss {
+  padding: 5px 7px;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+}
+@media (max-width: 520px) {
+  .offscreen-turn-strip {
+    padding: 4px 5px 4px 8px;
+    gap: 4px;
+    font-size: 10.5px;
+  }
+  .offscreen-turn-btn {
+    padding: 4px 7px;
+    font-size: 10.5px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .rummy-table-felt.is-my-turn-border {
+  .rummy-table-felt.is-my-turn-border,
+  .stands-container.is-my-turn-stands,
+  .declare-panel.is-my-turn-stands,
+  .offscreen-turn-strip.is-visible {
     animation: none;
     outline-color: rgba(253, 224, 71, 0.9);
   }
@@ -8194,6 +8326,13 @@ input.input-highlight-warning {
 </div>
 
 <!-- Safe In-App Notification Toast for sandboxed environments -->
+<div id="offscreenTurnStrip" class="offscreen-turn-strip" role="status" aria-live="polite">
+  <span class="offscreen-turn-label">
+    <span class="offscreen-turn-dot" aria-hidden="true"></span>
+    <span id="offscreenTurnText">Your Turn</span>
+  </span>
+  <div id="offscreenTurnActions" class="offscreen-turn-actions"></div>
+</div>
 <div id="fluidStatusPill" class="fluid-status-pill" role="status" aria-live="polite" onclick="hideFluidPill()" title="Tap to dismiss"></div>
 <div id="gameToast" style="display:none; position:fixed; top:24px; left:50%; transform:translateX(-50%); z-index:999999; max-width:92vw; width:440px; background:#0f172a; border:1px solid #38bdf8; color:#f8fafc; padding:16px 20px; border-radius:12px; box-shadow:0 12px 35px rgba(0,0,0,0.75); font-family:inherit; font-size:13.5px; line-height:1.5; text-align:center;">
   <div id="gameToastMessage" style="white-space:pre-wrap; margin-bottom:12px;"></div>
@@ -9053,11 +9192,191 @@ input.input-highlight-warning {
   let wasMyTurn = false;
   let lastTurnSoundTime = 0;
 
+  let isMyTurnBorderActive = false;
+  let isTableFeltVisible = true;
+  let tableFeltObserver = null;
+  let offscreenStripScrollBound = false;
+  let offscreenStripScrollRaf = 0;
+  let offscreenStripSuppressUntil = 0;
+  let offscreenStripDismissedKey = null;
+
+  function getOffscreenTurnKey() {
+    if (!roomState) return '';
+    return `${roomState.status || ''}:${roomState.turnPlayerId || ''}:${roomState.turnStage || ''}:${roomState.handNumber || 0}`;
+  }
+
+  function formatCompactCardLabel(card) {
+    if (!card) return '';
+    if (card.isPoochie || card.suit === 'JOKER' || card.rank === 'JOKER') return '🃏';
+    const suitMap = {
+      spades: '♠',
+      hearts: '♥',
+      diamonds: '♦',
+      clubs: '♣',
+      S: '♠',
+      H: '♥',
+      D: '♦',
+      C: '♣'
+    };
+    const rawSuit = String(card.suit || '').trim();
+    const sym = suitMap[rawSuit] || suitMap[rawSuit.toLowerCase()] || '';
+    const rank = String(card.rank || '').slice(0, 2);
+    return `${rank}${sym}`;
+  }
+
+  function isTableFeltInViewport() {
+    const felt = document.getElementById('rummyTableFelt');
+    if (!felt || felt.offsetParent === null) return true;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+    if (vh <= 0 || vw <= 0) return true;
+    // If the Stock/Discard center board is even partially visible, keep the floating strip hidden
+    // so it never overlaps the Discard pile or Stock deck.
+    const board = felt.querySelector('.center-board');
+    if (board) {
+      const br = board.getBoundingClientRect();
+      if (br.width > 0 && br.height > 0 && br.bottom > 16 && br.top < vh - 16) {
+        return true;
+      }
+    }
+    const rect = felt.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return true;
+    const visibleH = Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0));
+    const visibleW = Math.max(0, Math.min(rect.right, vw) - Math.max(rect.left, 0));
+    const denomH = Math.min(rect.height, vh);
+    const denomW = Math.min(rect.width, vw);
+    if (denomH <= 0 || denomW <= 0) return true;
+    return (visibleH / denomH) >= 0.14 && (visibleW / denomW) >= 0.14;
+  }
+
+  function scheduleOffscreenStripCheck() {
+    if (offscreenStripScrollRaf) return;
+    offscreenStripScrollRaf = requestAnimationFrame(() => {
+      offscreenStripScrollRaf = 0;
+      isTableFeltVisible = isTableFeltInViewport();
+      renderOffscreenTurnStrip();
+    });
+  }
+
+  function scrollToTableFelt() {
+    const strip = document.getElementById('offscreenTurnStrip');
+    if (strip) strip.classList.remove('is-visible');
+    isTableFeltVisible = true;
+    offscreenStripSuppressUntil = Date.now() + 900;
+    const curScrollY = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    const felt = document.getElementById('rummyTableFelt');
+    if (curScrollY > 4) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (felt) {
+      felt.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    setTimeout(() => {
+      isTableFeltVisible = isTableFeltInViewport();
+      renderOffscreenTurnStrip();
+    }, 950);
+  }
+  window.scrollToTableFelt = scrollToTableFelt;
+
+  function ensureTableFeltObserver() {
+    if (!offscreenStripScrollBound) {
+      offscreenStripScrollBound = true;
+      window.addEventListener('scroll', scheduleOffscreenStripCheck, { passive: true });
+      window.addEventListener('resize', scheduleOffscreenStripCheck, { passive: true });
+    }
+    if (tableFeltObserver || typeof IntersectionObserver === 'undefined') return;
+    const felt = document.getElementById('rummyTableFelt');
+    if (!felt) return;
+    tableFeltObserver = new IntersectionObserver(() => {
+      scheduleOffscreenStripCheck();
+    }, { threshold: [0, 0.08, 0.16, 0.25] });
+    tableFeltObserver.observe(felt);
+  }
+
+  function makeOffscreenTurnBtn(label, extraClass, onClick, title) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = extraClass ? `offscreen-turn-btn ${extraClass}` : 'offscreen-turn-btn';
+    btn.textContent = label;
+    if (title) btn.title = title;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      onClick();
+    });
+    return btn;
+  }
+
+  function renderOffscreenTurnStrip() {
+    const strip = document.getElementById('offscreenTurnStrip');
+    const textEl = document.getElementById('offscreenTurnText');
+    const actionsEl = document.getElementById('offscreenTurnActions');
+    if (!strip || !textEl || !actionsEl) return;
+
+    const turnKey = getOffscreenTurnKey();
+    if (offscreenStripDismissedKey && offscreenStripDismissedKey !== turnKey) {
+      offscreenStripDismissedKey = null;
+    }
+
+    const suppressed = Date.now() < offscreenStripSuppressUntil;
+    const shouldShow = Boolean(
+      isMyTurnBorderActive &&
+      !isTableFeltVisible &&
+      roomState &&
+      !suppressed &&
+      offscreenStripDismissedKey !== turnKey
+    );
+    if (!shouldShow) {
+      strip.classList.remove('is-visible');
+      return;
+    }
+
+    actionsEl.replaceChildren();
+    if (roomState.status === 'GROUPING') {
+      textEl.textContent = 'Submit Groups';
+      actionsEl.appendChild(makeOffscreenTurnBtn('↑ Table', 'is-table', scrollToTableFelt, 'Scroll back to table'));
+    } else if (roomState.turnStage === 'DRAW' && canPlayerDraw()) {
+      textEl.textContent = 'Draw';
+      actionsEl.appendChild(makeOffscreenTurnBtn('Stock', 'is-stock', () => drawStock(), 'Draw from Stock Deck'));
+      const top = roomState.topDiscard;
+      if (top || isDemo) {
+        const canDisc = canPlayerDrawFromDiscard();
+        const cardLabel = formatCompactCardLabel(top);
+        const discText = canDisc
+          ? (cardLabel ? `Pick ${cardLabel}` : 'Discard')
+          : `🔒 ${cardLabel || 'Locked'}`;
+        actionsEl.appendChild(
+          makeOffscreenTurnBtn(discText, canDisc ? 'is-discard' : 'is-discard is-locked', () => drawDiscard(), canDisc ? 'Pick up top Discard card' : 'Discarded Joker is locked')
+        );
+      }
+      actionsEl.appendChild(makeOffscreenTurnBtn('↑ Table', 'is-table', scrollToTableFelt, 'Scroll back to table'));
+    } else {
+      textEl.textContent = 'Discard 1';
+      actionsEl.appendChild(makeOffscreenTurnBtn('↑ Table', 'is-table', scrollToTableFelt, 'Scroll back to table'));
+    }
+    actionsEl.appendChild(makeOffscreenTurnBtn('✕', 'is-dismiss', () => {
+      offscreenStripDismissedKey = turnKey;
+      strip.classList.remove('is-visible');
+    }, 'Hide until next turn'));
+
+    strip.classList.add('is-visible');
+  }
+
   function syncMyTurnTableBorder(isActive) {
+    isMyTurnBorderActive = Boolean(isActive);
+    ensureTableFeltObserver();
     const felt = document.getElementById('rummyTableFelt');
     if (felt) {
-      felt.classList.toggle('is-my-turn-border', Boolean(isActive));
+      felt.classList.toggle('is-my-turn-border', isMyTurnBorderActive);
     }
+    const stands = document.getElementById('standsContainer');
+    if (stands) {
+      stands.classList.toggle('is-my-turn-stands', isMyTurnBorderActive);
+    }
+    const declPanel = document.getElementById('declarationPanel');
+    if (declPanel) {
+      declPanel.classList.toggle('is-my-turn-stands', isMyTurnBorderActive);
+    }
+    isTableFeltVisible = isTableFeltInViewport();
+    renderOffscreenTurnStrip();
   }
 
   function checkAndTriggerTurnSound() {

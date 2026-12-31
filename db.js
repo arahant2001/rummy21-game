@@ -68,6 +68,20 @@ export function createStatsStore({
     });
   }
 
+  const UNKNOWN_GUEST_LABEL = 'Unknown (pre-tracking)';
+  const MAX_GUEST_NAME_GROUPS = 200;
+
+  function sanitizeGuestName(name) {
+    if (name === null || name === undefined) return null;
+    const cleaned = String(name).replace(/\s+/g, ' ').trim().slice(0, 48);
+    return cleaned || null;
+  }
+
+  function guestNameGroupKey(name) {
+    const cleaned = sanitizeGuestName(name);
+    return cleaned ? cleaned.toLowerCase() : '';
+  }
+
   const liveStats = {
     totalTablesOpened: 0,
     totalTablesStarted: 0,
@@ -77,7 +91,8 @@ export function createStatsStore({
       today: 0,
       lastWeek: 0,
       lastMonth: 0,
-      total: 0
+      total: 0,
+      byName: []
     }
   };
 
@@ -87,11 +102,123 @@ export function createStatsStore({
     handsDealt: 0,
     maxConcurrent: 0
   };
-  let pendingGuestRooms = [];
-  const memGuestEvents = []; // timestamps (ms) when DATABASE_URL is unset
+  let pendingGuestEvents = []; // { roomId, guestName, ts }
+  let lastDbGuestByName = [];
+  const memGuestEvents = []; // { ts, roomId, guestName } when DATABASE_URL is unset
 
   let schemaInitialized = false;
   let opChain = Promise.resolve();
+
+  function groupGuestEvents(events) {
+    const map = new Map();
+    for (const ev of events) {
+      const ts = Number(ev?.ts) || 0;
+      const roomId = ev?.roomId ? String(ev.roomId).slice(0, 64) : null;
+      const guestName = sanitizeGuestName(ev?.guestName);
+      const key = guestName ? guestName.toLowerCase() : '';
+      let entry = map.get(key);
+      if (!entry) {
+        entry = {
+          name: guestName || UNKNOWN_GUEST_LABEL,
+          isUnnamed: !guestName,
+          joins: 0,
+          lastSeenMs: 0,
+          lastRoom: null,
+          lastRoomMs: 0,
+          rooms: new Set()
+        };
+        map.set(key, entry);
+      }
+      entry.joins += 1;
+      if (guestName && ts >= entry.lastSeenMs) {
+        entry.name = guestName;
+      }
+      if (ts >= entry.lastSeenMs) {
+        entry.lastSeenMs = ts;
+      }
+      if (roomId) {
+        entry.rooms.add(roomId);
+        if (ts >= entry.lastRoomMs) {
+          entry.lastRoom = roomId;
+          entry.lastRoomMs = ts;
+        }
+      }
+    }
+    return Array.from(map.values())
+      .sort((a, b) => (b.joins - a.joins) || (b.lastSeenMs - a.lastSeenMs))
+      .slice(0, MAX_GUEST_NAME_GROUPS)
+      .map((e) => ({
+        name: e.name,
+        isUnnamed: e.isUnnamed,
+        joins: e.joins,
+        roomsCount: e.rooms.size,
+        lastRoom: e.lastRoom,
+        lastSeen: e.lastSeenMs > 0 ? new Date(e.lastSeenMs).toISOString() : null
+      }));
+  }
+
+  function mergePendingIntoByName(baseByName, pendingEvents) {
+    if (!Array.isArray(pendingEvents) || pendingEvents.length === 0) {
+      return (baseByName || []).map((x) => ({ ...x }));
+    }
+    const map = new Map();
+    for (const row of baseByName || []) {
+      const key = row.isUnnamed ? '' : guestNameGroupKey(row.name);
+      map.set(key, {
+        name: row.name,
+        isUnnamed: Boolean(row.isUnnamed),
+        joins: Math.max(0, Number(row.joins) || 0),
+        roomsCount: Math.max(0, Number(row.roomsCount) || 0),
+        lastRoom: row.lastRoom || null,
+        lastSeenMs: row.lastSeen ? (Date.parse(row.lastSeen) || 0) : 0,
+        pendingRooms: new Set()
+      });
+    }
+    for (const ev of pendingEvents) {
+      const guestName = sanitizeGuestName(ev?.guestName);
+      const key = guestName ? guestName.toLowerCase() : '';
+      const ts = Number(ev?.ts) || Date.now();
+      const roomId = ev?.roomId ? String(ev.roomId).slice(0, 64) : null;
+      let entry = map.get(key);
+      if (!entry) {
+        entry = {
+          name: guestName || UNKNOWN_GUEST_LABEL,
+          isUnnamed: !guestName,
+          joins: 0,
+          roomsCount: 0,
+          lastRoom: null,
+          lastSeenMs: 0,
+          pendingRooms: new Set()
+        };
+        map.set(key, entry);
+      }
+      entry.joins += 1;
+      if (guestName && ts >= entry.lastSeenMs) {
+        entry.name = guestName;
+      }
+      if (ts >= entry.lastSeenMs) {
+        entry.lastSeenMs = ts;
+      }
+      if (roomId) {
+        if (roomId !== entry.lastRoom && !entry.pendingRooms.has(roomId)) {
+          entry.roomsCount += 1;
+        }
+        entry.pendingRooms.add(roomId);
+        entry.lastRoom = roomId;
+      }
+    }
+    return Array.from(map.values())
+      .sort((a, b) => (b.joins - a.joins) || (b.lastSeenMs - a.lastSeenMs))
+      .slice(0, MAX_GUEST_NAME_GROUPS)
+      .map((e) => ({
+        name: e.name,
+        isUnnamed: e.isUnnamed,
+        joins: e.joins,
+        roomsCount: e.roomsCount,
+        lastRoom: e.lastRoom,
+        lastSeen: e.lastSeenMs > 0 ? new Date(e.lastSeenMs).toISOString() : null
+      }));
+  }
 
   function recomputeMemGuestStats() {
     const now = Date.now();
@@ -102,7 +229,8 @@ export function createStatsStore({
     let today = 0;
     let lastWeek = 0;
     let lastMonth = 0;
-    for (const ts of memGuestEvents) {
+    for (const ev of memGuestEvents) {
+      const ts = Number(ev?.ts) || 0;
       if (ts >= startOfUtcDay) today += 1;
       if (ts >= weekCutoff) lastWeek += 1;
       if (ts >= monthCutoff) lastMonth += 1;
@@ -111,7 +239,8 @@ export function createStatsStore({
       today,
       lastWeek,
       lastMonth,
-      total: memGuestEvents.length
+      total: memGuestEvents.length,
+      byName: groupGuestEvents(memGuestEvents)
     };
   }
 
@@ -127,13 +256,24 @@ export function createStatsStore({
     liveStats.peakConcurrentTables = Math.max(basePeak, pendingDelta.maxConcurrent);
   }
 
-  function applyGuestRowWithPending(row) {
-    const q = pendingGuestRooms.length;
+  function applyGuestRowWithPending(row, groupedRows = null) {
+    const q = pendingGuestEvents.length;
+    if (Array.isArray(groupedRows)) {
+      lastDbGuestByName = groupedRows.map((r) => ({
+        name: r.name || UNKNOWN_GUEST_LABEL,
+        isUnnamed: r.name_key === '',
+        joins: Math.max(0, Number(r.joins) || 0),
+        roomsCount: Math.max(0, Number(r.rooms_count) || 0),
+        lastRoom: r.last_room || null,
+        lastSeen: r.last_seen ? new Date(r.last_seen).toISOString() : null
+      }));
+    }
     liveStats.guests = {
       today: Math.max(0, Number(row?.guests_today) || 0) + q,
       lastWeek: Math.max(0, Number(row?.guests_week) || 0) + q,
       lastMonth: Math.max(0, Number(row?.guests_month) || 0) + q,
-      total: Math.max(0, Number(row?.guests_total) || 0) + q
+      total: Math.max(0, Number(row?.guests_total) || 0) + q,
+      byName: mergePendingIntoByName(lastDbGuestByName, pendingGuestEvents)
     };
   }
 
@@ -159,8 +299,12 @@ export function createStatsStore({
       CREATE TABLE IF NOT EXISTS rummy_guest_events (
         id SERIAL PRIMARY KEY,
         room_id TEXT,
+        guest_name TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
+    `);
+    await executor.query(`
+      ALTER TABLE rummy_guest_events ADD COLUMN IF NOT EXISTS guest_name TEXT
     `);
     await executor.query(`
       CREATE INDEX IF NOT EXISTS idx_rummy_guest_events_created ON rummy_guest_events(created_at DESC)
@@ -255,32 +399,55 @@ export function createStatsStore({
         }
       }
 
-      if (pendingGuestRooms.length > 0) {
-        const guestBatch = pendingGuestRooms.slice();
-        pendingGuestRooms = [];
+      if (pendingGuestEvents.length > 0) {
+        const guestBatch = pendingGuestEvents.slice();
+        pendingGuestEvents = [];
         try {
           await pool.query(
-            `INSERT INTO rummy_guest_events (room_id)
-             SELECT r FROM UNNEST($1::text[]) AS t(r)`,
-            [guestBatch]
+            `INSERT INTO rummy_guest_events (room_id, guest_name)
+             SELECT r, n FROM UNNEST($1::text[], $2::text[]) AS t(r, n)`,
+            [
+              guestBatch.map((ev) => ev.roomId),
+              guestBatch.map((ev) => ev.guestName)
+            ]
           );
         } catch (err) {
-          pendingGuestRooms = [...guestBatch, ...pendingGuestRooms];
+          pendingGuestEvents = [...guestBatch, ...pendingGuestEvents];
           throw err;
         }
       }
 
-      if (readIfClean || pendingGuestRooms.length === 0) {
-        const gRes = await pool.query(
-          `SELECT
-             COUNT(*) FILTER (WHERE created_at >= date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::int AS guests_today,
-             COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '7 days')::int AS guests_week,
-             COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days')::int AS guests_month,
-             COUNT(*)::int AS guests_total
-           FROM rummy_guest_events`
-        );
+      if (readIfClean || pendingGuestEvents.length === 0) {
+        const [gRes, groupedRes] = await Promise.all([
+          pool.query(
+            `SELECT
+               COUNT(*) FILTER (WHERE created_at >= date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::int AS guests_today,
+               COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '7 days')::int AS guests_week,
+               COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days')::int AS guests_month,
+               COUNT(*)::int AS guests_total
+             FROM rummy_guest_events`
+          ),
+          pool.query(
+            `SELECT
+               CASE WHEN NULLIF(TRIM(guest_name), '') IS NULL THEN '' ELSE LOWER(TRIM(guest_name)) END AS name_key,
+               COALESCE(
+                 (ARRAY_AGG(NULLIF(TRIM(guest_name), '') ORDER BY created_at DESC)
+                   FILTER (WHERE NULLIF(TRIM(guest_name), '') IS NOT NULL))[1],
+                 $1
+               ) AS name,
+               COUNT(*)::int AS joins,
+               MAX(created_at) AS last_seen,
+               (ARRAY_AGG(room_id ORDER BY created_at DESC) FILTER (WHERE room_id IS NOT NULL))[1] AS last_room,
+               COUNT(DISTINCT room_id) FILTER (WHERE room_id IS NOT NULL)::int AS rooms_count
+             FROM rummy_guest_events
+             GROUP BY name_key
+             ORDER BY joins DESC, last_seen DESC
+             LIMIT $2`,
+            [UNKNOWN_GUEST_LABEL, MAX_GUEST_NAME_GROUPS]
+          )
+        ]);
         if (gRes?.rows?.[0]) {
-          applyGuestRowWithPending(gRes.rows[0]);
+          applyGuestRowWithPending(gRes.rows[0], groupedRes?.rows || []);
         }
       }
 
@@ -295,7 +462,10 @@ export function createStatsStore({
       totalTablesStarted: liveStats.totalTablesStarted,
       totalHandsDealt: liveStats.totalHandsDealt,
       peakConcurrentTables: liveStats.peakConcurrentTables,
-      guests: { ...liveStats.guests }
+      guests: {
+        ...liveStats.guests,
+        byName: (liveStats.guests.byName || []).map((x) => ({ ...x }))
+      }
     };
   }
 
@@ -331,10 +501,12 @@ export function createStatsStore({
       });
     },
 
-    recordGuestJoin({ roomId = null } = {}) {
+    recordGuestJoin({ roomId = null, guestName = null } = {}) {
       const cleanRoomId = roomId ? String(roomId).slice(0, 64) : null;
+      const cleanGuestName = sanitizeGuestName(guestName);
+      const ts = Date.now();
       if (!pool) {
-        memGuestEvents.push(Date.now());
+        memGuestEvents.push({ ts, roomId: cleanRoomId, guestName: cleanGuestName });
         recomputeMemGuestStats();
         return;
       }
@@ -342,7 +514,8 @@ export function createStatsStore({
       liveStats.guests.lastWeek += 1;
       liveStats.guests.lastMonth += 1;
       liveStats.guests.total += 1;
-      pendingGuestRooms.push(cleanRoomId);
+      pendingGuestEvents.push({ roomId: cleanRoomId, guestName: cleanGuestName, ts });
+      liveStats.guests.byName = mergePendingIntoByName(lastDbGuestByName, pendingGuestEvents);
 
       syncWithDb({ readIfClean: false }).catch((err) => {
         console.error('[db] Failed to persist guest join event:', err?.message || 'Unknown error');
