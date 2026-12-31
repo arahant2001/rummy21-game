@@ -803,6 +803,38 @@ function getLiveGuestCounts() {
   return { seatedNow, onlineNow };
 }
 
+function getLiveGuestPresenceByName() {
+  const map = new Map();
+  for (const room of rooms.values()) {
+    for (const p of room.players || []) {
+      if (!p || p.hasLeft) continue;
+      if (!p.isGuest && p.userId) continue;
+      const key = normalizePlayerName(p.name);
+      if (!key) continue;
+      const connected = Boolean(p.ws && p.ws.readyState === WebSocket.OPEN);
+      const prev = map.get(key);
+      if (!prev) {
+        map.set(key, {
+          name: String(p.name || '').trim() || 'Guest',
+          roomId: room.id,
+          status: room.status,
+          connected,
+          seatedCount: 1
+        });
+      } else {
+        prev.seatedCount += 1;
+        if (connected && !prev.connected) {
+          prev.connected = true;
+          prev.roomId = room.id;
+          prev.status = room.status;
+          prev.name = String(p.name || '').trim() || prev.name;
+        }
+      }
+    }
+  }
+  return map;
+}
+
 async function buildDevRoomsSnapshot() {
   const now = Date.now();
   const persistedStats = await statsStore.getSnapshot();
@@ -975,6 +1007,51 @@ async function buildDevUsersSnapshot() {
     };
   });
 
+  const liveGuestByName = getLiveGuestPresenceByName();
+  const seenGuestKeys = new Set();
+  const guestsByName = (statsSnapshot.guests?.byName || []).map((entry) => {
+    const key = entry.isUnnamed ? '' : normalizePlayerName(entry.name);
+    if (key) seenGuestKeys.add(key);
+    const live = key ? liveGuestByName.get(key) : null;
+    return {
+      ...entry,
+      liveRoom: live
+        ? {
+            roomId: live.roomId,
+            status: live.status,
+            connected: live.connected,
+            seatedCount: live.seatedCount
+          }
+        : null
+    };
+  });
+  for (const [key, live] of liveGuestByName.entries()) {
+    if (seenGuestKeys.has(key)) continue;
+    guestsByName.push({
+      name: live.name,
+      isUnnamed: false,
+      joins: live.seatedCount,
+      roomsCount: 1,
+      lastRoom: live.roomId,
+      lastSeen: new Date(now).toISOString(),
+      liveRoom: {
+        roomId: live.roomId,
+        status: live.status,
+        connected: live.connected,
+        seatedCount: live.seatedCount
+      }
+    });
+  }
+  guestsByName.sort((a, b) => {
+    const aLive = a.liveRoom ? (a.liveRoom.connected ? 2 : 1) : 0;
+    const bLive = b.liveRoom ? (b.liveRoom.connected ? 2 : 1) : 0;
+    if (b.joins !== a.joins) return b.joins - a.joins;
+    if (bLive !== aLive) return bLive - aLive;
+    const ta = a.lastSeen ? Date.parse(a.lastSeen) || 0 : 0;
+    const tb = b.lastSeen ? Date.parse(b.lastSeen) || 0 : 0;
+    return tb - ta;
+  });
+
   return {
     serverTime: now,
     persisted: authStore.isPersisted(),
@@ -992,7 +1069,8 @@ async function buildDevUsersSnapshot() {
       lastMonth: statsSnapshot.guests?.lastMonth || 0,
       total: statsSnapshot.guests?.total || 0,
       seatedNow: liveGuests.seatedNow,
-      onlineNow: liveGuests.onlineNow
+      onlineNow: liveGuests.onlineNow,
+      byName: guestsByName
     },
     users
   };
@@ -2864,7 +2942,7 @@ wss.on('connection', (ws, req) => {
           }
           if (!userRoom._countedGuestNames.has(scoreKey)) {
             userRoom._countedGuestNames.add(scoreKey);
-            statsStore.recordGuestJoin({ roomId });
+            statsStore.recordGuestJoin({ roomId, guestName: newPlayer.name });
           }
         }
         touchRoomActivity(userRoom);
@@ -3957,7 +4035,7 @@ wss.on('connection', (ws, req) => {
           if (!(userRoom._countedGuestNames instanceof Set)) userRoom._countedGuestNames = new Set();
           if (!userRoom._countedGuestNames.has(scoreKey)) {
             userRoom._countedGuestNames.add(scoreKey);
-            statsStore.recordGuestJoin({ roomId: userRoom.id });
+            statsStore.recordGuestJoin({ roomId: userRoom.id, guestName: req.playerName });
           }
         }
         userRoom.pendingJoinRequests.delete(reqId);
