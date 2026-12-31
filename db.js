@@ -82,6 +82,8 @@ export function createStatsStore({
     return cleaned ? cleaned.toLowerCase() : '';
   }
 
+  const UNKNOWN_SOLO_LABEL = 'Unnamed Solo';
+
   const liveStats = {
     totalTablesOpened: 0,
     totalTablesStarted: 0,
@@ -92,6 +94,15 @@ export function createStatsStore({
       lastWeek: 0,
       lastMonth: 0,
       total: 0,
+      byName: []
+    },
+    solo: {
+      sessionsToday: 0,
+      sessionsWeek: 0,
+      sessionsMonth: 0,
+      sessionsTotal: 0,
+      handsTotal: 0,
+      winsTotal: 0,
       byName: []
     }
   };
@@ -105,6 +116,9 @@ export function createStatsStore({
   let pendingGuestEvents = []; // { roomId, guestName, ts }
   let lastDbGuestByName = [];
   const memGuestEvents = []; // { ts, roomId, guestName } when DATABASE_URL is unset
+  let pendingSoloEvents = []; // { eventType, playerName, playerWon, isRegistered, ts }
+  let lastDbSoloByName = [];
+  const memSoloEvents = []; // { ts, eventType, playerName, playerWon, isRegistered } when DATABASE_URL is unset
 
   let schemaInitialized = false;
   let opChain = Promise.resolve();
@@ -244,6 +258,137 @@ export function createStatsStore({
     };
   }
 
+  function groupSoloEvents(events) {
+    const map = new Map();
+    for (const ev of events) {
+      const ts = Number(ev?.ts) || 0;
+      const evType = ev?.eventType === 'hand_end' ? 'hand_end' : 'session_start';
+      const playerName = sanitizeGuestName(ev?.playerName);
+      const key = playerName ? playerName.toLowerCase() : '';
+      let entry = map.get(key);
+      if (!entry) {
+        entry = {
+          name: playerName || UNKNOWN_SOLO_LABEL,
+          isRegistered: Boolean(ev?.isRegistered),
+          sessions: 0,
+          hands: 0,
+          wins: 0,
+          lastSeenMs: 0
+        };
+        map.set(key, entry);
+      }
+      if (evType === 'session_start') entry.sessions += 1;
+      else {
+        entry.hands += 1;
+        if (ev?.playerWon) entry.wins += 1;
+      }
+      if (ev?.isRegistered) entry.isRegistered = true;
+      if (playerName && ts >= entry.lastSeenMs) entry.name = playerName;
+      if (ts >= entry.lastSeenMs) entry.lastSeenMs = ts;
+    }
+    return Array.from(map.values())
+      .sort((a, b) => (b.sessions - a.sessions) || (b.hands - a.hands) || (b.lastSeenMs - a.lastSeenMs))
+      .slice(0, MAX_GUEST_NAME_GROUPS)
+      .map((e) => ({
+        name: e.name,
+        isRegistered: e.isRegistered,
+        sessions: e.sessions,
+        hands: e.hands,
+        wins: e.wins,
+        lastSeen: e.lastSeenMs > 0 ? new Date(e.lastSeenMs).toISOString() : null
+      }));
+  }
+
+  function mergePendingSoloIntoByName(baseByName, pendingEvents) {
+    if (!Array.isArray(pendingEvents) || pendingEvents.length === 0) {
+      return (baseByName || []).map((x) => ({ ...x }));
+    }
+    const map = new Map();
+    for (const row of baseByName || []) {
+      const key = row.name === UNKNOWN_SOLO_LABEL ? '' : guestNameGroupKey(row.name);
+      map.set(key, {
+        name: row.name,
+        isRegistered: Boolean(row.isRegistered),
+        sessions: Math.max(0, Number(row.sessions) || 0),
+        hands: Math.max(0, Number(row.hands) || 0),
+        wins: Math.max(0, Number(row.wins) || 0),
+        lastSeenMs: row.lastSeen ? (Date.parse(row.lastSeen) || 0) : 0
+      });
+    }
+    for (const ev of pendingEvents) {
+      const evType = ev?.eventType === 'hand_end' ? 'hand_end' : 'session_start';
+      const playerName = sanitizeGuestName(ev?.playerName);
+      const key = playerName ? playerName.toLowerCase() : '';
+      const ts = Number(ev?.ts) || Date.now();
+      let entry = map.get(key);
+      if (!entry) {
+        entry = {
+          name: playerName || UNKNOWN_SOLO_LABEL,
+          isRegistered: Boolean(ev?.isRegistered),
+          sessions: 0,
+          hands: 0,
+          wins: 0,
+          lastSeenMs: 0
+        };
+        map.set(key, entry);
+      }
+      if (evType === 'session_start') entry.sessions += 1;
+      else {
+        entry.hands += 1;
+        if (ev?.playerWon) entry.wins += 1;
+      }
+      if (ev?.isRegistered) entry.isRegistered = true;
+      if (playerName && ts >= entry.lastSeenMs) entry.name = playerName;
+      if (ts >= entry.lastSeenMs) entry.lastSeenMs = ts;
+    }
+    return Array.from(map.values())
+      .sort((a, b) => (b.sessions - a.sessions) || (b.hands - a.hands) || (b.lastSeenMs - a.lastSeenMs))
+      .slice(0, MAX_GUEST_NAME_GROUPS)
+      .map((e) => ({
+        name: e.name,
+        isRegistered: e.isRegistered,
+        sessions: e.sessions,
+        hands: e.hands,
+        wins: e.wins,
+        lastSeen: e.lastSeenMs > 0 ? new Date(e.lastSeenMs).toISOString() : null
+      }));
+  }
+
+  function recomputeMemSoloStats() {
+    const now = Date.now();
+    const d = new Date(now);
+    const startOfUtcDay = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const weekCutoff = now - 7 * 24 * 60 * 60 * 1000;
+    const monthCutoff = now - 30 * 24 * 60 * 60 * 1000;
+    let sessionsToday = 0;
+    let sessionsWeek = 0;
+    let sessionsMonth = 0;
+    let sessionsTotal = 0;
+    let handsTotal = 0;
+    let winsTotal = 0;
+    for (const ev of memSoloEvents) {
+      const ts = Number(ev?.ts) || 0;
+      if (ev?.eventType === 'hand_end') {
+        handsTotal += 1;
+        if (ev?.playerWon) winsTotal += 1;
+      } else {
+        sessionsTotal += 1;
+        if (ts >= startOfUtcDay) sessionsToday += 1;
+        if (ts >= weekCutoff) sessionsWeek += 1;
+        if (ts >= monthCutoff) sessionsMonth += 1;
+      }
+    }
+    liveStats.solo = {
+      sessionsToday,
+      sessionsWeek,
+      sessionsMonth,
+      sessionsTotal,
+      handsTotal,
+      winsTotal,
+      byName: groupSoloEvents(memSoloEvents)
+    };
+  }
+
   function applyRowWithPending(row) {
     const baseOpened = Math.max(0, Number(row?.total_tables_opened) || 0);
     const baseStarted = Math.max(0, Number(row?.total_tables_started) || 0);
@@ -274,6 +419,39 @@ export function createStatsStore({
       lastMonth: Math.max(0, Number(row?.guests_month) || 0) + q,
       total: Math.max(0, Number(row?.guests_total) || 0) + q,
       byName: mergePendingIntoByName(lastDbGuestByName, pendingGuestEvents)
+    };
+  }
+
+  function applySoloRowWithPending(row, groupedRows = null) {
+    let pSessions = 0;
+    let pHands = 0;
+    let pWins = 0;
+    for (const ev of pendingSoloEvents) {
+      if (ev?.eventType === 'hand_end') {
+        pHands += 1;
+        if (ev?.playerWon) pWins += 1;
+      } else {
+        pSessions += 1;
+      }
+    }
+    if (Array.isArray(groupedRows)) {
+      lastDbSoloByName = groupedRows.map((r) => ({
+        name: r.name || UNKNOWN_SOLO_LABEL,
+        isRegistered: Boolean(r.is_registered),
+        sessions: Math.max(0, Number(r.sessions) || 0),
+        hands: Math.max(0, Number(r.hands) || 0),
+        wins: Math.max(0, Number(r.wins) || 0),
+        lastSeen: r.last_seen ? new Date(r.last_seen).toISOString() : null
+      }));
+    }
+    liveStats.solo = {
+      sessionsToday: Math.max(0, Number(row?.sessions_today) || 0) + pSessions,
+      sessionsWeek: Math.max(0, Number(row?.sessions_week) || 0) + pSessions,
+      sessionsMonth: Math.max(0, Number(row?.sessions_month) || 0) + pSessions,
+      sessionsTotal: Math.max(0, Number(row?.sessions_total) || 0) + pSessions,
+      handsTotal: Math.max(0, Number(row?.hands_total) || 0) + pHands,
+      winsTotal: Math.max(0, Number(row?.wins_total) || 0) + pWins,
+      byName: mergePendingSoloIntoByName(lastDbSoloByName, pendingSoloEvents)
     };
   }
 
@@ -308,6 +486,19 @@ export function createStatsStore({
     `);
     await executor.query(`
       CREATE INDEX IF NOT EXISTS idx_rummy_guest_events_created ON rummy_guest_events(created_at DESC)
+    `);
+    await executor.query(`
+      CREATE TABLE IF NOT EXISTS rummy_solo_events (
+        id SERIAL PRIMARY KEY,
+        event_type TEXT NOT NULL,
+        player_name TEXT,
+        player_won BOOLEAN,
+        is_registered BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await executor.query(`
+      CREATE INDEX IF NOT EXISTS idx_rummy_solo_events_created ON rummy_solo_events(created_at DESC)
     `);
   }
 
@@ -451,12 +642,72 @@ export function createStatsStore({
         }
       }
 
+      if (pendingSoloEvents.length > 0) {
+        const soloBatch = pendingSoloEvents.slice();
+        pendingSoloEvents = [];
+        try {
+          await pool.query(
+            `INSERT INTO rummy_solo_events (event_type, player_name, player_won, is_registered)
+             SELECT e, n, w, r FROM UNNEST($1::text[], $2::text[], $3::boolean[], $4::boolean[]) AS t(e, n, w, r)`,
+            [
+              soloBatch.map((ev) => ev.eventType),
+              soloBatch.map((ev) => ev.playerName),
+              soloBatch.map((ev) => ev.playerWon),
+              soloBatch.map((ev) => Boolean(ev.isRegistered))
+            ]
+          );
+        } catch (err) {
+          pendingSoloEvents = [...soloBatch, ...pendingSoloEvents];
+          throw err;
+        }
+      }
+
+      if (readIfClean || pendingSoloEvents.length === 0) {
+        const [sRes, sGroupedRes] = await Promise.all([
+          pool.query(
+            `SELECT
+               COUNT(*) FILTER (WHERE event_type = 'session_start' AND created_at >= date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::int AS sessions_today,
+               COUNT(*) FILTER (WHERE event_type = 'session_start' AND created_at >= NOW() - INTERVAL '7 days')::int AS sessions_week,
+               COUNT(*) FILTER (WHERE event_type = 'session_start' AND created_at >= NOW() - INTERVAL '30 days')::int AS sessions_month,
+               COUNT(*) FILTER (WHERE event_type = 'session_start')::int AS sessions_total,
+               COUNT(*) FILTER (WHERE event_type = 'hand_end')::int AS hands_total,
+               COUNT(*) FILTER (WHERE event_type = 'hand_end' AND player_won = TRUE)::int AS wins_total
+             FROM rummy_solo_events`
+          ),
+          pool.query(
+            `SELECT
+               CASE WHEN NULLIF(TRIM(player_name), '') IS NULL THEN '' ELSE LOWER(TRIM(player_name)) END AS name_key,
+               COALESCE(
+                 (ARRAY_AGG(NULLIF(TRIM(player_name), '') ORDER BY created_at DESC)
+                   FILTER (WHERE NULLIF(TRIM(player_name), '') IS NOT NULL))[1],
+                 $1
+               ) AS name,
+               BOOL_OR(is_registered) AS is_registered,
+               COUNT(*) FILTER (WHERE event_type = 'session_start')::int AS sessions,
+               COUNT(*) FILTER (WHERE event_type = 'hand_end')::int AS hands,
+               COUNT(*) FILTER (WHERE event_type = 'hand_end' AND player_won = TRUE)::int AS wins,
+               MAX(created_at) AS last_seen
+             FROM rummy_solo_events
+             GROUP BY name_key
+             ORDER BY sessions DESC, hands DESC, last_seen DESC
+             LIMIT $2`,
+            [UNKNOWN_SOLO_LABEL, MAX_GUEST_NAME_GROUPS]
+          )
+        ]);
+        if (sRes?.rows?.[0]) {
+          applySoloRowWithPending(sRes.rows[0], sGroupedRes?.rows || []);
+        }
+      }
+
       return getLocalCopy();
     });
   }
 
   function getLocalCopy() {
-    if (!pool) recomputeMemGuestStats();
+    if (!pool) {
+      recomputeMemGuestStats();
+      recomputeMemSoloStats();
+    }
     return {
       totalTablesOpened: liveStats.totalTablesOpened,
       totalTablesStarted: liveStats.totalTablesStarted,
@@ -465,6 +716,10 @@ export function createStatsStore({
       guests: {
         ...liveStats.guests,
         byName: (liveStats.guests.byName || []).map((x) => ({ ...x }))
+      },
+      solo: {
+        ...liveStats.solo,
+        byName: (liveStats.solo.byName || []).map((x) => ({ ...x }))
       }
     };
   }
@@ -519,6 +774,46 @@ export function createStatsStore({
 
       syncWithDb({ readIfClean: false }).catch((err) => {
         console.error('[db] Failed to persist guest join event:', err?.message || 'Unknown error');
+      });
+    },
+
+    recordSoloEvent({ eventType = 'session_start', playerName = null, playerWon = null, isRegistered = false } = {}) {
+      const cleanType = eventType === 'hand_end' ? 'hand_end' : 'session_start';
+      const cleanPlayerName = sanitizeGuestName(playerName);
+      const cleanWon = cleanType === 'hand_end' ? Boolean(playerWon) : null;
+      const cleanReg = Boolean(isRegistered);
+      const ts = Date.now();
+      if (!pool) {
+        memSoloEvents.push({
+          ts,
+          eventType: cleanType,
+          playerName: cleanPlayerName,
+          playerWon: cleanWon,
+          isRegistered: cleanReg
+        });
+        recomputeMemSoloStats();
+        return;
+      }
+      if (cleanType === 'hand_end') {
+        liveStats.solo.handsTotal += 1;
+        if (cleanWon) liveStats.solo.winsTotal += 1;
+      } else {
+        liveStats.solo.sessionsToday += 1;
+        liveStats.solo.sessionsWeek += 1;
+        liveStats.solo.sessionsMonth += 1;
+        liveStats.solo.sessionsTotal += 1;
+      }
+      pendingSoloEvents.push({
+        eventType: cleanType,
+        playerName: cleanPlayerName,
+        playerWon: cleanWon,
+        isRegistered: cleanReg,
+        ts
+      });
+      liveStats.solo.byName = mergePendingSoloIntoByName(lastDbSoloByName, pendingSoloEvents);
+
+      syncWithDb({ readIfClean: false }).catch((err) => {
+        console.error('[db] Failed to persist solo stat event:', err?.message || 'Unknown error');
       });
     },
 

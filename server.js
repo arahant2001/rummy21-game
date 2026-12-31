@@ -487,6 +487,51 @@ app.post('/api/auth/logout', async (req, res) => {
   return res.json({ ok: true });
 });
 
+const soloStatsRateBuckets = new Map();
+const SOLO_STATS_WINDOW_MS = 60 * 1000;
+const SOLO_STATS_MAX_PER_WINDOW = 60;
+
+function allowSoloStatsRequest(ip) {
+  const now = Date.now();
+  const key = String(ip || 'unknown').slice(0, 64);
+  if (soloStatsRateBuckets.size > 5000) soloStatsRateBuckets.clear();
+  const cur = soloStatsRateBuckets.get(key);
+  if (!cur || now > cur.resetAt) {
+    soloStatsRateBuckets.set(key, { count: 1, resetAt: now + SOLO_STATS_WINDOW_MS });
+    return true;
+  }
+  if (cur.count >= SOLO_STATS_MAX_PER_WINDOW) return false;
+  cur.count += 1;
+  return true;
+}
+
+app.post('/api/stats/solo', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const ip = req.headers['x-forwarded-for']?.toString().split(',')[0]?.trim() || req.socket?.remoteAddress || 'unknown';
+  if (!allowSoloStatsRequest(ip)) {
+    return res.status(429).json({ error: 'Too many requests.' });
+  }
+  const eventType = req.body?.eventType === 'hand_end'
+    ? 'hand_end'
+    : (req.body?.eventType === 'session_start' ? 'session_start' : null);
+  if (!eventType) {
+    return res.status(400).json({ error: 'Invalid eventType.' });
+  }
+  const token = extractUserSessionToken(req);
+  const authUser = token ? await authStore.getUserBySessionToken(token).catch(() => null) : null;
+  const rawName = authUser?.displayName || req.body?.playerName || '';
+  const cleanName = String(rawName).replace(/\s+/g, ' ').trim().slice(0, 48) || null;
+  const playerWon = eventType === 'hand_end' ? Boolean(req.body?.playerWon) : null;
+
+  statsStore.recordSoloEvent({
+    eventType,
+    playerName: cleanName,
+    playerWon,
+    isRegistered: Boolean(authUser)
+  });
+  return res.status(202).json({ ok: true });
+});
+
 function renameSeatedAccountInRoom(room, userId, nextDisplayName, { broadcast = true } = {}) {
   if (!room || !userId || !nextDisplayName) return false;
   const player = (room.players || []).find(p => p.userId === userId);
@@ -955,6 +1000,14 @@ async function buildDevRoomsSnapshot() {
         total: persistedStats.guests?.total || 0,
         seatedNow: liveGuests.seatedNow,
         onlineNow: liveGuests.onlineNow
+      },
+      solo: {
+        sessionsToday: persistedStats.solo?.sessionsToday || 0,
+        sessionsWeek: persistedStats.solo?.sessionsWeek || 0,
+        sessionsMonth: persistedStats.solo?.sessionsMonth || 0,
+        sessionsTotal: persistedStats.solo?.sessionsTotal || 0,
+        handsTotal: persistedStats.solo?.handsTotal || 0,
+        winsTotal: persistedStats.solo?.winsTotal || 0
       }
     },
     rooms: list
@@ -1071,6 +1124,15 @@ async function buildDevUsersSnapshot() {
       seatedNow: liveGuests.seatedNow,
       onlineNow: liveGuests.onlineNow,
       byName: guestsByName
+    },
+    solo: {
+      sessionsToday: statsSnapshot.solo?.sessionsToday || 0,
+      sessionsWeek: statsSnapshot.solo?.sessionsWeek || 0,
+      sessionsMonth: statsSnapshot.solo?.sessionsMonth || 0,
+      sessionsTotal: statsSnapshot.solo?.sessionsTotal || 0,
+      handsTotal: statsSnapshot.solo?.handsTotal || 0,
+      winsTotal: statsSnapshot.solo?.winsTotal || 0,
+      byName: Array.isArray(statsSnapshot.solo?.byName) ? statsSnapshot.solo.byName : []
     },
     users
   };
